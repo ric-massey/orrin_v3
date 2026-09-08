@@ -30,7 +30,7 @@ from typing import Any, Dict, Optional
 from brain.utils.log import log_private, log_activity
 from brain.utils.failure_counter import record_failure
 from brain.utils.json_utils import load_json, save_json
-from brain.paths import DATA_DIR
+from brain.paths import CONTEXT, DATA_DIR
 
 LIFESPAN_FILE = DATA_DIR / "runtime_lifetime.json"
 FINAL_THOUGHTS_FILE = DATA_DIR / "final_thoughts.json"
@@ -120,6 +120,12 @@ def rebirth_if_elapsed() -> bool:
             return False  # still alive; leave the clock untouched
         # The previous life is over. Start a fresh clock rather than re-dying.
         _init_lifespan()
+        # The clock is only half of what a dead life leaves behind: the persisted
+        # context still carries `_runtime_ending`, and the loop tests that BEFORE
+        # its first cycle (ORRIN_loop.run_cognitive_loop). Rolling a fresh lifespan
+        # without clearing it means the next boot breaks out at cycle 0 — born
+        # dead, the exact case this function exists to prevent.
+        _clear_runtime_ending()
         log_activity(
             "[lifetime] Previous life's lifespan had already elapsed at boot — "
             "rebirth: rolled a fresh lifespan instead of re-entering the death path."
@@ -128,6 +134,23 @@ def rebirth_if_elapsed() -> bool:
     except Exception as _e:
         record_failure("runtime_lifetime.rebirth_if_elapsed", _e)
         return False
+
+
+def _clear_runtime_ending() -> None:
+    """Drop a dead life's `_runtime_ending` from the persisted context.
+
+    Rebirth-only, same guard as the caller: the flag is what ENDS a loop, so
+    clearing it mid-life would abort a natural death in progress."""
+    try:
+        ctx: Dict[str, Any] = load_json(CONTEXT, default_type=dict) or {}
+        if ctx.pop("_runtime_ending", None):
+            save_json(CONTEXT, ctx)
+            log_activity(
+                "[lifetime] Cleared the previous life's _runtime_ending from the "
+                "persisted context — the rebirth starts at cycle 0, not at death."
+            )
+    except Exception as _e:
+        record_failure("runtime_lifetime._clear_runtime_ending", _e)
 
 
 def _elapsed_seconds(data: Dict) -> float:

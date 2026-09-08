@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # run_orrin.sh — start Orrin with auto-restart and macOS sleep prevention
 # Usage:  ./run_orrin.sh
-# Stop:   Ctrl-C  (or kill the caffeinate + python pids)
+# Stop:   Ctrl-C  (or kill the sleep-inhibitor + python pids)
 
 set -euo pipefail
 
@@ -110,8 +110,31 @@ fi
 # user-inactive (-u) assertions. Keep the machine on AC for a full-length life;
 # on battery -s cannot hold system sleep off. Tied to this wrapper's lifetime and
 # killed in cleanup().
-caffeinate -dimsu &
-CAFF_PID=$!
+# Portability (Windows/WSL, 2026-09-02): `caffeinate` is macOS-only. On WSL the
+# bare call only printed "command not found" to stderr and, being backgrounded,
+# never tripped `set -e` — so the run appeared fine while having NO sleep
+# protection at all. Dispatch on what the host actually provides.
+start_sleep_inhibitor() {
+    if command -v caffeinate >/dev/null 2>&1; then
+        caffeinate -dimsu &
+        CAFF_PID=$!
+        echo "[run] Sleep inhibitor: caffeinate -dimsu (pid $CAFF_PID)"
+    elif command -v powershell.exe >/dev/null 2>&1 && command -v wslpath >/dev/null 2>&1; then
+        # WSL: assert against the Windows power manager over interop. A Linux-side
+        # systemd-inhibit holds nothing here — WSL2 is suspended when the HOST sleeps.
+        powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$(wslpath -w "$REPO/scripts/orrin_keep_awake.ps1")" &
+        CAFF_PID=$!
+        echo "[run] Sleep inhibitor: Windows SetThreadExecutionState (pid $CAFF_PID)"
+    elif command -v systemd-inhibit >/dev/null 2>&1; then
+        systemd-inhibit --what=idle:sleep --who=orrin --why="unattended staging life" sleep infinity &
+        CAFF_PID=$!
+        echo "[run] Sleep inhibitor: systemd-inhibit (pid $CAFF_PID)"
+    else
+        echo "[run] WARNING: no sleep inhibitor available on this host." >&2
+        echo "[run]          A long run may be suspended mid-cycle and read as a fake stall." >&2
+    fi
+}
+start_sleep_inhibitor
 
 RESTART_COUNT=0
 while true; do

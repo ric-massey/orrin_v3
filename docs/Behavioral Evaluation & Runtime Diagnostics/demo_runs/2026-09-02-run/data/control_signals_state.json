@@ -1,0 +1,903 @@
+{
+  "stagnation_signal": 0.06676609566618638,
+  "core_signals": {
+    "exploration_drive": 0.4837965715880968,
+    "reflective": 0.35,
+    "analytical": 0.2,
+    "affiliation_signal": 0.14585250211181847,
+    "reward_positive": 0.513599736665678,
+    "expected_gain": 0.6944399340663987,
+    "low_affect_signal": 0.008781568825327705,
+    "social_comparison_signal": 1.4854762279135908e-05,
+    "conflict_signal": 7.866155993020625e-06,
+    "threat_level": 0.009555,
+    "reward_negative": 0.011624452815497425,
+    "social_penalty": 0.05752498725269214,
+    "loss_signal": 3.258096570704975e-41,
+    "prediction_error_signal": 0.02,
+    "rejection_signal": 1.4854762279135908e-05,
+    "stagnation_signal": 0.06676609566618638,
+    "novelty_signal": 0.39977067237087294,
+    "motivation": 0.73368152441166,
+    "confidence": 0.7310709157792747,
+    "impasse_signal": 0.38290108482670004,
+    "uncertainty": 0.27683371263503925,
+    "social_deficit": 0.01265236004867816,
+    "satisfaction_signal": 0.03185434004196072,
+    "risk_estimate": 0.0426904212156573
+  },
+  "_schema_version": 2,
+  "resource_deficit": 0.0174,
+  "signal_stability": 0.9595,
+  "_emotion_queue": [
+    {
+      "emotion": "risk_estimate",
+      "per_cycle": 0.0037,
+      "cycles_left": 1,
+      "source": "arbiter"
+    },
+    {
+      "emotion": "stagnation_signal",
+      "per_cycle": -0.004,
+      "cycles_left": 2,
+      "source": "arbiter"
+    },
+    {
+      "emotion": "reward_positive",
+      "per_cycle": 0.003,
+      "cycles_left": 2,
+      "source": "stability_signal"
+    }
+  ],
+  "_prev_core": {
+    "exploration_drive": 0.49347014031850434,
+    "reflective": 0.35,
+    "analytical": 0.2,
+    "affiliation_signal": 0.14678827994507085,
+    "reward_positive": 0.5192683081912608,
+    "expected_gain": 0.6984082609895849,
+    "low_affect_signal": 0.009006728987133238,
+    "social_comparison_signal": 1.523298948777997e-05,
+    "conflict_signal": 8.22983634705831e-06,
+    "threat_level": 0.009555,
+    "reward_negative": 0.01220906731576973,
+    "social_penalty": 0.07403661676253628,
+    "loss_signal": 3.341638400030083e-41,
+    "prediction_error_signal": 0.02,
+    "rejection_signal": 1.523298948777997e-05,
+    "stagnation_signal": 0.06847804683711424,
+    "novelty_signal": 0.40544139046567096,
+    "motivation": 0.7489283881881864,
+    "confidence": 0.7440072340787393,
+    "impasse_signal": 0.3678189977114107,
+    "uncertainty": 0.2851291955126899,
+    "social_deficit": 0.012976782999566254,
+    "satisfaction_signal": 0.03250443728706759,
+    "risk_estimate": 0.04097863073050939
+  },
+  "habituation": {},
+  "social_deficit": 0.0,
+  "_stability_signal_proxy": 0.295,
+  "_ne_proxy": 0.32,
+  "emotion_history": [
+    {
+      "exploration_drive": 0.5520709298334999,
+      "reflective": 0.35,
+      "analytical": 0.2,
+      "affiliation_signal": 0.15845593437749506,
+      "reward_positive": 0.5547018363486389,
+      "expected_gain": 0.7272085697747662,
+      "low_affect_signal": 0.011885032511942163,
+      "social_comparison_signal": 1.5379237870843644e-05,
+      "conflict_signal": 8.218678125322785e-06,
+      "threat_level": 0.01,
+      "reward_negative": 0.013449623924451624,
+      "social_penalty": 2.6201479741971847e-07,
+      "loss_signal": 4.4165895438155867e-41,
+      "prediction_error_signal": 0.02,
+      "rejection_signal": 1.5379237870843644e-05,
+      "stagnation_signal": 0.05756478623569308,
+      "novelty_signal": 0.4430805684502135,
+      "motivation": 0.7356894452999247,
+      "confidence": 0.7806892389682679,
+      "impasse_signal": 0.23873593343021904,
+      "uncertainty": 0.2822468782058941,
+      "social_deficit": 0.013651649784720329,
+      "satisfaction_signal": 0.04061011123428567,
+      "risk_estimate": 0.03537286891931473
+    },
+    {
+      "exploration_drive": 0.5468354633795737,
+      "reflective": 0.35,
+      "analytical": 0.2,
+      "affiliation_signal": 0.15728246165053567,
+      "reward_positive": 0.5461354140820337,
+      "expected_gain": 0.719775661914615,
+      "low_affect_signal": 0.0115900661379682,
+      "social_comparison_signal": 1.5753659401174264e-05,
+      "conflict_signal": 8.612392233502642e-06,
+      "threat_level": 0.01,
+      "reward_negative": 0.012850898963008261,
+      "social_penalty": 7.600421418185733e-07,
+      "loss_signal": 4.305847517787996e-41,
+      "prediction_error_signal": 0.02,
+      "rejection_signal": 1.5753659401174264e-05,
+      "stagnation_signal": 0.05919550055052044,
+      "novelty_signal": 0.43769900687558594,
+      "motivation": 0.699432927294746,
+      "confidence": 0.7691139109525928,
+      "impasse_signal": 0.2152792817945779,
+      "uncertainty": 0.2706833596786972,
+      "social_deficit": 0.013309346896761,
+      "satisfaction_signal": 0.0397948842007996,
+      "risk_estimate": 0.03379620740297585
+    },
+    {
+      "exploration_drive": 0.5206234782555401,
+      "reflective": 0.35,
+      "analytical": 0.2,
+      "affiliation_signal": 0.15613678875038284,
+      "reward_positive": 0.5425000234462439,
+      "expected_gain": 0.7125227984012635,
+      "low_affect_signal": 0.011300326584235848,
+      "social_comparison_signal": 1.5364027415897773e-05,
+      "conflict_signal": 8.233353285140588e-06,
+      "threat_level": 0.01,
+      "reward_negative": 0.012279032998319278,
+      "social_penalty": 4.215975414334494e-09,
+      "loss_signal": 4.198199559891937e-41,
+      "prediction_error_signal": 0.02,
+      "rejection_signal": 1.5364027415897773e-05,
+      "stagnation_signal": 0.0603999745355085,
+      "novelty_signal": 0.43234649750097026,
+      "motivation": 0.6894756019978351,
+      "confidence": 0.7566916489925473,
+      "impasse_signal": 0.19347986737938988,
+      "uncertainty": 0.26163861271042377,
+      "social_deficit": 0.012976607753433744,
+      "satisfaction_signal": 0.038998970074906776,
+      "risk_estimate": 0.03229226255919918
+    },
+    {
+      "exploration_drive": 0.5624619322335841,
+      "reflective": 0.35,
+      "analytical": 0.2,
+      "affiliation_signal": 0.1550127255219892,
+      "reward_positive": 0.5487927142435055,
+      "expected_gain": 0.7183983383278055,
+      "low_affect_signal": 0.011018517740857738,
+      "social_comparison_signal": 1.5220858783104176e-05,
+      "conflict_signal": 8.108072747606807e-06,
+      "threat_level": 0.01,
+      "reward_negative": 0.013563281466776978,
+      "social_penalty": 2.41293508511653e-07,
+      "loss_signal": 4.093145803560268e-41,
+      "prediction_error_signal": 0.02,
+      "rejection_signal": 1.5220858783104176e-05,
+      "stagnation_signal": 0.05842358925221136,
+      "novelty_signal": 0.4348598642764933,
+      "motivation": 0.8133578835984093,
+      "confidence": 0.7986918637117195,
+      "impasse_signal": 0.21529776792934616,
+      "uncertainty": 0.2879464261098074,
+      "social_deficit": 0.013651863141053742,
+      "satisfaction_signal": 0.03821806847397351,
+      "risk_estimate": 0.03085451235799607
+    },
+    {
+      "exploration_drive": 0.5509293246909452,
+      "reflective": 0.35,
+      "analytical": 0.2,
+      "affiliation_signal": 0.1539080904714896,
+      "reward_positive": 0.5400492111021761,
+      "expected_gain": 0.710921526508582,
+      "low_affect_signal": 0.010745432006506695,
+      "social_comparison_signal": 1.5651659649253504e-05,
+      "conflict_signal": 8.559162178282236e-06,
+      "threat_level": 0.01,
+      "reward_negative": 0.012907261321276656,
+      "social_penalty": 8.125281549165031e-07,
+      "loss_signal": 3.990492893341023e-41,
+      "prediction_error_signal": 0.02,
+      "rejection_signal": 1.5651659649253504e-05,
+      "stagnation_signal": 0.05883841084935386,
+      "novelty_signal": 0.42929992703759284,
+      "motivation": 0.744107177613591,
+      "confidence": 0.7847169902554118,
+      "impasse_signal": 0.19995231137144878,
+      "uncertainty": 0.27422988744122917,
+      "social_deficit": 0.013309485041518404,
+      "satisfaction_signal": 0.03745066388534119,
+      "risk_estimate": 0.029479091104277527
+    },
+    {
+      "exploration_drive": 0.5213706754819782,
+      "reflective": 0.35,
+      "analytical": 0.2,
+      "affiliation_signal": 0.15282990771810992,
+      "reward_positive": 0.5349994916563459,
+      "expected_gain": 0.7036444866056923,
+      "low_affect_signal": 0.010476807910552543,
+      "social_comparison_signal": 1.526432651821344e-05,
+      "conflict_signal": 8.182240629170292e-06,
+      "threat_level": 0.01,
+      "reward_negative": 0.012303669950741676,
+      "social_penalty": 3.96441002692427e-09,
+      "loss_signal": 3.8907290285623687e-41,
+      "prediction_error_signal": 0.02,
+      "rejection_signal": 1.526432651821344e-05,
+      "stagnation_signal": 0.05786606471266994,
+      "novelty_signal": 0.4237870027513659,
+      "motivation": 0.7313102537047887,
+      "confidence": 0.7711869221704232,
+      "impasse_signal": 0.18547918778868702,
+      "uncertainty": 0.26348954064739477,
+      "social_deficit": 0.012976742770965489,
+      "satisfaction_signal": 0.0367016360575952,
+      "risk_estimate": 0.0281672603834758
+    },
+    {
+      "exploration_drive": 0.5704325518933636,
+      "reflective": 0.35,
+      "analytical": 0.2,
+      "affiliation_signal": 0.15177106312438002,
+      "reward_positive": 0.5397726903283713,
+      "expected_gain": 0.7246207147766913,
+      "low_affect_signal": 0.010216180086202306,
+      "social_comparison_signal": 1.5315971719616862e-05,
+      "conflict_signal": 8.251690817361026e-06,
+      "threat_level": 0.01,
+      "reward_negative": 0.013530656855221573,
+      "social_penalty": 4.3389912420477295e-07,
+      "loss_signal": 3.793296204916303e-41,
+      "prediction_error_signal": 0.02,
+      "rejection_signal": 1.5315971719616862e-05,
+      "stagnation_signal": 0.04934817760984061,
+      "novelty_signal": 0.4259924722124332,
+      "motivation": 0.8499848135306528,
+      "confidence": 0.8153126366801042,
+      "impasse_signal": 0.20849174566760675,
+      "uncertainty": 0.2887036007202086,
+      "social_deficit": 0.013651731828539904,
+      "satisfaction_signal": 0.03596604270528456,
+      "risk_estimate": 0.02691264950823573
+    },
+    {
+      "exploration_drive": 0.5563210722564254,
+      "reflective": 0.35,
+      "analytical": 0.2,
+      "affiliation_signal": 0.15073150656659481,
+      "reward_positive": 0.5309858560283613,
+      "expected_gain": 0.7165947884252245,
+      "low_affect_signal": 0.009963223982429777,
+      "social_comparison_signal": 1.5746922390806518e-05,
+      "conflict_signal": 8.698915046892256e-06,
+      "threat_level": 0.01,
+      "reward_negative": 0.012802348079512346,
+      "social_penalty": 8.150671097983953e-07,
+      "loss_signal": 3.6981623501733966e-41,
+      "prediction_error_signal": 0.02,
+      "rejection_signal": 1.5746922390806518e-05,
+      "stagnation_signal": 0.051768763684331524,
+      "novelty_signal": 0.4202967643872609,
+      "motivation": 0.8075331085981209,
+      "confidence": 0.8001236225067918,
+      "impasse_signal": 0.1906856076578533,
+      "uncertainty": 0.26956039172518026,
+      "social_deficit": 0.013309353642759895,
+      "satisfaction_signal": 0.03524384900680796,
+      "risk_estimate": 0.02924800250231217
+    },
+    {
+      "exploration_drive": 0.5280167288576619,
+      "reflective": 0.35,
+      "analytical": 0.2,
+      "affiliation_signal": 0.1497168533759927,
+      "reward_positive": 0.5276393810110609,
+      "expected_gain": 0.7087970843983207,
+      "low_affect_signal": 0.009714157429804434,
+      "social_comparison_signal": 1.5357880327269563e-05,
+      "conflict_signal": 8.31644758943934e-06,
+      "threat_level": 0.01,
+      "reward_negative": 0.01215203710791166,
+      "social_penalty": 4.638117250266305e-09,
+      "loss_signal": 3.605706619049279e-41,
+      "prediction_error_signal": 0.02,
+      "rejection_signal": 1.5357880327269563e-05,
+      "stagnation_signal": 0.05388180848590353,
+      "novelty_signal": 0.4146635522267595,
+      "motivation": 0.7902578945916964,
+      "confidence": 0.785445615859367,
+      "impasse_signal": 0.17386170228951991,
+      "uncertainty": 0.25425155089877094,
+      "social_deficit": 0.012976613782982482,
+      "satisfaction_signal": 0.0345389560070916,
+      "risk_estimate": 0.03148180178932371
+    },
+    {
+      "exploration_drive": 0.5161238270461914,
+      "reflective": 0.35,
+      "analytical": 0.2,
+      "affiliation_signal": 0.14872142967459925,
+      "reward_positive": 0.5339735051787892,
+      "expected_gain": 0.7141111664371042,
+      "low_affect_signal": 0.009471984360284083,
+      "social_comparison_signal": 1.5196624353434221e-05,
+      "conflict_signal": 8.169213438376452e-06,
+      "threat_level": 0.01,
+      "reward_negative": 0.013450353465388913,
+      "social_penalty": 0.07000022302499048,
+      "loss_signal": 3.5154855477113196e-41,
+      "prediction_error_signal": 0.02,
+      "rejection_signal": 1.5196624353434221e-05,
+      "stagnation_signal": 0.054842260210275454,
+      "novelty_signal": 0.416608354742769,
+      "motivation": 0.8113465436841981,
+      "confidence": 0.7537930753804806,
+      "impasse_signal": 0.38694268480429017,
+      "uncertainty": 0.28421063192505935,
+      "social_deficit": 0.013651893960265246,
+      "satisfaction_signal": 0.033847421988016976,
+      "risk_estimate": 0.03361546188417138
+    },
+    {
+      "exploration_drive": 0.5146376753981304,
+      "reflective": 0.35,
+      "analytical": 0.2,
+      "affiliation_signal": 0.14774314280109271,
+      "reward_positive": 0.5250481624454091,
+      "expected_gain": 0.706138452976192,
+      "low_affect_signal": 0.009237670756034091,
+      "social_comparison_signal": 1.562357896182561e-05,
+      "conflict_signal": 8.613120195770079e-06,
+      "threat_level": 0.01,
+      "reward_negative": 0.012777673799863663,
+      "social_penalty": 0.08829650106769332,
+      "loss_signal": 3.4273214359282905e-41,
+      "prediction_error_signal": 0.02,
+      "rejection_signal": 1.562357896182561e-05,
+      "stagnation_signal": 0.054641561206129924,
+      "novelty_signal": 0.4108172298262401,
+      "motivation": 0.7647960352063532,
+      "confidence": 0.7313533468995941,
+      "impasse_signal": 0.41285739753363654,
+      "uncertainty": 0.29019103317734013,
+      "social_deficit": 0.013309521025196157,
+      "satisfaction_signal": 0.033167793150068965,
+      "risk_estimate": 0.03918710699163725
+    },
+    {
+      "exploration_drive": 0.4934700753558914,
+      "reflective": 0.35,
+      "analytical": 0.2,
+      "affiliation_signal": 0.14678826746103926,
+      "reward_positive": 0.5192681963222456,
+      "expected_gain": 0.6984080959861211,
+      "low_affect_signal": 0.009006737256746365,
+      "social_comparison_signal": 1.5235653619626572e-05,
+      "conflict_signal": 8.232502347483647e-06,
+      "threat_level": 0.01,
+      "reward_negative": 0.01216583235530866,
+      "social_penalty": 0.05899998692583809,
+      "loss_signal": 3.3416375084153594e-41,
+      "prediction_error_signal": 0.02,
+      "rejection_signal": 1.5235653619626572e-05,
+      "stagnation_signal": 0.053727476851269655,
+      "novelty_signal": 0.4051033597236888,
+      "motivation": 0.7489283217692058,
+      "confidence": 0.7440071556318376,
+      "impasse_signal": 0.4015058627414836,
+      "uncertainty": 0.2809901870397507,
+      "social_deficit": 0.012976779537105805,
+      "satisfaction_signal": 0.032504428614245635,
+      "risk_estimate": 0.040978619796606275
+    }
+  ],
+  "emotion_velocity": {
+    "exploration_drive": -0.0212,
+    "reflective": 0.0,
+    "analytical": 0.0,
+    "affiliation_signal": -0.001,
+    "reward_positive": -0.0028,
+    "expected_gain": -0.0078,
+    "low_affect_signal": -0.0002,
+    "social_comparison_signal": 0.0,
+    "conflict_signal": 0.0,
+    "threat_level": 0.0004,
+    "reward_negative": -0.0007,
+    "social_penalty": -0.0093,
+    "loss_signal": -0.0,
+    "prediction_error_signal": 0.0,
+    "rejection_signal": 0.0,
+    "stagnation_signal": -0.0205,
+    "novelty_signal": -0.0061,
+    "motivation": -0.0159,
+    "confidence": -0.0134,
+    "impasse_signal": 0.0622,
+    "uncertainty": 0.0083,
+    "social_deficit": -0.0003,
+    "satisfaction_signal": -0.0007,
+    "risk_estimate": 0.0055
+  },
+  "_pin_streaks": {
+    "uncertainty": 2769,
+    "confidence": 48,
+    "reward_positive": 38,
+    "novelty_signal": 12,
+    "motivation": 9,
+    "impasse_signal": 3
+  },
+  "_saturation_streaks": {},
+  "_saturation_windows": {
+    "exploration_drive": {
+      "n": 1,
+      "hits": 0,
+      "last_bound_v": 0.4837965715880968
+    },
+    "reflective": {
+      "n": 1,
+      "hits": 0,
+      "last_bound_v": 0.35
+    },
+    "analytical": {
+      "n": 1,
+      "hits": 0,
+      "last_bound_v": 0.2
+    },
+    "affiliation_signal": {
+      "n": 1,
+      "hits": 0,
+      "last_bound_v": 0.14678827994507085
+    },
+    "reward_positive": {
+      "n": 1,
+      "hits": 0,
+      "last_bound_v": 0.5192683081912608
+    },
+    "expected_gain": {
+      "n": 1,
+      "hits": 0,
+      "last_bound_v": 0.6984082609895849
+    },
+    "low_affect_signal": {
+      "n": 1,
+      "hits": 0,
+      "last_bound_v": 0.009006728987133238
+    },
+    "social_comparison_signal": {
+      "n": 1,
+      "hits": 0,
+      "last_bound_v": 1.523298948777997e-05
+    },
+    "conflict_signal": {
+      "n": 1,
+      "hits": 0,
+      "last_bound_v": 8.397792190875826e-06
+    },
+    "threat_level": {
+      "n": 1,
+      "hits": 0,
+      "last_bound_v": 0.00975
+    },
+    "reward_negative": {
+      "n": 1,
+      "hits": 0,
+      "last_bound_v": 0.012458231954867071
+    },
+    "social_penalty": {
+      "n": 1,
+      "hits": 0,
+      "last_bound_v": 0.07403661676253628
+    },
+    "loss_signal": {
+      "n": 1,
+      "hits": 0,
+      "last_bound_v": 3.341638400030083e-41
+    },
+    "prediction_error_signal": {
+      "n": 1,
+      "hits": 0,
+      "last_bound_v": 0.02
+    },
+    "rejection_signal": {
+      "n": 1,
+      "hits": 0,
+      "last_bound_v": 1.523298948777997e-05
+    },
+    "stagnation_signal": {
+      "n": 2,
+      "hits": 0,
+      "last_bound_v": 0.07023389419191205
+    },
+    "novelty_signal": {
+      "n": 1,
+      "hits": 0,
+      "last_bound_v": 0.40544139046567096
+    },
+    "motivation": {
+      "n": 1,
+      "hits": 0,
+      "last_bound_v": 0.73368152441166
+    },
+    "confidence": {
+      "n": 1,
+      "hits": 0,
+      "last_bound_v": 0.7310709157792747
+    },
+    "impasse_signal": {
+      "n": 1,
+      "hits": 0,
+      "last_bound_v": 0.37532550786878643
+    },
+    "uncertainty": {
+      "n": 1,
+      "hits": 0,
+      "last_bound_v": 0.28992775052315295
+    },
+    "social_deficit": {
+      "n": 1,
+      "hits": 0,
+      "last_bound_v": 0.012976782999566254
+    },
+    "satisfaction_signal": {
+      "n": 1,
+      "hits": 0,
+      "last_bound_v": 0.03250443728706759
+    },
+    "risk_estimate": {
+      "n": 123,
+      "hits": 0,
+      "last_bound_v": 0.18475103281710098
+    }
+  },
+  "motivation": 0.73368152441166,
+  "exploration_drive": 0.4837965715880968,
+  "confidence": 0.7310709157792747,
+  "_allostatic_load": 0.0,
+  "_resource_setpoint": 0.15,
+  "hedonic_baselines": {
+    "exploration_drive": 0.5956,
+    "reflective": 0.345,
+    "analytical": 0.1951,
+    "affiliation_signal": 0.1855,
+    "reward_positive": 0.562,
+    "expected_gain": 0.7158,
+    "low_affect_signal": 0.04,
+    "social_comparison_signal": 0.005,
+    "conflict_signal": 0.01,
+    "threat_level": 0.01,
+    "reward_negative": 0.0133,
+    "social_penalty": 0.0033,
+    "loss_signal": 0.005,
+    "prediction_error_signal": 0.0249,
+    "rejection_signal": 0.005,
+    "stagnation_signal": 0.0838,
+    "novelty_signal": 0.3948,
+    "motivation": 0.7584,
+    "confidence": 0.7555,
+    "impasse_signal": 0.2845,
+    "uncertainty": 0.3265,
+    "social_deficit": 0.0009,
+    "satisfaction_signal": 0.0919,
+    "risk_estimate": 0.0237
+  },
+  "smoothed_state": 0.3253,
+  "reward_signal": 0.317,
+  "activation_level": 0.333,
+  "affect_quadrant": "active_positive",
+  "_affect_velocity_l1": 0.2103,
+  "recent_triggers": [
+    {
+      "event": "Orrin reflects to break gentle drift in focused mode.",
+      "emotion": "affiliation_signal",
+      "intensity": 0.013,
+      "timestamp": "2026-09-02T21:11:11.332648+00:00"
+    },
+    {
+      "event": "Orrin reflects to break gentle drift in focused mode.",
+      "emotion": "affiliation_signal",
+      "intensity": 0.013,
+      "timestamp": "2026-09-02T21:11:11.332648+00:00"
+    },
+    {
+      "event": "Orrin reflects to break gentle drift in focused mode.",
+      "emotion": "affiliation_signal",
+      "intensity": 0.07,
+      "timestamp": "2026-09-02T21:28:24.538796+00:00"
+    },
+    {
+      "event": "Orrin reflects to break gentle drift in focused mode.",
+      "emotion": "affiliation_signal",
+      "intensity": 0.048,
+      "timestamp": "2026-09-02T21:28:27.316261+00:00"
+    },
+    {
+      "event": "Orrin reflects to break gentle drift in focused mode.",
+      "emotion": "affiliation_signal",
+      "intensity": 0.032,
+      "timestamp": "2026-09-02T21:28:27.316261+00:00"
+    },
+    {
+      "event": "Orrin reflects to break gentle drift in focused mode.",
+      "emotion": "affiliation_signal",
+      "intensity": 0.022,
+      "timestamp": "2026-09-02T21:28:27.316261+00:00"
+    },
+    {
+      "event": "Orrin reflects to break gentle drift in focused mode.",
+      "emotion": "affiliation_signal",
+      "intensity": 0.015,
+      "timestamp": "2026-09-02T21:28:27.316261+00:00"
+    },
+    {
+      "event": "Orrin reflects to break gentle drift in focused mode.",
+      "emotion": "affiliation_signal",
+      "intensity": 0.022,
+      "timestamp": "2026-09-02T21:37:52.324609+00:00"
+    },
+    {
+      "event": "Orrin reflects to break gentle drift in focused mode.",
+      "emotion": "affiliation_signal",
+      "intensity": 0.015,
+      "timestamp": "2026-09-02T21:37:52.324609+00:00"
+    },
+    {
+      "event": "Orrin reflects to break gentle drift in focused mode.",
+      "emotion": "affiliation_signal",
+      "intensity": 0.013,
+      "timestamp": "2026-09-02T21:37:52.324609+00:00"
+    },
+    {
+      "event": "Orrin reflects to break gentle drift in focused mode.",
+      "emotion": "affiliation_signal",
+      "intensity": 0.013,
+      "timestamp": "2026-09-02T21:37:52.324609+00:00"
+    },
+    {
+      "event": "Orrin reflects to break gentle drift in focused mode.",
+      "emotion": "affiliation_signal",
+      "intensity": 0.013,
+      "timestamp": "2026-09-02T21:37:52.324609+00:00"
+    },
+    {
+      "event": "Orrin reflects to break gentle drift in focused mode.",
+      "emotion": "affiliation_signal",
+      "intensity": 0.013,
+      "timestamp": "2026-09-02T21:37:52.324609+00:00"
+    },
+    {
+      "event": "Orrin reflects to break gentle drift in focused mode.",
+      "emotion": "affiliation_signal",
+      "intensity": 0.013,
+      "timestamp": "2026-09-02T21:37:52.324609+00:00"
+    },
+    {
+      "event": "Orrin reflects to break gentle drift in focused mode.",
+      "emotion": "affiliation_signal",
+      "intensity": 0.013,
+      "timestamp": "2026-09-02T21:37:52.324609+00:00"
+    },
+    {
+      "event": "Orrin reflects to break gentle drift in focused mode.",
+      "emotion": "affiliation_signal",
+      "intensity": 0.013,
+      "timestamp": "2026-09-02T21:37:52.324609+00:00"
+    },
+    {
+      "event": "Orrin reflects to break gentle drift in focused mode.",
+      "emotion": "affiliation_signal",
+      "intensity": 0.013,
+      "timestamp": "2026-09-02T21:37:52.324609+00:00"
+    },
+    {
+      "event": "Orrin reflects to break gentle drift in focused mode.",
+      "emotion": "affiliation_signal",
+      "intensity": 0.013,
+      "timestamp": "2026-09-02T21:37:52.324609+00:00"
+    },
+    {
+      "event": "Orrin reflects to break gentle drift in focused mode.",
+      "emotion": "affiliation_signal",
+      "intensity": 0.013,
+      "timestamp": "2026-09-02T21:37:52.324609+00:00"
+    },
+    {
+      "event": "Orrin reflects to break gentle drift in focused mode.",
+      "emotion": "affiliation_signal",
+      "intensity": 0.013,
+      "timestamp": "2026-09-02T21:37:52.324609+00:00"
+    },
+    {
+      "event": "Orrin reflects to break gentle drift in focused mode.",
+      "emotion": "affiliation_signal",
+      "intensity": 0.013,
+      "timestamp": "2026-09-02T21:37:52.324609+00:00"
+    },
+    {
+      "event": "Orrin reflects to break gentle drift in focused mode.",
+      "emotion": "affiliation_signal",
+      "intensity": 0.013,
+      "timestamp": "2026-09-02T21:37:52.324609+00:00"
+    },
+    {
+      "event": "Orrin reflects to break gentle drift in focused mode.",
+      "emotion": "affiliation_signal",
+      "intensity": 0.013,
+      "timestamp": "2026-09-02T21:37:52.324609+00:00"
+    },
+    {
+      "event": "Orrin reflects to break gentle drift in focused mode.",
+      "emotion": "affiliation_signal",
+      "intensity": 0.013,
+      "timestamp": "2026-09-02T21:37:52.324609+00:00"
+    },
+    {
+      "event": "Orrin reflects to break gentle drift in focused mode.",
+      "emotion": "affiliation_signal",
+      "intensity": 0.013,
+      "timestamp": "2026-09-02T21:37:52.324609+00:00"
+    }
+  ],
+  "recent_emotion_causes": [
+    {
+      "emotion": "reward_positive",
+      "delta": 0.12,
+      "cause": "[appraisal] [memory] Summary of faded memories:\n- Summary of faded memories:\n- Summary of fa",
+      "ts": "2026-09-02T21:19:40.746882+00:00"
+    },
+    {
+      "emotion": "impasse_signal",
+      "delta": 0.157,
+      "cause": "[appraisal] [metacog/pattern] Goal avoidance: 21 consecutive cycles without taking action on",
+      "ts": "2026-09-02T21:21:03.520966+00:00"
+    },
+    {
+      "emotion": "reward_positive",
+      "delta": 0.12,
+      "cause": "[appraisal] 🌓 Shadow question: What truth am I working hardest to avoid?",
+      "ts": "2026-09-02T21:21:40.317626+00:00"
+    },
+    {
+      "emotion": "impasse_signal",
+      "delta": 0.14,
+      "cause": "[appraisal] [Chunk: [metacog/pattern] Goal avoidance: 28 consecutive cycles without taking a",
+      "ts": "2026-09-02T21:26:11.872183+00:00"
+    },
+    {
+      "emotion": "impasse_signal",
+      "delta": 0.157,
+      "cause": "[appraisal] [metacog/pattern] Goal avoidance: 30 consecutive cycles without taking action on",
+      "ts": "2026-09-02T21:27:51.357991+00:00"
+    },
+    {
+      "emotion": "impasse_signal",
+      "delta": 0.134,
+      "cause": "[appraisal] [Chunk: [metacog/pattern] Goal avoidance: 38 consecutive cycles without taking a",
+      "ts": "2026-09-02T21:34:00.657589+00:00"
+    },
+    {
+      "emotion": "reward_positive",
+      "delta": 0.12,
+      "cause": "[appraisal] 🌓 Shadow question: What truth am I working hardest to avoid?",
+      "ts": "2026-09-02T21:35:48.691231+00:00"
+    },
+    {
+      "emotion": "impasse_signal",
+      "delta": 0.156,
+      "cause": "[appraisal] [metacog/pattern] Goal avoidance: 42 consecutive cycles without taking action on",
+      "ts": "2026-09-02T21:37:18.893873+00:00"
+    },
+    {
+      "emotion": "reward_positive",
+      "delta": 0.12,
+      "cause": "[appraisal] [memory] Summary of faded memories:\n- Summary of faded memories:\n- [wm_overflow]",
+      "ts": "2026-09-02T21:37:18.893873+00:00"
+    },
+    {
+      "emotion": "impasse_signal",
+      "delta": 0.156,
+      "cause": "[appraisal] [metacog/pattern] Goal avoidance: 45 consecutive cycles without taking action on",
+      "ts": "2026-09-02T21:39:46.454626+00:00"
+    },
+    {
+      "emotion": "impasse_signal",
+      "delta": 0.156,
+      "cause": "[appraisal] [metacog/pattern] Goal avoidance: 49 consecutive cycles without taking action on",
+      "ts": "2026-09-02T21:43:02.712764+00:00"
+    },
+    {
+      "emotion": "impasse_signal",
+      "delta": 0.139,
+      "cause": "[appraisal] [Chunk: [metacog/pattern] Goal avoidance: 51 consecutive cycles without taking a",
+      "ts": "2026-09-02T21:44:58.989792+00:00"
+    },
+    {
+      "emotion": "reward_positive",
+      "delta": 0.225,
+      "cause": "[appraisal] [sym_dream:analogy_transfer] Transfer from past (GENERAL, score=0.361): [will] I",
+      "ts": "2026-09-02T21:46:16.702352+00:00"
+    },
+    {
+      "emotion": "confidence",
+      "delta": 0.123,
+      "cause": "[appraisal] [sym_dream:analogy_transfer] Transfer from past (GENERAL, score=0.361): [will] I",
+      "ts": "2026-09-02T21:46:16.702352+00:00"
+    },
+    {
+      "emotion": "motivation",
+      "delta": 0.102,
+      "cause": "[appraisal] [sym_dream:analogy_transfer] Transfer from past (GENERAL, score=0.361): [will] I",
+      "ts": "2026-09-02T21:46:16.702352+00:00"
+    },
+    {
+      "emotion": "reward_positive",
+      "delta": 0.113,
+      "cause": "[appraisal] [sym_dream:analogy_transfer] Transfer from past (GENERAL, score=0.361): [will] I",
+      "ts": "2026-09-02T21:46:16.909670+00:00"
+    },
+    {
+      "emotion": "impasse_signal",
+      "delta": 0.139,
+      "cause": "[appraisal] [Chunk: [metacog/pattern] Goal avoidance: 57 consecutive cycles without taking a",
+      "ts": "2026-09-02T21:49:37.875647+00:00"
+    },
+    {
+      "emotion": "impasse_signal",
+      "delta": 0.156,
+      "cause": "[appraisal] [metacog/pattern] Goal avoidance: 58 consecutive cycles without taking action on",
+      "ts": "2026-09-02T21:50:14.683491+00:00"
+    },
+    {
+      "emotion": "impasse_signal",
+      "delta": 0.156,
+      "cause": "[appraisal] [metacog/pattern] Goal avoidance: 65 consecutive cycles without taking action on",
+      "ts": "2026-09-02T21:54:59.543817+00:00"
+    },
+    {
+      "emotion": "impasse_signal",
+      "delta": 0.157,
+      "cause": "[appraisal] [metacog/pattern] Goal avoidance: 75 consecutive cycles without taking action on",
+      "ts": "2026-09-02T22:01:26.893326+00:00"
+    }
+  ],
+  "setpoint_proximity": 0.8585,
+  "last_updated": "2026-09-02T22:01:55.934804+00:00",
+  "confidence_by_domain": {},
+  "_appraisal_habituation": {
+    "[chunk: [metacog/pattern] goal avoidance: # consecutive cycles without taking ac": {
+      "ts": 1788386515.9475505,
+      "count": 73
+    },
+    "[metacog/pattern] goal avoidance: # consecutive cycles without taking action on ": {
+      "ts": 1788386515.9475505,
+      "count": 3
+    }
+  },
+  "_flatline_streak": 0,
+  "emotion_osc_counts": {
+    "exploration_drive": 0,
+    "reflective": 0,
+    "analytical": 0,
+    "affiliation_signal": 0,
+    "reward_positive": 0,
+    "expected_gain": 0,
+    "low_affect_signal": 0,
+    "social_comparison_signal": 0,
+    "conflict_signal": 0,
+    "threat_level": 0,
+    "reward_negative": 0,
+    "social_penalty": 0,
+    "loss_signal": 0,
+    "prediction_error_signal": 0,
+    "rejection_signal": 0,
+    "stagnation_signal": 0,
+    "novelty_signal": 0,
+    "motivation": 0,
+    "confidence": 0,
+    "impasse_signal": 0,
+    "uncertainty": 0,
+    "social_deficit": 0,
+    "satisfaction_signal": 0,
+    "risk_estimate": 0
+  }
+}

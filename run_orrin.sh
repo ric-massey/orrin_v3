@@ -73,6 +73,12 @@ cleanup() {
     if [ -n "${CAFF_PID:-}" ]; then
         kill "$CAFF_PID" 2>/dev/null || true
     fi
+    if [ -n "${STATUS_PID:-}" ]; then
+        # TERM, not KILL: the pusher's signal handler sends one last snapshot
+        # saying the loop is down, so ricmassey.com/orrin.html flips to "asleep"
+        # at once instead of waiting out its three-minute staleness window.
+        kill "$STATUS_PID" 2>/dev/null || true
+    fi
     if [ "$RUN_LOCK_HELD" -eq 1 ]; then
         "$RUN_LOCK_SCRIPT" unlock >/dev/null || {
             echo "[run] WARNING: run lock cleanup failed; run ./scripts/orrin_run_lock.sh unlock" >&2
@@ -135,6 +141,20 @@ start_sleep_inhibitor() {
     fi
 }
 start_sleep_inhibitor
+
+# Public status feed (ricmassey.com/orrin.html). A separate process on purpose:
+# it reads his state files and never imports him, so a hung socket or a bad
+# response cannot slow a cognitive cycle or land in his failure log as something
+# he did. Silent no-op unless ORRIN_STATUS_URL and ORRIN_STATUS_TOKEN are set in
+# .env, and its own failures never reach this script — a telemetry outage is not
+# a reason to stop a life.
+if [ -n "${ORRIN_STATUS_URL:-}" ] && [ -n "${ORRIN_STATUS_TOKEN:-}" ]; then
+    ORRIN_BUILD_SHA="$ORRIN_BUILD_SHA" "$PYTHON" scripts/orrin_status_push.py &
+    STATUS_PID=$!
+    echo "[run] Status feed: pushing to ${ORRIN_STATUS_URL} (pid $STATUS_PID)"
+else
+    echo "[run] Status feed: off (set ORRIN_STATUS_URL + ORRIN_STATUS_TOKEN in .env)"
+fi
 
 RESTART_COUNT=0
 while true; do

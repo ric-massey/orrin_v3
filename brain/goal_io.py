@@ -13,6 +13,7 @@ from __future__ import annotations
 from brain.cognition.global_workspace import bound_goal
 from brain.core.runtime_log import get_logger
 
+import re
 import threading
 from collections import deque
 from typing import Any, Dict, List
@@ -22,8 +23,21 @@ _log = get_logger(__name__)
 
 # Goal kinds with registered v2 handlers (executable by GoalsDaemon). Cognitive
 # goals have no handler and must not be submitted (they'd fail immediately).
-_EXECUTABLE_KINDS = {"coding", "research", "housekeeping", "generic", "code_edit"}
+_EXECUTABLE_KINDS = {"coding", "research", "housekeeping", "generic", "code_edit",
+                     "characterize"}
 _MAX_SYNC_ATTEMPTS = 5
+
+# B11 (Run 13 verdict §4b A): goal kinds the daemon runs end-to-end and that WAIT
+# (characterize waits up to 6 h for fresh telemetry). The brain must not commit,
+# research, satiety-close or step-fail them — it learns the outcome only from the
+# daemon's terminal event. Committing one made the brain research its title, close
+# it within minutes, "repair" the still-running daemon copy, re-absorb and
+# re-commit it every ~15 min: all 18 Run-13 desyncs and 53–78 % of focus.
+_DAEMON_ONLY_KINDS = {"characterize"}
+
+
+def is_daemon_only(goal: Dict[str, Any]) -> bool:
+    return str(goal.get("kind") or "").lower() in _DAEMON_ONLY_KINDS
 
 # Event-driven failed-goal queue: filled by the API event-bus subscriber (which
 # may run on the daemon thread) and drained by the cognitive-loop thread, so all
@@ -302,7 +316,9 @@ def _committable_from_v1_tree(limit: int) -> List[Dict[str, Any]]:
                 tier == "long_term"
                 and bool(n.get("directional") or n.get("never_complete")
                          or n.get("_aspiration")))
-            if (n.get("name") != _BUCKET_NAME and name
+            if is_daemon_only(n):
+                pass
+            elif (n.get("name") != _BUCKET_NAME and name
                     and status in _COMMITTABLE_STATUSES
                     and status not in _V1_TERMINAL
                     and committable_tier):
@@ -364,7 +380,10 @@ def _reconcile_open_v2_into_v1(api) -> None:
                 d.setdefault("status", "in_progress")
                 to_add.append(d)
             elif str(node.get("status", "")).lower() in _V1_TERMINAL:
-                to_close.append((vid, node.get("status")))
+                # B11: a daemon-only goal's lifecycle is the daemon's; a v1 close
+                # (sweep/prune) must not cancel the work it is still waiting on.
+                if not is_daemon_only(d):
+                    to_close.append((vid, node.get("status")))
             elif vid and not node.get("id"):
                 # An id-less title-matched node: adopt the canonical v2 id so
                 # completion/failure events reconcile by id, not title. (A node with
@@ -396,7 +415,7 @@ def committed_goals_v1(api, context: Dict[str, Any] | None = None,
     return _committable_from_v1_tree(limit)
 
 
-def _credit_spec_artifact_refs(spec: Dict[str, Any]) -> None:
+def _credit_spec_artifact_refs(spec: Dict[str, Any], citing_goal_id: str) -> None:
     """A2.2 (RUN4_FIX_PLAN): a new goal whose spec references a prior goal's
     artifact is *building on produced work* — credit tier-3 re-use at bind time.
     Scans the spec's string values for paths under the artifacts tree."""
@@ -406,13 +425,115 @@ def _credit_spec_artifact_refs(spec: Dict[str, Any]) -> None:
         from brain.agency.effect_ledger import mark_reused_path
         blob = _json.dumps(spec, default=str)
         for m in set(_re.findall(r"[\w./~-]*goals/artifacts/[\w./-]+", blob)):
-            mark_reused_path(m)
+            mark_reused_path(m, citing_goal_id=citing_goal_id)
     except Exception as _e:
         record_failure("goal_io._credit_spec_artifact_refs", _e)
 
 
+_TERMINAL_V2 = {"DONE", "FAILED", "CANCELLED"}
+_ROUND_RE = re.compile(r"\s+—\s+round\s+\d+$")
+
+# Fresh search angles per follow-on round: the same queries re-fetch the same
+# pages, which the prior-claims novelty check (epistemic_closeout) scores as
+# nothing new. Each round looks somewhere the last one didn't.
+_FOLLOWON_ANGLES = (
+    ("open problems", "criticism and debate"),
+    ("history and development", "applications and examples"),
+    ("recent research", "common misconceptions"),
+)
+# B5 (Run 13): the angles used to cycle (`% len`), so round 21 of "The Daily Stoic"
+# re-fetched round 2's pages (34 "no URLs" failures, max round 16-21). A topic gets
+# its base round plus one round per angle; after that a research proposal is dropped and
+# the curiosity moves to the neighbouring topics its claims named
+# (intrinsic_generators._neighbour_topic_goals).
+MAX_ROUND = 1 + len(_FOLLOWON_ANGLES)
+
+
+def open_daemon_goal_count(kind: str) -> "int | None":
+    """Open (NEW/RUNNING) daemon goals of `kind`; None when no store is installed."""
+    if _api_ref is None:
+        return None
+    from goals.model import Status
+    return sum(1 for g in _api_ref.list_goals(statuses=[Status.NEW, Status.RUNNING], limit=200)
+               if getattr(g, "kind", "") == kind)
+
+
+_finished_rounds_cache: Dict[str, Any] = {"ts": 0.0, "counts": {}}
+
+
+def rounds_exhausted(title: str) -> bool:
+    """True when `title`'s topic has finished MAX_ROUND rounds in the daemon store
+    (B5), so generators stop proposing it. Store read cached for 60 s; False when
+    the store is unavailable."""
+    import time as _time
+    now = _time.time()
+    if now - float(_finished_rounds_cache["ts"]) > 60.0:
+        counts: Dict[str, int] = {}
+        try:
+            if _api_ref is not None:
+                for g in _api_ref.list_goals(limit=500):
+                    if _is_terminal_v2(g):
+                        k = _round_base(g.title).lower()
+                        counts[k] = counts.get(k, 0) + 1
+        except Exception as _e:
+            record_failure("goal_io.rounds_exhausted", _e)
+        _finished_rounds_cache.update(ts=now, counts=counts)
+    return int(_finished_rounds_cache["counts"].get(_round_base(title).lower(), 0)) >= MAX_ROUND
+
+
+def _is_terminal_v2(g: Any) -> bool:
+    st = getattr(g, "status", "")
+    return str(getattr(st, "value", st)).upper() in _TERMINAL_V2
+
+
+def _round_base(title: str) -> str:
+    return _ROUND_RE.sub("", str(title or "")).strip()
+
+
+def _make_followon(gd: Dict[str, Any], src: Dict[str, Any], title: str,
+                   prior_ids: List[str]) -> str:
+    """Turn a proposal whose title already finished into round k+1: a distinct title
+    (no twin-title seam with the finished goal), lineage to the prior round, and for
+    research a fresh set of query angles. Mutates gd/src; returns the new title."""
+    base = _round_base(title)
+    k = len(prior_ids) + 1
+    new_title = f"{base} — round {k}"
+    gd["title"] = src["title"] = new_title
+    spec = dict(gd.get("spec") or {})
+    spec["followon_of"] = prior_ids[-1]
+    if str(gd.get("kind")) == "research":
+        topic = re.sub(r"(?i)^(understand|open question:|answer:)\s+|\s+more deeply$", "", base).strip()
+        a, b = _FOLLOWON_ANGLES[min(k - 2, len(_FOLLOWON_ANGLES) - 1)]
+        spec["queries"] = [f"{topic} {a}", f"{topic} {b}"]
+        spec["build_on_prior"] = True
+    gd["spec"] = spec
+    gd.pop("id", None)
+    src.pop("id", None)
+    return new_title
+
+
+# Proposals from code paths that hold no `context` (close-out follow-ups fire from
+# the event bus, closure sweeps and maintenance). Drained into
+# context["proposed_goals"] at the next sync, so they take the one handoff path.
+_pending_proposals: "deque[Dict[str, Any]]" = deque(maxlen=50)
+
+
+def queue_proposal(goal: Dict[str, Any]) -> None:
+    with _q_lock:
+        _pending_proposals.append(goal)
+
+
+def _drain_pending_proposals(context: Dict[str, Any]) -> None:
+    with _q_lock:
+        pending = list(_pending_proposals)
+        _pending_proposals.clear()
+    if pending:
+        context.setdefault("proposed_goals", []).extend(pending)
+
+
 def sync_proposed_goals(api, context: Dict[str, Any]) -> None:
     """Create executable goals from context['proposed_goals'] via GoalsAPI.create_goal."""
+    _drain_pending_proposals(context)
     proposed: List[Dict[str, Any]] = context.get("proposed_goals") or []
     if not proposed:
         return
@@ -440,7 +561,17 @@ def sync_proposed_goals(api, context: Dict[str, Any]) -> None:
         # title → id so a dedup-skip can still hand the proposal the canonical id of
         # the v2 goal it matches (otherwise the source node would stay id-less and
         # later events would only ever title-match it).
-        existing = {g.title: g.id for g in api.list_goals(limit=500)}
+        _all_v2 = list(api.list_goals(limit=500))
+        # Run 12 Feed (DEMO_RUN_2026-08-19 §4.1): a TERMINAL v2 goal is never adopted
+        # by a new proposal. Adopting a DONE goal made the proposal a no-op, and once
+        # the topic pool had cycled through, every proposal landed on one — the daemon
+        # sat silent from 04:23Z to death. Only live goals are adoptable; a proposal
+        # that matches a finished title becomes a round-k follow-on (below).
+        existing = {g.title: g.id for g in _all_v2 if not _is_terminal_v2(g)}
+        finished: Dict[str, List[str]] = {}
+        for g in _all_v2:
+            if _is_terminal_v2(g):
+                finished.setdefault(_round_base(g.title), []).append(g.id)
     except Exception as _e:
         # API down — keep proposals for retry rather than risk duplicate submission.
         _log.warning("[goal_io] list_goals failed (%s); deferring sync pass", _e)
@@ -462,6 +593,17 @@ def sync_proposed_goals(api, context: Dict[str, Any]) -> None:
             record_failure("goal_io.no_milestones", ValueError(f"goal {title[:60]!r} has no milestones"))
         try:
             if kind in _EXECUTABLE_KINDS:
+                if (kind == "research" and title not in existing
+                        and _round_base(title) in finished
+                        and len(finished[_round_base(title)]) >= MAX_ROUND):
+                    log_handoff("sync_proposed_goals", title, kind, "rounds_exhausted",
+                                f"{len(finished[_round_base(title)])} rounds finished "
+                                f"(max {MAX_ROUND})")
+                    continue
+                if title not in existing and _round_base(title) in finished:
+                    title = _make_followon(gd, src, title, finished[_round_base(title)])
+                    log_handoff("sync_proposed_goals", title, kind, "followon",
+                                f"prior round(s) finished: {','.join(finished[_round_base(title)][-3:])}")
                 if title in existing:
                     # Already in v2 — adopt its id onto the source node so this
                     # proposal joins the one canonical thread instead of forking.
@@ -509,13 +651,15 @@ def sync_proposed_goals(api, context: Dict[str, Any]) -> None:
                             src["id"] = node["id"]
                     except Exception as _e:
                         record_failure("goal_io.sync_proposed_goals.adopt_v1_id", _e)
-                _credit_spec_artifact_refs(spec)
                 created = api.create_goal(title=title, kind=kind, spec=spec,
                                           priority=gd.get("priority", "NORMAL"),
                                           tags=gd.get("tags") or [], id=gd.get("id"))
                 if created is not None and getattr(created, "id", None):
                     src["id"] = created.id   # stamp the live proposal node
                     gd["id"] = created.id
+                    # B14: credited once the citing goal has its id (Run 13:
+                    # 114 of 833 reuse rows named a citer).
+                    _credit_spec_artifact_refs(spec, str(created.id))
                     existing[title] = created.id
                     log_handoff("sync_proposed_goals", title, kind,
                                 "queued", f"v2 created {created.id}")
@@ -658,6 +802,7 @@ def _on_event(event: Dict[str, Any]) -> None:
         status = str(event.get("status", "")).lower()
         if status not in _V2_EVENT_TERMINAL:
             return
+        _queue_outcome_appraisal(event, status)
         if status == "failed":
             with _q_lock:
                 _failed_q.append({
@@ -680,6 +825,30 @@ def _on_event(event: Dict[str, Any]) -> None:
             record_failure("goal_io._on_event.close_mirror", _e)
     except Exception as _e:
         record_failure("goal_io._on_event", _e)
+
+
+def _queue_outcome_appraisal(event: Dict[str, Any], status: str) -> None:
+    """B2 (F1): a daemon goal outcome is a structured appraisal event. Agency on
+    failure comes from the goal's last_error ("no URLs to fetch" is the world,
+    not his act), not from the pronouns in a failure notice."""
+    if status not in ("done", "failed"):
+        return
+    try:
+        from brain.utils.appraisal_events import failure_agency, queue_appraisal_event
+        title = str(event.get("title") or "")
+        g = event.get("goal")
+        last_error = str(getattr(g, "last_error", None)
+                         or (event.get("extra") or {}).get("reason") or "")
+        queue_appraisal_event({
+            "kind": f"goal_{status}",
+            "outcome": "help" if status == "done" else "block",
+            "agency": "self" if status == "done" else failure_agency(last_error),
+            "goal": title,
+            "about": title,
+            "repeated": bool(_ROUND_RE.search(title)),
+        })
+    except Exception as _e:
+        record_failure("goal_io._queue_outcome_appraisal", _e)
 
 
 def on_goal_event(event: Dict[str, Any]) -> None:

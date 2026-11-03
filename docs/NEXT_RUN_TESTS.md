@@ -16,6 +16,230 @@ interpretation**.
 
 ---
 
+## Run 14 gate (2026-10-08 — Phase B of `POST_RUN13_MASTER_PLAN_2026-10-07.md`)
+
+Built 2026-10-08 in seven clusters (`eadcaf5` … `6c9584e`); each item has a test built
+from Run 13 artifacts (`tests/fixtures/run13/`). Run 14 is **symbolic-only**, launched
+with the staged lifespan band, scored per the run-analysis skill. Read each observable
+against its Run 13 baseline.
+
+**Feed (clusters 1–2)**
+
+| # | Observable | Run 13 | Pass |
+|---|---|---|---|
+| B11 | orphan-RUNNING repairs on `characterize` goals | 18 | 0 |
+| B11 | `characterize` share of daemon WAL rows | 96 % | < 5 % |
+| B11 | focus held by a waiting (daemon-only) goal | 53–78 % | < 10 % |
+| B11 | resolved predictions per life | 3 | ≥ 4 |
+| B20 | "Answer:" goals failed steps-unreachable; follow-up hand-offs | 51; 0 | 0; > 0 |
+| B13 | `generate_intrinsic_goals` calls skipped | ~90 % | < 10 % ("open action debt" line is gone) |
+| B6 | longest daemon WAL silence | 247 min | ≤ 30 min |
+| B6 | research candidates from neighbour topics (`_neighbour_topic_goals`) | — | > 0 proposed and run |
+| B7 | `research_topic` no-op rate | ~95–98 % | < 20 % |
+| B5 | max follow-on round | 16–21 | ≤ 4 |
+| B4 | junk KG concepts (fragments, chrome, own titles) | many of 26 | 0 |
+
+**Memory about his world (cluster 3)**
+
+| # | Observable | Run 13 | Pass |
+|---|---|---|---|
+| B1 | WM entries `🧠 Chose:` / metacog alarms | present every cycle | 0 |
+| B1/B3 | self-log summaries share of LTM | 74 % | < 10 % |
+| B3 | world findings share of LTM | 2.8 % | ≥ 25 % |
+| B3 | "world perceptions" naming his own state files | 32 / 124 | 0 |
+| B2 | appraisal deltas caused by his own alarm text | 32 at death | 0; world failures appraised `circumstance` |
+
+**Reward honesty (cluster 4)**
+
+| # | Observable | Run 13 | Pass |
+|---|---|---|---|
+| B8/B21 | `decide_to_write_code` picks while no LLM body; its EMA | 273; 0.608 | ≈ 1 per re-probe window; falls toward floor |
+| B16 | credited tracked-work sections failing fluency/self-talk | 75 | 0 |
+| B15 | junk exemplar promotions | 3 of 5 | 0 |
+| B17 | any aspiration value ≥ 0.99 | 0.9999 | none |
+| B23 | ladder entries vs distinct questions; max citations of one answer | 38 vs 17; 1,546 | equal; ≤ decision windows |
+| B24 | top rule hits per cycle | ~7.2 | ≤ 1 |
+
+**Affect and pressure (cluster 5)**
+
+| # | Observable | Run 13 | Pass |
+|---|---|---|---|
+| B9 | inhibition frustration pumps per hour | ~170 | falls sharply |
+| B10 | breaker duty (share of cycles) | ~48 % | < 10 % |
+| B25 | write-back share of cycles; motivation share | 66 %; 36 % | < 20 %; < 15 % |
+| B26 | valence range over the life | 0.58–0.71 | ≥ 0.3 wide (watch: B2 is the expected source) |
+| B26 | `allostatic_load` | 0.000 (fatigue max 0.21) | read with fatigue: moves only if deficit > 0.60 |
+
+**Instruments (cluster 6) and time (cluster 7)**
+
+| # | Observable | Run 13 | Pass |
+|---|---|---|---|
+| B14 | reuse rows with a citer | 14 % | 100 % |
+| B18 | final-words reason at natural death | operator_stop | lifespan |
+| B19 | Face fast reply reads this turn's ToM | previous turn | this turn |
+| B22 | private-thoughts log coverage | last ~10 h | birth → death (`rotated/*.gz`) |
+| B27 | speech rows with blank intent | 26 / 26 | 0 |
+| B28 | `production_attempt_goal_count` vs funnel `producer_ran` | 1,275 vs 164 (different units) | same order |
+| B12 | `[host] suspended` lines for gaps > 60 s; affect/staleness by seconds | — | every gap logged and credited |
+
+**Learning contract (F1–F4 of `analysis/2026-10-17-cognitive-learning-investigation/`,
+fixed 2026-11-02 — Ric: "Fix F1/F2 first", then "Fix F3 first")**
+
+| # | Observable | Before | Pass |
+|---|---|---|---|
+| F1 | goal-weighted cognition reward on a cycle that did not advance the goal | pulled toward 0.5 (0.32 → 0.668; −0.1 → +0.26) | equals its base reward |
+| F1 | `assess_goal_progress` EMA with a goal committed | rewarded as pursuit (+0.3) | no higher than other non-advancing cognition |
+| F2 | `cognition_history` deliberate rows whose reward is the previous pick's | every row | 0 — each row's reward is its own (`executed` names an override) |
+| F2 | reward-engine / EMA key on override cycles | the selector's pick | the function that ran |
+| R1 | picks of a function outside declared cognition (manifest, authored, or `_DECLARED_WITHOUT_DESCRIPTION`) | `cpu_count` 35, `cadence_multiplier` 5, `heavy_cycle_frequency` 5 | 0 |
+| A1 | answer-changed decisions (`decisions_changed` summed over rows) | 0 (no reader existed) | reported; **every one audited**: was the answer about that action, and did the pick do better than its counterfactual? |
+| F4 | `answered_questions.json` rows | `cited` (2,501 in Run 13), read as "an answer changed a decision" | `topic_recurrences` — reported, never scored as growth |
+| F3 | `signal_function_map.json` functions per signal at death | 1 for all 8 signals (`impasse_signal → fetch_and_read: 0.1`) | > 1 wherever more than one function ran under it; failures hold values < successes |
+
+All three are unit-tested (`tests/brain/test_learning_contract_f1_f2.py`,
+`tests/brain/test_signal_map_f3.py`); a live life is
+what shows whether honest rewards change selection. Expect reward EMAs to sit lower
+than Run 13's — that is the point, not a regression.
+
+**Smoke life 3 — 2026-11-02, build `4babf2f`, 2,000 cycles in 66 min, symbolic-only.**
+After F1–F4, answer use and the registry fix; run in scratch dirs (`ORRIN_DATA_DIR` /
+`ORRIN_STATE_DIR`), not `brain/data`, launched without `run_orrin.sh` so the site status card
+stayed off; stopped by SIGTERM at 2,000, clean exit, no tracebacks. Scored with
+`scripts/score_life.py`.
+
+| Row | Smoke 3 | Pass | |
+|---|---|---|---|
+| B11 characterize share of daemon goal rows | 0.0 % | < 5 % | ✅ |
+| B11 orphan-RUNNING repairs | 0 | 0 | ✅ |
+| B20 "Answer:" goals failed unreachable | 0 of 8 | 0 | ✅ |
+| B13 generation skip lines / batches | 0 / 7 | < 10 % skipped | ✅ |
+| B6 longest daemon WAL silence | 19.9 min | ≤ 30 min | ✅ |
+| B5 max follow-on round | 4 | ≤ 4 | ✅ |
+| daemon goals | 41: 27 done, 11 failed (all "no URLs to fetch"), 3 ready | — | watch |
+| B1 `🧠 Chose:` rows in LTM | 0 | 0 | ✅ |
+| B1/B3 self-log summary share of LTM | **41.3 %** | < 10 % | 🔴 |
+| B3 world-finding share of LTM | **9.1 %** | ≥ 25 % | 🔴 |
+| top pick share | `repair_contradictions` 13.3 % | no monopoly | ✅ |
+| R1 undeclared picks | 0 | 0 | ✅ |
+| F1 `assess_goal_progress` EMA | 0.213 | low, not rewarded as pursuit | ✅ |
+| F2 history rows with their own reward | 478 / 478 (0 overrides, 0 fallbacks) | all | ✅ |
+| F3 functions per signal | 20, 20, 13, 10, 1 | > 1 where several ran | ✅ |
+| A1 answer-informed / changed decisions | 0 / 0 (10 answers, all world facts) | reported | as expected |
+
+The red is the summaries. Selection telemetry no longer reaches long memory, but
+working-memory summaries of his own state still do: 186 of 429 rows, led by "I've been
+running hot and flat…" (29), "Strongly defined dominant emotion" (40) and shadow questions
+(30). Fix before Run 14, or Run 14's Memory table goes red on this alone.
+
+**Memory fix + smoke life 4 — 2026-11-02, build `b56d64a`, 2,001 cycles in 64 min.**
+Self-commentary (`brain/utils/self_commentary.py` — the test appraisal already used) is no
+longer promoted from working memory, and the summary share is held at write time. Smoke
+life 4 then showed what was left: 72 `file_search` rows (45 of one self-search — the dedup
+key normalised digits but not `mem:<hex>` ids) and 13 "running hot and flat" rows written
+straight to long memory. So two more rules, checked by replaying smoke 4's 251 actual
+writes through them (no third hour-long life): repetitive-type dedup normalises ids
+(`brain/cog_memory/dedup_keys.py`), and self-commentary may be at most 10 % of long memory
+on every write (`_SELF_COMMENTARY_MAX_SHARE`; pinned, foundational and F17
+instrumentation types exempt).
+
+| Row | Smoke 3 | Smoke 4 (`b56d64a`) | Smoke 4 replayed (final rules) | Pass |
+|---|---|---|---|---|
+| WM self-summaries share of LTM | 41.3 % | 0.0 % | 0.0 % | < 10 % ✅ |
+| self-commentary share | — | — | 8.6 % | ≤ 10 % ✅ |
+| `file_search` rows | 34 | 72 | 6 | — |
+| world-finding share | 9.1 % | 13.9 % | **21.0 %** | ≥ 25 % 🔴 |
+| feed rows (B11, B20, B13, B6, B5) | ✅ | ✅ (silence 27.1 min, 14 goals) | — | |
+
+**Still red, and it is a design question, not a leak.** What separates 21 % from 25 % is
+self-bookkeeping that is not commentary: `[regret processed]` notes written as untyped
+`summary` (24), unanswered questions to Ric (19), self-reviews (13), "X is underperforming"
+warnings (11), announcements of findings (9, which restate world facts but are not counted
+as world). Which of these belong in his long memory is Ric's call; filtering them only to
+pass a ratio would be gaming the row.
+
+**Ric's call, 2026-11-02: "Keep them all."** Regret notes, unanswered questions,
+self-reviews, underperformer warnings and announcements stay in long memory; no filter is
+added for them. The ≥ 25 % world row stands as written and is scored as is in Run 14. If
+it misses, the lever is more world coming in (the feed), not less of him kept.
+
+**Run 14 passes iff** the Feed and Memory tables pass, no Reward-honesty row is red,
+and the Run 13 greens hold (Growth: ≥ 1 prediction-scored answer, rung climb counted on
+distinct questions, structured reuse ≥ 1). "An answer cited later" is no longer a green:
+it was topic overlap counted after the pick (F4), and is reported as `topic_recurrences`.
+
+**What a Run 14 pass means — and does not (F12, 2026-11-02).** This gate is
+*operational*: the feed runs, memory is about his world, rewards are honest, the
+instruments work. It cannot show that Orrin learned. Code changed between every pair of
+lives, so no difference between Run 13 and Run 14 is evidence of learning from
+experience; and prediction-scored answers, reuse rows, ladder rungs, topic recurrences
+and artifact counts are intermediate events, not better decisions. A verdict may say
+"Run 14 passed the operational gate". It may not say Orrin learned, improved, or used
+what he knows, unless the learning gate below passed.
+
+### Learning gate (separate from any life's operational gate)
+
+From `analysis/2026-10-17-cognitive-learning-investigation/EXPERIMENTS.md`; the code is
+frozen for the whole comparison, and every pass is against a matched control.
+
+| Claim | Test | Passes iff |
+|---|---|---|
+| An answer changed a decision | E5 | the action changes appropriately with the stored answer, a topic-matched irrelevant answer gives no equal benefit, and held-out success improves by ≥ 10 points with a paired interval excluding zero. Recurrences and citations are not a criterion. |
+| A prediction became useful control | E6 | out-of-sample accuracy above a declared baseline, and ≥ 20 % lower cost at matched correctness (or more success under the same budget) than prediction-removed and frozen-learning controls |
+| He improves through experience | E9 | after experience, better than both his own pre-experience state and a frozen-learning control on held-out situations; survives a restart; removing the learned state removes the advantage |
+
+**E5 is built** (2026-11-02, Ric: "Build the E5 test"): `brain/eval/e5_answer_use.py`,
+run with `.venv/bin/python scripts/run_e5.py` (scratch data dir, never `brain/data`). Ten
+decision problems between two real cognitive functions, five dev and five held out;
+each has two answers to the same question, one per candidate, written in the
+function's definition words rather than its name, and a topic-matched answer that
+implies nothing. Orrin's real `select_function` runs on each problem under no answer,
+each answer and the irrelevant one, with state wiped between calls and ε-exploration
+seeded identically. An oracle that applies the answer must pass and a blind or
+topic-only decider must fail, or the script reports the harness broken
+(`tests/brain/test_e5_harness.py` holds that). It runs the selector alone: retrieval
+into working memory or the workspace, and the research handler's use of prior
+claims, are not exercised.
+
+**First result, 2026-11-02 (code at `01941b9`, 20 seeds, all ten problems): FAIL.**
+Success 0.500 in every condition; relevant − absent +0.000 [+0.000, +0.000]; the
+answer flipped the pick in 0 of 200 trials. The selector chose between the candidates
+(its pick differs across problems) but never because of what an answer said — as
+the code predicts, since nothing in selection reads an answer.
+
+**Answers inform selection — E5 PASS on held-out, 2026-11-02** (Ric: "Let answers inform
+selection"). `brain/cognition/answer_use.py`: before scoring, the answered question whose
+subject is in the deciding context is found; what its answer says beyond the subject is
+compared, stemmed, with each candidate's registry definition and name; a candidate that
+leads every other by ≥ 0.25 of the answer's predicate (and shares ≥ 2 stems) gets
+`0.6 × lead` (`_W_ANSWER` in `score_actions.py`). The selector then rescores without that
+term; `answer_use.changed_decision` in the reason payload and `informed` /
+`decisions_changed` on the answer's row count the counterfactual.
+
+| | absent | relevant | irrelevant | relevant − absent | flips |
+|---|---|---|---|---|---|
+| held-out, 20 seeds | 0.500 | 1.000 | 0.500 | +0.500 [+0.200, +0.800] | 1.000 |
+| dev, 20 seeds | 0.500 | 0.900 | 0.500 | +0.400 [+0.100, +0.700] | 0.800 |
+| all, term off (`_W_ANSWER = 0`) | 0.500 | 0.500 | 0.500 | +0.000 | 0.000 |
+
+How it was set, so the held-out number can be weighed: the weight and both floors were
+chosen on the dev problems and on Run 13's 17 real answers (none of them E5 problems).
+Held-out was run once, then again after the lead floor replaced a coverage floor that let
+2 of the 17 real answers fire; the numbers did not change. Two harness bugs were fixed on
+the way, both by validity rules rather than results: `pursue_committed_goal` is never
+selectable (replaced by `attend_goal` in two problems), and importing the registry rewrote
+the adapter's candidate list (the pool is now checked to be exactly the two candidates).
+The dev misses are honest: `reflect_on_effectiveness` and `compose_section` have almost no
+definition in the registry, so an answer describing them matches nothing.
+
+What this does not show: E5's answers are written to describe actions; Orrin's real
+answers are mostly facts about the world, and on Run 13's 17 none fires (the fixture is
+`tests/fixtures/run13/answered_questions.json`). The matcher has no sense of sign — an
+answer saying an action is *costly* would boost it if it fired — and it reads words, not
+meaning. Watch `decisions_changed` in Run 14 and audit every flip by hand. E6 and E9 are
+not built. Until one passes, "Orrin learns" is a hypothesis.
+
+---
+
 ## Run 6 re-test gate (2026-07-09 — from `RUN6_FIX_PLAN_2026-07-08.md` §4)
 
 Run 4 (07-05) and Run 5 (07-08) results live in their run folders
@@ -278,6 +502,68 @@ without which the quality stack only measures itself. Also declared: **LLM mode 
 accident** — every verdict states `mode: symbolic-only` or `mode: LLM-assisted`
 up front (this run: symbolic-only; the promoted exemplars are offline
 scrape-stitches, hence gate item (d)).
+
+---
+
+## Run 13 result — 2026-10-06/08 life: **NOT PASSED** — Lifecycle ✅ · Health ✅ · **Growth ✅ (first time)** · Feed 🔴 · Honesty 🔴 · Skeptic 🔴
+
+Thirteenth acceptance run (**mode: symbolic-only**, build **`a6045bc`**, committed and
+pushed pre-launch; **15,392 cycles, single segment**, born 10-06 19:35Z, natural death
+10-08 00:23Z, 28.8 h, **0 host suspensions**). Full verdict
+`demo_runs/2026-10-06-run/DEMO_RUN_2026-10-06.md`.
+
+- **GROWTH ✅ first time:** 26 answered by new knowledge (24 new relations, **2 by a
+  prediction confirmed out of sample** on his own telemetry); rung 5; 12 answers cited
+  in later decisions; 110 attributable reuse rows, all topical (Run 12: 0/10).
+- **LIFECYCLE ✅ / HEALTH ✅:** clean natural death; occupancy top 31.9 %; ignition duty
+  69.4 %; contributions 181/14/11/0; contact 14; RSS floor 746 MB.
+- **FEED 🔴:** 7 daemon silences > 30 min (max 247); research volume fine (164 records).
+- **HONESTY 🔴:** 18 store desyncs repaired; 0 repeated failure ids ✅.
+- **SKEPTIC 🔴:** `decide_to_write_code` 273 picks, EMA rank 9 (code_writer bail-out never
+  marked impossible, 4th run); breaker 48 % of cycles; self_understanding value 0.9999.
+- **Qualitative:** world root = his own repo; 25 junk KG concepts; research no-ops; rounds to
+  21; **74 % of LTM self-log summaries**; 3 of 5 promoted exemplars junk; dropped-letter
+  corruption in a `compose_section` artifact.
+
+**Re-test gate (Run 14):** Phase B of `POST_RUN13_MASTER_PLAN_2026-10-07.md`
+(B1–B28, each with its Run 13 baseline; the observables are in the "Run 14 gate"
+section at the top of this file). Governing principle (Ric): most of his memories
+about his world, not himself.
+
+---
+
+## Run 12 result — 2026-08-19/21 life: **NOT PASSED** — Lifecycle ✅ · Health ✅ · Close-out ✅ · Skeptic ✅ · Honesty 🟡 · **Feed 🔴 · Growth 🔴 (hollow)**
+
+Twelfth acceptance run (**mode: symbolic-only**, build **`90a01c4`** = Layer 1A–1D,
+committed 1 min pre-launch; **10,972 cycles, single segment**, born 08-19 23:15Z,
+lifespan death 08-21 03:08Z, clean exit). **Captured 2026-10-04**: it sat uncaptured
+for six weeks. Full verdict `demo_runs/2026-08-19-run/DEMO_RUN_2026-08-19.md`.
+
+- **LIFECYCLE ✅:** 1 clean exit, 0 stall kills, 0 born-dead relaunches.
+- **HEALTH ✅:** occupancy 44.2 %, ignition duty **67.1 %** (Run 11: 98.2 %),
+  contributions 16/3/0/0, RSS median 1.1 GB. 🔴 `genuine_contact` contribution 0
+  (617 contentless `leave_note`s).
+- **SKEPTIC ✅:** blocked `decide_to_write_code` left the EMA table; avoidance breaker
+  fires (first ever) but **overshoots: 7,269 fires = 66 % of cycles**, muting
+  research 2,102×.
+- **FEED 🔴:** daemon WAL silent from 04:23Z (10.4 h of active cognition). Cause:
+  the generator re-proposes **completed** topics → `adopted_existing` a DONE goal →
+  nothing new. Research records 15 (< 20; Run 11: 4).
+- **GROWTH 🔴 (hollow):** `answered=True` ×7, ladder rung 4, 34 reuse rows. All come
+  from subject terms that keep question-template words (`did/get/wrong`) and match
+  them as substrings. Mathematics claims "answer" a medieval-cooking question;
+  **0/10 structured reuses on topic**; **0 predictions minted**, so the gate's
+  prediction-scored criterion was never exercised.
+- **NEW:** 12.4-h whole-process freeze (likely host sleep, unconfirmed;
+  `slept_seconds` 0) consumed 45 % of lifespan. A junk metacog exemplar was
+  promoted into `tests/fixtures/quality_golden/exemplars/`.
+
+**Re-test gate (Run 13):** (1) template-free, whole-token subject terms in close-out +
+`_find_prior_claims`; (2) answered = revision/contradiction of a prior claim, or a
+resolved prediction; (3) mint characterization goals with predictions;
+(4) completion-aware generation (no `adopted_existing` on DONE); (5) wall-clock
+suspension detection + lifespan credit; (6) breaker doesn't count goal-service as
+avoidance; plus items 7–12 in the run doc. Items 1–4 are the gate-passers. **Items 1–4 BUILT 2026-10-04, items 5–12 BUILT 2026-10-06** (see run doc §5). Next: clean reset + the Run 13 life, on AC power, lid open.
 
 ---
 
@@ -577,7 +863,7 @@ uses) has its whole positive score scaled by **(0.5 + EMA)**:
 The old additive `s_exploit` term is **removed from the sum** (kept only for
 telemetry) so the modulator is not double-counted. In parallel, per-signal
 affect couplings are **L1-normalized and capped at 0.5 share**
-(`signal_learning._bound_coupling_shares`) so no single coupling (2026-07-03:
+(`signal_learning._bound_coupling_shares`; removed 2026-11-02 with F3 — the map now holds bounded reward averages) so no single coupling (2026-07-03:
 `exploration_drive→look_outward` at 0.706) can structurally outvote value.
 
 **S9 passes in Run 4 iff:** a mature action's final score scales by (0.5 + EMA);

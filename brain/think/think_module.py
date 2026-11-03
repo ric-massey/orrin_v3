@@ -8,7 +8,6 @@ import time
 from typing import Any, Dict, List
 
 from brain.utils.json_utils import load_json
-from brain.utils.signal_keyword_utils import dominant_signal
 from brain.utils.log import log_error
 
 from brain.utils.manage_cycle_count import manage_cycle_count
@@ -24,7 +23,6 @@ from brain.think.thought_stream import emit_thought
 from brain.behavior.speak import OrrinSpeaker
 from brain.cognition.self_state.relationships import update_relationship_model
 from brain.cognition.self_state.self_model_conflicts import update_self_model
-from brain.control_signals.signal_learning import update_signal_function_map
 
 from brain.paths import (
     SELF_MODEL_FILE, LONG_MEMORY_FILE, RELATIONSHIPS_FILE,
@@ -179,14 +177,10 @@ def think(context: Dict[str, Any]) -> Dict[str, Any]:
         # Infers what the person is currently thinking/wanting/expecting THIS moment.
         # Distinct from person_model (static trait prior): ToM is per-turn live inference.
         # Only runs when there is user input; returns None on autonomous cycles.
-        try:
-            from brain.cognition.theory_of_mind import simulate as _tom_sim
-            _tom_result = _tom_sim(context)
-            context["theory_of_mind"]     = _tom_result
-            context["_tom_text"]          = (_tom_result or {}).get("surface_text", "")
-        except Exception:
-            context["theory_of_mind"] = None
-            context["_tom_text"]      = ""
+        # B19: normally already ran in sense right after input parsing; this is
+        # then a no-op, and the fallback when think() runs standalone.
+        from brain.cognition.theory_of_mind import run_theory_of_mind as _rtom
+        _rtom(context)
 
         # === 2f) Felt time — subjective temporal texture ===
         # Time as experienced density and weight, not just a timestamp.
@@ -374,17 +368,11 @@ def think(context: Dict[str, Any]) -> Dict[str, Any]:
         except Exception as _ne:
             record_failure("think_module.think.narrate", _ne)
 
-        # Link dominant emotion → function with last cycle's actual reward as signal.
-        # Previously called without reward_signal so it always incremented +1.0 —
-        # making it a pure frequency counter, not a learner. Using context["last_reward"]
-        # (set by finalize_cycle at end of previous cycle) gives a real outcome signal.
-        dom_emo = dominant_signal(affect_state)
-        if dom_emo:
-            try:
-                _last_reward = float(context.get("last_reward") or 0.5)
-                update_signal_function_map(dom_emo, fn_name, reward_signal=_last_reward)
-            except Exception as _e:
-                record_failure("think_module.think.8", _e)
+        # F2 (2026-10-17): no emotion → function update here. This one paired
+        # (today's emotion, today's pick) with context["last_reward"] — at this
+        # point in the cycle the reward of the function executed TWO cycles ago.
+        # execute_cognition_function updates the map with the function that ran,
+        # its own reward and the affect before it ran (the map's one writer, F3).
 
         # === 7) Conflict-gated deliberation (Fix 3; Botvinick et al. 2001) =======
         # Default stance is unchanged: the LLM is a TOOL, not a background engine —

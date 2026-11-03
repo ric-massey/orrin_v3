@@ -73,12 +73,7 @@ cleanup() {
     if [ -n "${CAFF_PID:-}" ]; then
         kill "$CAFF_PID" 2>/dev/null || true
     fi
-    if [ -n "${STATUS_PID:-}" ]; then
-        # TERM, not KILL: the pusher's signal handler sends one last snapshot
-        # saying the loop is down, so ricmassey.com/orrin.html flips to "asleep"
-        # at once instead of waiting out its three-minute staleness window.
-        kill "$STATUS_PID" 2>/dev/null || true
-    fi
+    stop_status_producer
     if [ "$RUN_LOCK_HELD" -eq 1 ]; then
         "$RUN_LOCK_SCRIPT" unlock >/dev/null || {
             echo "[run] WARNING: run lock cleanup failed; run ./scripts/orrin_run_lock.sh unlock" >&2
@@ -86,6 +81,47 @@ cleanup() {
     fi
     echo "[run] stopped."
     exit "$exit_code"
+}
+
+# Site status producer (master plan A6): the read-only sidecar that feeds the
+# "IS ORRIN RUNNING?" card on ricmassey.com/orrin.html lives in the site checkout
+# (RicsWebsite/projects/orrin/producer/push_status.py). It reads brain/data only,
+# never writes into Orrin, so starting it with the life cannot touch a verdict.
+# Started once per wrapper (it survives relaunches), stopped in cleanup() with one
+# final push so the card flips to "not running" without waiting out the 3 min
+# staleness window. Skipped silently when the checkout or token is absent;
+# disable with ORRIN_STATUS_PRODUCER=0.
+STATUS_DIR="${HOME}/.config/orrin-status"
+STATUS_SCRIPT="${ORRIN_SITE_DIR:-$HOME/RicsWebsite}/projects/orrin/producer/push_status.py"
+STATUS_PID=""
+start_status_producer() {
+    if [ "${ORRIN_STATUS_PRODUCER:-1}" = "0" ]; then
+        echo "[run] Status producer: disabled (ORRIN_STATUS_PRODUCER=0)"
+        return
+    fi
+    if [ ! -f "$STATUS_SCRIPT" ]; then
+        echo "[run] Status producer: skipped (no $STATUS_SCRIPT)"
+        return
+    fi
+    if [ -z "${ORRIN_STATUS_TOKEN:-}" ] && [ ! -s "$STATUS_DIR/token" ]; then
+        echo "[run] Status producer: skipped (no token in $STATUS_DIR/token)"
+        return
+    fi
+    # A hand-started producer (nohup, pre-A6) would double-push; leave it be.
+    if pgrep -f "projects/orrin/producer/push_status.py" >/dev/null 2>&1; then
+        echo "[run] Status producer: already running — not starting a second"
+        return
+    fi
+    mkdir -p "$STATUS_DIR"
+    ORRIN_DIR="$REPO" "$PYTHON" -u "$STATUS_SCRIPT" >>"$STATUS_DIR/producer.log" 2>&1 &
+    STATUS_PID=$!
+    echo "[run] Status producer: pid $STATUS_PID (log $STATUS_DIR/producer.log)" | tee -a "$LOG"
+}
+stop_status_producer() {
+    [ -n "$STATUS_PID" ] || return 0
+    kill "$STATUS_PID" 2>/dev/null || true
+    ORRIN_DIR="$REPO" "$PYTHON" -u "$STATUS_SCRIPT" --once >>"$STATUS_DIR/producer.log" 2>&1 || true
+    STATUS_PID=""
 }
 
 trap cleanup EXIT
@@ -120,44 +156,62 @@ fi
 # bare call only printed "command not found" to stderr and, being backgrounded,
 # never tripped `set -e` — so the run appeared fine while having NO sleep
 # protection at all. Dispatch on what the host actually provides.
+#
+# Run 12 (DEMO_RUN_2026-08-19 §4.2): the Mac still slept 12 times (15.3 h of a
+# 27.9 h life) under the caffeinate assertion alone. `-w $$` ties it to the
+# wrapper, the launch now proves the assertion is actually held, warns when on
+# battery (where -s is ignored) or with the lid shut (a closed lid sleeps
+# regardless of any assertion), and every relaunch re-checks it. In-life, Orrin
+# credits any sleep that still happens (runtime_lifetime.detect_suspension)
+# instead of living it.
 start_sleep_inhibitor() {
     if command -v caffeinate >/dev/null 2>&1; then
-        caffeinate -dimsu &
+        caffeinate -dimsu -w $$ &
         CAFF_PID=$!
-        echo "[run] Sleep inhibitor: caffeinate -dimsu (pid $CAFF_PID)"
+        sleep 1
+        # Captured first: under `set -o pipefail`, `pmset | grep -q` reports failure
+        # whenever grep exits early (pmset dies of SIGPIPE → 141), i.e. on every match.
+        local assertions
+        assertions="$(pmset -g assertions 2>/dev/null || true)"
+        if kill -0 "$CAFF_PID" 2>/dev/null && grep -q "caffeinate" <<<"$assertions"; then
+            echo "[run] caffeinate pid $CAFF_PID holding sleep off (-dimsu)" | tee -a "$LOG"
+        else
+            echo "[run] WARNING: caffeinate is NOT holding sleep off — the Mac may sleep mid-life" | tee -a "$LOG"
+        fi
+        local power_src
+        power_src="$(pmset -g batt 2>/dev/null || true)"
+        if ! grep -q "AC Power" <<<"${power_src%%$'\n'*}"; then
+            echo "[run] WARNING: on battery — caffeinate cannot hold system sleep off (-s needs AC). Plug in for a full life." | tee -a "$LOG"
+        fi
+        local clamshell
+        clamshell="$(ioreg -r -k AppleClamshellState 2>/dev/null || true)"
+        if grep -q '"AppleClamshellState" = Yes' <<<"$clamshell"; then
+            echo "[run] WARNING: the lid is closed — macOS sleeps a closed laptop regardless of caffeinate (unless on an external display + power)." | tee -a "$LOG"
+        fi
     elif command -v powershell.exe >/dev/null 2>&1 && command -v wslpath >/dev/null 2>&1; then
         # WSL: assert against the Windows power manager over interop. A Linux-side
         # systemd-inhibit holds nothing here — WSL2 is suspended when the HOST sleeps.
         powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File "$(wslpath -w "$REPO/scripts/orrin_keep_awake.ps1")" &
         CAFF_PID=$!
-        echo "[run] Sleep inhibitor: Windows SetThreadExecutionState (pid $CAFF_PID)"
+        echo "[run] Sleep inhibitor: Windows SetThreadExecutionState (pid $CAFF_PID)" | tee -a "$LOG"
     elif command -v systemd-inhibit >/dev/null 2>&1; then
         systemd-inhibit --what=idle:sleep --who=orrin --why="unattended staging life" sleep infinity &
         CAFF_PID=$!
-        echo "[run] Sleep inhibitor: systemd-inhibit (pid $CAFF_PID)"
+        echo "[run] Sleep inhibitor: systemd-inhibit (pid $CAFF_PID)" | tee -a "$LOG"
     else
         echo "[run] WARNING: no sleep inhibitor available on this host." >&2
         echo "[run]          A long run may be suspended mid-cycle and read as a fake stall." >&2
     fi
 }
 start_sleep_inhibitor
-
-# Public status feed (ricmassey.com/orrin.html). A separate process on purpose:
-# it reads his state files and never imports him, so a hung socket or a bad
-# response cannot slow a cognitive cycle or land in his failure log as something
-# he did. Silent no-op unless ORRIN_STATUS_URL and ORRIN_STATUS_TOKEN are set in
-# .env, and its own failures never reach this script — a telemetry outage is not
-# a reason to stop a life.
-if [ -n "${ORRIN_STATUS_URL:-}" ] && [ -n "${ORRIN_STATUS_TOKEN:-}" ]; then
-    ORRIN_BUILD_SHA="$ORRIN_BUILD_SHA" "$PYTHON" scripts/orrin_status_push.py &
-    STATUS_PID=$!
-    echo "[run] Status feed: pushing to ${ORRIN_STATUS_URL} (pid $STATUS_PID)"
-else
-    echo "[run] Status feed: off (set ORRIN_STATUS_URL + ORRIN_STATUS_TOKEN in .env)"
-fi
+start_status_producer
 
 RESTART_COUNT=0
 while true; do
+    if ! kill -0 "$CAFF_PID" 2>/dev/null; then
+        echo "[run] sleep inhibitor (pid $CAFF_PID) died — restarting it" | tee -a "$LOG"
+        start_sleep_inhibitor
+    fi
     echo "[run] $(date '+%Y-%m-%d %H:%M:%S') — launch #$RESTART_COUNT (wrapper pid $$, build $ORRIN_BUILD_SHA)" | tee -a "$LOG"
     EXIT_CODE=0
     # pipefail is set, so the pipeline status is python's exit code (tee exits 0);

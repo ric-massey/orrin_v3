@@ -11,6 +11,12 @@ it.** Orrin runs fully with no API key (symbolic-only); the LLM is a gated tool,
 loop. See `docs/ARCHITECTURE.md` for the mechanism-level walkthrough and `docs/wiki/` for the
 subsystem pages.
 
+## Where the work is now
+
+**Phase B (the Run 14 build).** Start with `docs/PHASE_B_BUILD_BRIEF_2026-10-08.md`, then
+`docs/POST_RUN13_MASTER_PLAN_2026-10-07.md` (the single to-do list). Governing principle:
+most of Orrin's memories should be about his world, not himself.
+
 ## The golden rules
 
 1. **Keep the suite green.** `make verify` is the gate (ruff + mypy + pytest + frontend
@@ -67,3 +73,8 @@ ORRIN_UI=0 python main.py      # headless
 - Match the surrounding code's style; comments state constraints, not narration.
 - Long-running components are `*_daemon.py` — resilient and idempotent.
 - Commit/push only when asked. Keep changes small and testable.
+- **Progress notes go to ricmassey.com/orrin.html.** After a run verdict lands or a
+  build is committed, post one plain-English note (what was tried, what happened,
+  what's next; mechanisms, not feelings):
+  `python scripts/site_update.py --kind "run result"|build|design|note --title … --body … --href <github link> --publish`.
+  It publishes only that note (site checkout at `~/RicsWebsite`, or `ORRIN_SITE_DIR`).

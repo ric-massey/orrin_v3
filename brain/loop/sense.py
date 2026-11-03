@@ -32,7 +32,7 @@ from brain.paths import (
 )
 
 from brain.loop.telemetry import (
-    _push_event, _emit_signal, _emit_goals, _emit_llm_cost, _ui_stage, _ui_memory,
+    _push_event, _emit_signal, _emit_goals, _emit_llm_cost, _emit_voice, _ui_stage, _ui_memory,
 )
 # The affect-decay stage lives in signal_decay; re-exported so ORRIN_loop and
 # the stage's unit tests keep importing it from brain.loop.sense.
@@ -95,6 +95,8 @@ def sense_and_refresh(_goals_api: Any, timestamp: float) -> Tuple[Context, Any]:
     _emit_signal(context)
     _emit_goals(context)
     _emit_llm_cost(context)
+    # The transcript: everything he said since the last cycle (voice.py's ring).
+    _emit_voice(context)
     _ui_stage("reflect", "Reflecting — integrating affect & signals.")
 
     # ── Layer 0 reads: inject embodiment state into this cycle ─────────
@@ -543,6 +545,8 @@ def sense_and_refresh(_goals_api: Any, timestamp: float) -> Tuple[Context, Any]:
     top_signals, attention_mode = process_inputs(context)
     context["top_signals"] = top_signals
     context["attention_mode"] = attention_mode
+    from brain.cognition.theory_of_mind import run_theory_of_mind  # B19: THIS turn's ToM
+    run_theory_of_mind(context)  # before binding and the fast Face reply (fail-safe)
 
     # Pre-workspace feature binding: cluster this cycle's signals,
     # feeling, memory, and goal into unified situation candidates. The

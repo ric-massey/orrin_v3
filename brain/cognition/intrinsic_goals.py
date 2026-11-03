@@ -15,7 +15,6 @@ from typing import Dict, Any, List
 from brain.utils.generate_response import generate_response, llm_ok
 from brain.utils.log import log_activity, log_private
 from brain.utils.json_utils import load_json
-from brain.cog_memory.long_memory import update_long_memory
 from brain.paths import (
     THREADS_FILE, LONG_MEMORY_FILE, VALUE_REVISIONS,
     ENERGY_MODE_FILE, BODY_SENSE_FILE, DATA_DIR,
@@ -164,10 +163,7 @@ def research_feed_heartbeat(context: Dict[str, Any] = None) -> List[Dict]:
         if len(proposed) > 50:
             context["proposed_goals"] = proposed[-50:]
         for g in batch:
-            update_long_memory(
-                f"[intrinsic_goal] '{g['title']}' (driven by {g['driven_by']}): {g['description'][:150]}",
-                emotion="motivation", event_type="intrinsic_goal", importance=3, context=context,
-            )
+            log_private(f"[intrinsic_goal] {g['title']!r} ({g['driven_by']})")
         log_activity(
             f"[intrinsic_goals] Research-feed heartbeat ({len(batch)}): "
             + ", ".join(f"'{g['title']}'" for g in batch)
@@ -196,9 +192,11 @@ def generate_intrinsic_goals(context: Dict[str, Any] = None) -> List[Dict]:
     if context.get("_suppress_intrinsic_goals") and bound_goal(context):
         log_activity("[intrinsic_goals] Skipped while patch-leave suppression is active.")
         return []
-    if int(context.get("action_debt", 0) or 0) > 0 and bound_goal(context):
-        log_activity("[intrinsic_goals] Skipped while the committed goal has open action debt.")
-        return []
+    # B13 (Run 13 §4b B): no action-debt gate here. `action_debt > 0` with a
+    # committed goal skipped ~90 % of calls all life (one unacted cycle was
+    # enough) and drove the feed silences (7 > 30 min, max 247). Displacement is
+    # opposed by the antagonists below (sub-neutral-EMA and pool-depth cooldown
+    # stretch) and by the avoidance breaker, not by a threshold.
 
     now = time.time()
     has_goal = bool(bound_goal(context))
@@ -319,21 +317,16 @@ def generate_intrinsic_goals(context: Dict[str, Any] = None) -> List[Dict]:
             log_activity("[intrinsic_goals] No symbolic goal this cycle (empty pool, no template).")
             return []
         _batch = [_enrich_goal_zone(_g) for _g in _batch]
-        _tgoal = _batch[0]
         _LAST_INTRINSIC_TS = now
         _LAST_RESEARCH_FEED_TS = now  # a full pass also emits research → reset the feed heartbeat
         proposed = context.setdefault("proposed_goals", [])
         proposed.extend(_batch)
         if len(proposed) > 50:
             context["proposed_goals"] = proposed[-50:]
+        # B1: a goal proposal is a record of his own bookkeeping, not something he
+        # learned — trace only (the goals store and handoff log hold the record).
         for _g in _batch:
-            update_long_memory(
-                f"[intrinsic_goal] '{_g['title']}' (driven by {_g['driven_by']}): {_g['description'][:150]}",
-                emotion="motivation",
-                event_type="intrinsic_goal",
-                importance=3,
-                context=context,
-            )
+            log_private(f"[intrinsic_goal] {_g['title']!r} ({_g['driven_by']})")
         log_activity(
             f"[intrinsic_goals] Symbolic goals proposed ({len(_batch)}): "
             + ", ".join(f"'{_g['title']}'" for _g in _batch)
@@ -342,21 +335,22 @@ def generate_intrinsic_goals(context: Dict[str, Any] = None) -> List[Dict]:
             ts = datetime.now(timezone.utc).isoformat()
             # P7 — choose the committed goal by competition among live proposals
             # (pressure + usefulness drive), not "first generated wins".
-            _winner = _select_commit_proposal(context.get("proposed_goals"), context) or _tgoal
-            context["committed_goal"] = _build_committed_goal(_winner, f"intrinsic-{ts}")
-            log_activity(
-                f"[intrinsic_goals] Committed goal: '{_winner['title']}'"
-                + (f" (serves: {_serves_aspiration(_winner.get('driven_by',''))})"
-                   if _serves_aspiration(_winner.get('driven_by','')) else "")
-            )
-            # Form an act of will around the new goal — resolve to see it through,
-            # so follow-through is shielded from momentary impulse (the positive
-            # half of free will, complementing inhibition).
-            try:
-                from brain.cognition.commitment import form_commitment as _form_commitment
-                _form_commitment(context, f"pursue: {_winner['title']}")
-            except Exception as _wce:
-                record_failure("intrinsic_goals.generate_intrinsic_goals", _wce)
+            _winner = _select_commit_proposal(context.get("proposed_goals"), context)
+            if _winner is not None:
+                context["committed_goal"] = _build_committed_goal(_winner, f"intrinsic-{ts}")
+                log_activity(
+                    f"[intrinsic_goals] Committed goal: '{_winner['title']}'"
+                    + (f" (serves: {_serves_aspiration(_winner.get('driven_by',''))})"
+                       if _serves_aspiration(_winner.get('driven_by','')) else "")
+                )
+                # Form an act of will around the new goal — resolve to see it
+                # through, so follow-through is shielded from momentary impulse
+                # (the positive half of free will, complementing inhibition).
+                try:
+                    from brain.cognition.commitment import form_commitment as _form_commitment
+                    _form_commitment(context, f"pursue: {_winner['title']}")
+                except Exception as _wce:
+                    record_failure("intrinsic_goals.generate_intrinsic_goals", _wce)
         return _batch
 
     prompt = (
@@ -520,13 +514,6 @@ def generate_intrinsic_goals(context: Dict[str, Any] = None) -> List[Dict]:
         _enrich_goal_zone(goal)
         goals.append(goal)
 
-        update_long_memory(
-            f"[intrinsic_goal] '{goal['title']}' (driven by {goal['driven_by']}): {goal['description'][:150]}",
-            emotion="motivation",
-            event_type="intrinsic_goal",
-            importance=3,
-            context=context,
-        )
         log_private(f"[intrinsic_goal] {goal['title']!r} ({goal['driven_by']})")
 
     if goals:
@@ -542,9 +529,9 @@ def generate_intrinsic_goals(context: Dict[str, Any] = None) -> List[Dict]:
         # cycle rather than waiting for sync_proposed_goals → GoalsAPI → get_committed_goal.
         if not bound_goal(context):
             # P7 — competition among live proposals, not highest-priority-first.
-            _winner = _select_commit_proposal(context.get("proposed_goals"), context) \
-                or max(goals, key=lambda g: g.get("priority", 3))
-            context["committed_goal"] = _build_committed_goal(_winner, f"intrinsic-{ts}")
-            log_activity(f"[intrinsic_goals] Committed goal: '{_winner['title']}'")
+            _winner = _select_commit_proposal(context.get("proposed_goals"), context)
+            if _winner is not None:
+                context["committed_goal"] = _build_committed_goal(_winner, f"intrinsic-{ts}")
+                log_activity(f"[intrinsic_goals] Committed goal: '{_winner['title']}'")
 
     return goals

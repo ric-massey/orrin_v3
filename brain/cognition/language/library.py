@@ -18,12 +18,16 @@ import time
 from pathlib import Path
 from typing import List
 
+from brain.paths import DATA_DIR
 from brain.utils.failure_counter import record_failure
 from brain.utils.log import log_activity
 
 _UA = {"User-Agent": "OrrinLanguageLearner/1.0 (personal research; contact: local)"}
 
-_LIB = Path(__file__).resolve().parents[2] / "data" / "language" / "library"
+# Resolved through brain.paths (golden rule 3): the old __file__-relative path
+# bypassed ORRIN_DATA_DIR, so any test that read a book wrote book_reads.json into
+# the live tree. Same location in a normal run (DATA_DIR = brain/data).
+_LIB = DATA_DIR / "language" / "library"
 
 # Public-domain Project Gutenberg IDs, ordered simple → rich (curriculum).
 _CURRICULUM = [
@@ -393,7 +397,8 @@ def pick_book(topics: List[str] | None = None, prefer_novel: bool = True) -> Pat
 
 
 def read_book(selector: Path | str | None = None, max_chars: int = 50000,
-              topics: List[str] | None = None) -> tuple[str, str]:
+              topics: List[str] | None = None,
+              citing: str = "fn:language_acquisition") -> tuple[str, str]:
     """Settle in with a particular book and return (title, text). Marks it read,
     so novelty later steers him toward books he hasn't opened. `selector` may be a
     Path, a filename, or None (let one draw him via `pick_book`)."""
@@ -421,7 +426,7 @@ def read_book(selector: Path | str | None = None, max_chars: int = 50000,
     # public-domain stock.
     try:
         from brain.agency.effect_ledger import mark_reused_path
-        mark_reused_path(path)
+        mark_reused_path(path, citing_goal_id=citing)   # B14: every reuse names its reader
     except Exception as exc:
         record_failure("library.read_book.reuse", exc)
     title = _title_of(path)

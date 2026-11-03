@@ -42,6 +42,15 @@ def mark_consequential_cognition(
     return bool(produced)
 
 
+def is_noop_result(result: Any) -> bool:
+    """B7 (Run 13): an explicit {"changed": False} result did nothing — no reward,
+    not consequential, and its streak ends the avoidance breaker's goal-service
+    exemption. A throttle ({"throttled": True}) is the action resting, not a no-op
+    (smoke life 2026-10-08: scoring throttles as no-ops starved research_topic)."""
+    return (isinstance(result, dict) and result.get("changed") is False
+            and not result.get("throttled"))
+
+
 def cycle_produced_goal_action(context: Dict[str, Any]) -> bool:
     """Return the authoritative goal-action result for the current cycle."""
     if not bound_goal(context):
@@ -65,3 +74,35 @@ def reset_cycle_action_flags(context: Dict[str, Any]) -> None:
     context.pop("_effect_rows_this_cycle", None)
     context.pop("_action_kind", None)
     context.pop("_verified_artifact_this_cycle", None)
+
+
+def _record_step_outcome(context: Dict[str, Any], fn_name: str, reward: Any) -> None:
+    """F2 (learning investigation, 2026-10-17): stamp what was EXECUTED this cycle
+    with the reward it earned, so learners never pair one function's outcome with
+    another function's name.
+
+    think()'s finalizer runs before the loop dispatches the function it picked, so
+    the outcome it consumes is the previous cycle's. It used to file that reward
+    under the NEW pick (cognition history, replay, the deliberation discount) and
+    under `last_function_chosen`, which is the selector's pick even when a
+    setpoint override ran something else. This record names the function that
+    actually ran and whether it advanced the goal.
+    """
+    try:
+        r = float(reward)
+    except (TypeError, ValueError):
+        return
+    if not fn_name:
+        return
+    context["_step_outcome"] = {
+        "fn": str(fn_name),
+        "reward": r,
+        "produced": cycle_produced_goal_action(context),
+        "cycle": context.get("_cycle_index"),
+    }
+
+
+def _take_step_outcome(context: Dict[str, Any]) -> Dict[str, Any] | None:
+    """Pop the last executed step's outcome (see _record_step_outcome)."""
+    out = context.pop("_step_outcome", None)
+    return out if isinstance(out, dict) and out.get("fn") else None

@@ -26,6 +26,12 @@ from brain.cognition.intrinsic_helpers import (
 )
 from brain.cognition.intrinsic_objectives import objective_pressure, _serves_aspiration
 from brain.utils.felt_lexicon import felt_label
+from brain.utils.topic_clean import clean_topic, is_junk_topic, own_titles
+
+
+def _rounds_exhausted(title: str) -> bool:
+    from brain.goal_io import rounds_exhausted
+    return rounds_exhausted(title)
 
 _log = get_logger(__name__)
 
@@ -56,6 +62,8 @@ def _concept_deepening_goals(limit: int = 4) -> List[Dict]:
                 continue
             name = _strip_goal_scaffold(str(e.get("name", "")))
             if len(name) <= 3 or not _acceptable_goal_subject(name):
+                continue
+            if is_junk_topic(name, own_titles()):   # B4: chrome / fragments / own titles
                 continue
             key = name.lower()
             if key in seen:
@@ -105,7 +113,10 @@ def _concept_deepening_goals(limit: int = 4) -> List[Dict]:
                 return f"What actually is {name}, beyond the mentions I keep seeing?"
             if gap > 0.4:
                 return f"What about {name} do I still not understand?"
-            return f"What did I get wrong or oversimplify about {name}?"
+            # Run 12 §5 item 2: a well-covered topic asks what my notes MISS — scoreable
+            # against prior claims. "What did I get wrong" was unanswerable symbolically
+            # (a fetched definition can't correct a belief), so every stamp was hollow.
+            return f"What is there about {name} that my earlier notes on it are missing?"
         return [
             _mk_goal(
                 f"Understand {name} more deeply",
@@ -442,6 +453,144 @@ def _autobiographical_continuity_goals(limit: int = 2) -> List[Dict]:
 
 
 
+# ── Characterization (Run 13 gate-passer 3) ───────────────────────────────────
+# Questions about his OWN behaviour that his telemetry can answer out of sample —
+# the grounded close-out the Run 12 plan specified but nothing minted (12/12 claims
+# files had prediction=null). The daemon's CharacterizeHandler forms a hypothesis
+# from the resource history, then tests it on samples recorded afterwards.
+_CHARACTERIZE_METRICS = (("rss_mb", "memory use (RSS)"), ("cpu_util", "CPU load"))
+_CHARACTERIZE_MIN_BYTES = 60_000   # ≈ 300+ resource_history rows
+
+
+def _characterization_goals(limit: int = 1) -> List[Dict]:
+    from brain.paths import RESOURCE_HISTORY_FILE
+    from brain.cognition.intrinsic_helpers import topic_appetite
+    try:
+        if RESOURCE_HISTORY_FILE.stat().st_size < _CHARACTERIZE_MIN_BYTES:
+            return []
+    except OSError:
+        return []
+    cands = []
+    for metric, label in _CHARACTERIZE_METRICS:
+        title = f"Characterize what makes my {label} climb"
+        cands.append((topic_appetite(title), metric, label, title))
+    cands.sort(key=lambda c: -c[0])
+    out: List[Dict] = []
+    for _appetite, metric, label, title in cands[:limit]:
+        question = f"What makes my {label} climb?"
+        out.append(_mk_goal(
+            title,
+            f"Form a hypothesis from my own telemetry about which of my activities is "
+            f"followed by a rise in {label}, then test it on samples recorded AFTER the "
+            f"hypothesis. The answer is whether the prediction holds.",
+            driven_by="self_exploration",
+            milestones=[f"A hypothesis about {label} was written as a prediction.",
+                        "The prediction was tested on fresh telemetry."],
+            kind="characterize",
+            spec={"metric": metric, "question": question},
+            question=question,
+        ))
+    return out
+
+
+# ── Neighbouring topics from his own research (B6) ─────────────────────────────
+# Run 13's research pool ran dry for hours (heartbeat silent 10:37→14:44Z) while
+# every finished research goal had written definitional claims about NEIGHBOURING
+# subjects ("Sisu is a Finnish word…" while researching The Daily Stoic). Those
+# subjects are world topics he has met but not studied: each research product
+# feeds the pool its own next candidates, so the feed grows with what he reads
+# instead of draining a fixed concept list. The antagonist to pool starvation.
+_DEFINITIONAL_PREDICATES = frozenset({
+    "is", "is a", "is an", "is the", "are", "was", "were", "means", "refers to",
+    "is defined as", "is called", "is a type of", "is part of"})
+_CLAIMS_SCAN = 20
+_NEIGHBOUR_MAX_WORDS = 4
+
+
+def _neighbour_topics(scan: int = _CLAIMS_SCAN) -> List[str]:
+    """Clean subjects of definitional relations in the newest claims files that
+    are NOT the subject the claim's own question asked about. Newest first."""
+    import json as _json
+    from brain.paths import GOALS_DIR
+    from brain.utils.subject_terms import mentions, subject_terms
+    try:
+        files = sorted((GOALS_DIR / "artifacts").glob("*/claims.json"),
+                       key=lambda p: p.stat().st_mtime, reverse=True)[:scan]
+    except OSError:
+        return []
+    own = own_titles()
+    out: List[str] = []
+    seen: set = set()
+    for f in files:
+        try:
+            data = _json.loads(f.read_text(encoding="utf-8", errors="replace"))
+        except (OSError, ValueError):
+            continue
+        asked = subject_terms(str(data.get("question") or ""))
+        for r in data.get("relations") or []:
+            if not isinstance(r, dict):
+                continue
+            if str(r.get("predicate") or "").lower() not in _DEFINITIONAL_PREDICATES:
+                continue
+            name = clean_topic(str(r.get("subject") or ""), own, strict=True)
+            if not name or len(name.split()) > _NEIGHBOUR_MAX_WORDS:
+                continue
+            if asked and mentions(asked, name):
+                continue   # the topic he already researched, not a neighbour
+            key = name.lower()
+            if key in seen or not _acceptable_goal_subject(name):
+                continue
+            seen.add(key)
+            out.append(name)
+    return out
+
+
+def _neighbour_topic_goals(limit: int = 2) -> List[Dict]:
+    from brain.cognition.intrinsic_helpers import topic_appetite
+    names = _neighbour_topics()
+    scored = [(n, topic_appetite(f"Understand {n} more deeply")) for n in names]
+    out: List[Dict] = []
+    for name in _weighted_sample(scored, limit):
+        out.append(_mk_goal(
+            f"Understand {name} more deeply",
+            f"My own research kept defining {name} in passing. Find out what {name} "
+            f"actually is and write the finding to long memory.",
+            driven_by="world_knowledge",
+            milestones=[f"{name} was researched from outside sources.",
+                        f"A sourced finding about {name} was written to long memory."],
+            kind="research", requires_artifact=True,
+            spec={"queries": [name, f"{name} explained"], "synth_kind": "memo"},
+            question=f"What actually is {name}, beyond the mentions I keep seeing?",
+        ))
+    return out
+
+
+def _seed_topic_goals(limit: int = 2) -> List[Dict]:
+    """B6 bootstrap (smoke life 2026-10-08): a newborn life has no claims and an
+    almost empty knowledge graph, so neighbour/concept generators offer nothing
+    and the daemon lane sat silent for the whole 2,000-cycle smoke life. When the
+    pool holds no research candidate, propose research on the curated starter
+    topics (web_research's fallback list) directly, appetite-weighted — the
+    daemon gets work without waiting for research_topic to be picked."""
+    from brain.cognition.intrinsic_helpers import topic_appetite
+    from brain.cognition.web_research import _INTERESTING_FALLBACKS
+    scored = [(t, topic_appetite(f"Understand {t} more deeply")) for t in _INTERESTING_FALLBACKS]
+    out: List[Dict] = []
+    for topic in _weighted_sample(scored, limit):
+        out.append(_mk_goal(
+            f"Understand {topic} more deeply",
+            f"A starting topic: find out what is actually known about {topic} and "
+            f"write the sourced finding to long memory.",
+            driven_by="world_knowledge",
+            milestones=[f"{topic} was researched from outside sources.",
+                        f"A sourced finding about {topic} was written to long memory."],
+            kind="research", requires_artifact=True,
+            spec={"queries": [topic, f"{topic} explained"], "synth_kind": "memo"},
+            question=f"What actually is {topic}, beyond the mentions I keep seeing?",
+        ))
+    return out
+
+
 # ── Intake → output laddering (P5 / G2) ────────────────────────────────────────
 # Completing an "Understand X" intake goal should ladder INTO making something
 # with X, not loop back into re-understanding X. note_intake_completed queues the
@@ -577,6 +726,12 @@ def _contact_goals(context: Dict[str, Any], long_mem: list, limit: int = 1) -> L
                         break
         except Exception:
             topic = None
+        if not topic:
+            # Run 13 item 7: the daemon's structured findings are real material too.
+            from brain.cognition.leave_note import recent_claims_finding
+            hit = recent_claims_finding()
+            if hit and _acceptable_goal_subject(hit[0]):
+                topic = hit[0]
         if topic and recent_user:
             out.append(_mk_goal(
                 f"Share with Ric what I learned about {topic}",
@@ -793,31 +948,9 @@ def _quota_filter(pool: List[Dict]) -> List[Dict]:
     return pool
 
 
-def _build_symbolic_pool(context: Dict[str, Any], long_mem: list) -> List[Dict]:
-    """Assemble the LLM-free candidate pool from Orrin's own mental content —
-    concepts learned, open questions, causal-model gaps, tensions, his own history,
-    plus the making/contact generators — and apply only the HONESTY filters
-    (subject sanity, already-active, respawn cooldown/cap). Does NOT apply the
-    birth-mix quotas: those narrow the single PRIMARY pick, not the research feed
-    (Run-12 Slice 1B). Returns [] when nothing real is available this cycle."""
-    candidates: List[Dict] = []
-    rg = _goal_from_recent_research(long_mem)
-    if rg:
-        candidates.append(rg)
-    candidates += _concept_deepening_goals()
-    candidates += _open_question_goals(context, long_mem)
-    # Phase 2 / Fix B — origination from learned structure and his own history.
-    candidates += _causal_frontier_goals()
-    candidates += _tension_goals(context)
-    candidates += _autobiographical_continuity_goals()
-    # P5 — polyculture: making + contact generators so the pool can finally serve
-    # ALL FOUR aspirations, not just intake/introspection. These emit artifact-gated
-    # output_producing / genuine_contact goals (fail-able via P2).
-    candidates += _making_goals(context, long_mem)
-    candidates += _contact_goals(context, long_mem)
-
-    active = _active_goal_titles()
-    now = time.time()
+def _filter_pool(candidates: List[Dict], active: set, now: float) -> List[Dict]:
+    """The honesty filters every pool candidate passes (subject sanity,
+    already-active, respawn appetite, B5 round brake), deduped by title."""
     pool: List[Dict] = []
     seen: set = set()
     for g in candidates:
@@ -839,7 +972,40 @@ def _build_symbolic_pool(context: Dict[str, Any], long_mem: list) -> List[Dict]:
         # TITLE_COMPLETION_CAP completions is not spawnable again this life.
         if _title_respawn_blocked(t, now):
             continue
+        if str(g.get("kind", "")) == "research" and _rounds_exhausted(title):
+            continue   # B5: base round + one per angle already finished this life
         pool.append(g)
+    return pool
+
+
+def _build_symbolic_pool(context: Dict[str, Any], long_mem: list) -> List[Dict]:
+    """Assemble the LLM-free candidate pool from Orrin's own mental content —
+    concepts learned, open questions, causal-model gaps, tensions, his own history,
+    plus the making/contact generators — and apply only the HONESTY filters
+    (subject sanity, already-active, respawn cooldown/cap). Does NOT apply the
+    birth-mix quotas: those narrow the single PRIMARY pick, not the research feed
+    (Run-12 Slice 1B). Returns [] when nothing real is available this cycle."""
+    candidates: List[Dict] = []
+    rg = _goal_from_recent_research(long_mem)
+    if rg:
+        candidates.append(rg)
+    candidates += _concept_deepening_goals()
+    candidates += _open_question_goals(context, long_mem)
+    # Phase 2 / Fix B — origination from learned structure and his own history.
+    candidates += _causal_frontier_goals()
+    candidates += _tension_goals(context)
+    candidates += _autobiographical_continuity_goals()
+    candidates += _characterization_goals()
+    candidates += _neighbour_topic_goals()
+    # P5 — polyculture: making + contact generators so the pool can finally serve
+    # ALL FOUR aspirations, not just intake/introspection. These emit artifact-gated
+    # output_producing / genuine_contact goals (fail-able via P2).
+    candidates += _making_goals(context, long_mem)
+    candidates += _contact_goals(context, long_mem)
+
+    pool = _filter_pool(candidates, _active_goal_titles(), time.time())
+    if not any(str(g.get("kind", "")) == "research" for g in pool):
+        pool += _filter_pool(_seed_topic_goals(), _active_goal_titles(), time.time())
     return pool
 
 
@@ -904,6 +1070,10 @@ def _pick_primary_from_pool(context: Dict[str, Any], pool: List[Dict]) -> Option
     return chosen
 
 
+# Daemon-executable kinds the feed proposes alongside the primary pick.
+_DAEMON_FEED_KINDS = ("research", "characterize")
+
+
 def _varied_symbolic_goals(context: Dict[str, Any], long_mem: list,
                            *, max_research: int = 2,
                            research_only: bool = False) -> List[Dict]:
@@ -937,7 +1107,7 @@ def _varied_symbolic_goals(context: Dict[str, Any], long_mem: list,
     for g in base_pool:
         if len(batch) >= 1 + max_research:
             break
-        if str(g.get("kind", "")) != "research":
+        if str(g.get("kind", "")) not in _DAEMON_FEED_KINDS:
             continue
         t = str(g.get("title", "")).strip().lower()
         if not t or t in seen:

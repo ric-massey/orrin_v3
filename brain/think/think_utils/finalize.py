@@ -1,9 +1,7 @@
 from brain.cognition.global_workspace import bound_goal
 from brain.core.runtime_log import get_logger
-import json
 
 from brain.utils.json_utils import load_json, save_json
-from brain.utils.timing import get_time_since_last_active
 from brain.utils.log import log_private, log_model_issue
 from brain.utils.events import emit_event, DECISION
 from brain.behavior.tools.toolkit import evaluate_tool_use
@@ -19,15 +17,6 @@ from brain.paths import (
 )
 from brain.utils.timeutils import now_iso_z
 _log = get_logger(__name__)
-
-# NEW: ensure we can display and score 'reason' whether it's a dict or a string
-def _reason_text(reason) -> str:
-    if isinstance(reason, dict):
-        try:
-            return json.dumps(reason, ensure_ascii=False)
-        except (TypeError, ValueError):  # intentional: unserializable reason → str()
-            return str(reason)
-    return str(reason)
 
 # Delegate to the canonical reward emitter (affect.reward_signals.release_reward)
 # so the wrapper logic lives in exactly one place.
@@ -61,8 +50,6 @@ def finalize_cycle(context, user_input, next_function, reason, speaker):
     Final step of each Orrin cognitive cycle: logs feedback, updates histories,
     handles social_deficit/self-questioning, and saves the chosen action.
     """
-    reason_text = _reason_text(reason)  # NEW
-
     # R1 — feed this cycle's executed function to the signal→action follow-through
     # audit (records its action class + resolves any corrective whose K-cycle window
     # has elapsed). Best-effort: telemetry must never break the cycle's finalize.
@@ -72,24 +59,14 @@ def finalize_cycle(context, user_input, next_function, reason, speaker):
     except Exception as _sae:
         record_failure("finalize_cycle.signal_action_audit", _sae)
 
-    # Log which function was chosen
-    update_working_memory({
-        "content": f"🧠 Chose: {next_function} — {reason_text}",  # NEW: use readable text
-        "event_type": "choice",
-        "importance": 2,
-        "priority": 2,
-        "referenced": 1
-    })
+    # B1 (F0, Run 13): the selection log, last-active stamp and reward notes are
+    # telemetry, not thought. Written to working memory they were promoted into
+    # 1,445 of 2,001 long-memory rows ("📝 Working memory summary: 🧠 Chose: …").
+    # The decision is recorded in cognition_history (record_decision below).
     evaluate_tool_use([{
         "content": user_input or "No input this cycle.",
         "timestamp": now_iso_z()
     }])
-    update_working_memory({
-        "content": f"⏳ Last active: {get_time_since_last_active()}",
-        "event_type": "system",
-        "importance": 1,
-        "priority": 1
-    })
 
     # --- Agentic-vs-Cognition Reward System ---
     # `next_function` is the COGNITIVE pick, and select_function structurally
@@ -119,37 +96,30 @@ def finalize_cycle(context, user_input, next_function, reason, speaker):
     if _production:
         is_agentic = True  # production is the strongest form of agentic engagement
         _reward(context, signal="reward_signal", actual=1.0, expected=0.6, effort=0.7, mode="phasic", source="production_effect")
-        update_working_memory({
-            "content": f"✅ Rewarded production (durable effect): {next_function}",
-            "event_type": "reward",
-            "importance": 2,
-            "priority": 2
-        })
     elif is_agentic:
         _intake = max(INTAKE_REWARD_FLOOR, INTAKE_REWARD)
         _reward(context, signal="reward_signal", actual=_intake, expected=0.5, effort=0.5, mode="phasic", source="intake")
-        update_working_memory({
-            "content": f"↔ Intake / consequential cognition (below production): {next_function}",
-            "event_type": "reward",
-            "importance": 1,
-            "priority": 1
-        })
     else:
         _reward(context, signal="reward_signal", actual=0.2, expected=0.4, effort=0.2, mode="tonic", source="cognition_only")
-        update_working_memory({
-            "content": f"⚠️ Cognition action only (not agentic): {next_function}",
-            "event_type": "reward_penalty",
-            "importance": 1,
-            "priority": 1
-        })
 
     # --- Environment-delta reward (replaces LLM self-feedback grading) ---
     # Reward comes from what changed in the system this step, not from asking
     # the model to rate its own output text.  ORRIN_loop.py sets
     # context["_step_delta_reward"] after each cognition call using env_snapshot.
     # Finalize reads it here to fire the reward_signal signal; then clears the key.
+    #
+    # F2 (2026-10-17): this runs inside think(), BEFORE the loop executes
+    # `next_function`, so the reward here belongs to the function executed LAST
+    # cycle. The step outcome names that function; everything below that learns
+    # from this reward is keyed on it, never on `next_function`.
+    from brain.cognition.action_accounting import _take_step_outcome
+    _outcome = _take_step_outcome(context)
+    _outcome_fn = _outcome["fn"] if _outcome else None
+    _judged_fn = _outcome_fn or str(context.get("last_function_chosen") or "")
     _delta_r = context.pop("_step_delta_reward", None)
-    if _delta_r is not None:
+    if _outcome is not None:
+        actual_fb = float(_outcome["reward"])
+    elif _delta_r is not None:
         actual_fb = float(_delta_r)
     else:
         # Fallback: rule-based satisfaction when ORRIN_loop didn't set a delta.
@@ -163,9 +133,11 @@ def finalize_cycle(context, user_input, next_function, reason, speaker):
     # toward neutral so the bandit/EMA can't learn "always pick reflection".
     try:
         from brain.think.think_utils.select_function import _DELIBERATION_FNS
+        _judged_produced = (bool(_outcome.get("produced")) if _outcome
+                            else cycle_produced_goal_action(context))
         if (not is_agentic
-                and next_function in _DELIBERATION_FNS
-                and not cycle_produced_goal_action(context)
+                and _judged_fn in _DELIBERATION_FNS
+                and not _judged_produced
                 and actual_fb > 0.4):
             actual_fb = 0.4 + (actual_fb - 0.4) * 0.5
     except Exception as _e:
@@ -176,7 +148,7 @@ def finalize_cycle(context, user_input, next_function, reason, speaker):
     # function so each function learns its own expectation.
     try:
         from brain.control_signals.reward_signals.reward_engine import submit_reward as _submit_reward
-        _act_key = str(context.get("last_function_chosen") or "cycle")
+        _act_key = _judged_fn or "cycle"
         # R10-8 / F-LN8: zero-with-prejudice for gate-refused actions (the seam
         # lives in realized_reward_with_prejudice so the harness can prove it).
         actual_fb = realized_reward_with_prejudice(_act_key, actual_fb)
@@ -509,17 +481,30 @@ def finalize_cycle(context, user_input, next_function, reason, speaker):
             k: v for k, v in reason.items()
             if k not in _REASON_STRIP
         }
-    cognition_log.append({
+    # F2: an entry is written once its choice has run and been rewarded. The
+    # pick made now waits on context until next cycle's finalize, which knows
+    # what it earned; before, each entry paired the new pick with the previous
+    # function's reward, and episode replay learned from those pairs.
+    _pending = context.pop("_pending_choice_entry", None)
+    if isinstance(_pending, dict) and _pending.get("choice"):
+        _pending["reward"] = round(float(actual_fb), 4)
+        if _outcome is None:
+            _pending["reward_source"] = "satisfaction"  # nothing reported executing it
+        elif _outcome_fn != _pending.get("choice"):
+            _pending["executed"] = _outcome_fn  # an override ran something else
+        _pending["is_agentic"] = bool(_pending.get("is_agentic")) or bool(
+            _outcome and _outcome.get("produced"))
+        cognition_log.append(_pending)
+    context["_pending_choice_entry"] = {
         "choice": next_function,
         "reason": _reason_slim,
         "timestamp": now_iso_z(),
-        "reward": round(float(actual_fb), 4),
         "is_agentic": bool(is_agentic),
         # Lane tag (Gap 3): finalize records think()'s pick — always the
         # deliberate (conscious-slot) lane. The executive lane's advances are
         # tracked on its own summary/queue, not in this history.
         "lane": "deliberate",
-    })
+    }
     cognition_log = cognition_log[-500:]  # cap to prevent unbounded growth
     save_json(COGNITION_HISTORY_FILE, cognition_log)
 
@@ -539,7 +524,8 @@ def finalize_cycle(context, user_input, next_function, reason, speaker):
         "satisfaction": satisfaction,
         "recent_picks": context.get("recent_picks", []),  # <-- persisted for transparency
     })
-    log_private(f"Cognition log now has {len(cognition_log)} entries. Last: {cognition_log[-1]}")
+    if cognition_log:
+        log_private(f"Cognition log now has {len(cognition_log)} entries. Last: {cognition_log[-1]}")
 
     # === Outcome-driven Brain: Per-tick decision record ===
     try:

@@ -254,6 +254,8 @@ def _topic_from_knowledge_graph() -> str:
     """
     try:
         from brain.cognition.knowledge_graph import _load_graph
+        from brain.utils.topic_clean import is_junk_topic, own_titles
+        own = own_titles()
         g = _load_graph()
         concepts = [
             e for e in (g.get("entities") or {}).values()
@@ -261,6 +263,7 @@ def _topic_from_knowledge_graph() -> str:
             and float(e.get("confidence", 0) or 0) >= 0.45
             and len(str(e.get("name", ""))) > 3
             and _is_concrete_topic(str(e.get("name", "")))
+            and not is_junk_topic(str(e.get("name", "")), own)
         ]
         if not concepts:
             return ""
@@ -356,7 +359,11 @@ def research_topic(context: Dict[str, Any] = None, **_) -> str:
     now = time.time()
     if now - _last_research < _RESEARCH_INTERVAL:
         secs = int(_RESEARCH_INTERVAL - (now - _last_research))
-        return {"changed": False, "reason": f"research throttled — {secs}s remaining"}
+        # Not a no-op: the action is resting, not useless (smoke 2026-10-08 —
+        # zeroing throttles collapsed research_topic's EMA to 0.09 in a newborn
+        # life and starved the topic pool). execute.py leaves it unscored.
+        return {"changed": False, "throttled": True,
+                "reason": f"research throttled — {secs}s remaining"}
 
     ctx = context or {}
     topic = _pick_topic(ctx)
@@ -433,12 +440,13 @@ def fetch_and_read(context: Dict[str, Any] = None, **_) -> str:
     now = time.time()
     if now - _last_fetch < _FETCH_INTERVAL:
         secs = int(_FETCH_INTERVAL - (now - _last_fetch))
-        return {"changed": False, "reason": f"fetch throttled — {secs}s remaining"}
+        return {"changed": False, "throttled": True,
+                "reason": f"fetch throttled — {secs}s remaining"}
 
     ctx = context or {}
     url = _pick_url(ctx)
     if not url:
-        return "No URL found to read right now."
+        return {"changed": False, "reason": "No URL found to read right now."}
 
     # Mark before fetching: whatever the outcome, the same URL must not be
     # re-served next cycle. This is what breaks the single-source re-read loop
@@ -450,7 +458,9 @@ def fetch_and_read(context: Dict[str, Any] = None, **_) -> str:
     # re-use. A web URL simply doesn't resolve — no-op.
     try:
         from brain.agency.effect_ledger import mark_reused_path
-        mark_reused_path(url[7:] if url.startswith("file://") else url)
+        # B14: the reader is the bound goal, or this function when none is bound.
+        _citer = str((bound_goal(ctx) or {}).get("id") or "fn:fetch_and_read")
+        mark_reused_path(url[7:] if url.startswith("file://") else url, citing_goal_id=_citer)
     except Exception as _e:
         record_failure("web_research.fetch_and_read.reuse", _e)
 

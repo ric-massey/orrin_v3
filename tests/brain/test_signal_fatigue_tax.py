@@ -9,6 +9,7 @@ from datetime import datetime, timezone
 
 import brain.control_signals.update_signal_state as uas
 import brain.cog_memory.working_memory as wm
+from brain.utils.appraisal_events import drain_appraisal_events
 
 
 def _seed(path, core_overrides, resource_deficit, extra=None):
@@ -29,6 +30,8 @@ def _seed(path, core_overrides, resource_deficit, extra=None):
 
 
 def _isolate(monkeypatch, tmp_path, core_overrides, resource_deficit, extra=None):
+    # Events other tests queued would be applied by the first update here.
+    drain_appraisal_events()
     affect_file = tmp_path / "control_signals_state.json"
     wm_file = tmp_path / "working_memory.json"
     wm_file.write_text("[]")

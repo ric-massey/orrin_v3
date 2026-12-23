@@ -159,6 +159,10 @@ def handle_user_input(
     dynamic_signal_strength = round(0.3 + 0.4 * exploration_drive + 0.2 * influence, 3)
 
     if fresh_user_input:
+        # A statement about one of his actions is filed for the selector (D4).
+        from brain.cognition.action_labels import _note_statement
+        _note_statement(user_input)
+
         # Score the previous reply using this new message as the feedback signal
         try:
             from brain.think.speech_evaluator import evaluate_last_reply as _eval_reply

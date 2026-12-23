@@ -319,6 +319,7 @@ INCIDENTS_FILE = DATA_DIR / "incidents.jsonl"
 # Knowledge -> action (BUGS #8): the learned code concept and the shared decision record.
 GROUNDED_CONCEPTS_FILE = DATA_DIR / "grounded_concepts.json"
 KNOWLEDGE_DECISIONS_FILE = DATA_DIR / "knowledge_decisions.jsonl"
+ACTION_LABELS_FILE = DATA_DIR / "action_labels.json"   # what Ric said about an action (D4)
 
 # ===== Back-compat aliases (fixes callers with older names) =====
 USER_INPUT_FILE = USER_INPUT                      # talk_policy.py expects this name

@@ -137,6 +137,26 @@ def _answer_terms(context: Dict[str, Any], defs: Dict[str, Any],
         return row, {}
 
 
+def _label_terms(context: Dict[str, Any], actions: List[str]) -> Tuple[Dict[str, float], List[str]]:
+    """({candidate: signed strength in [-1, 1]}, [label ids]) from what Ric said about
+    actions (action_labels.py), where the stated condition holds. The label names the
+    function, so no matching is needed, and its sign is kept: "costly" lowers."""
+    from brain.cognition.action_labels import _holds, _rows as _label_rows
+    from brain.cognition.answer_citation import _deciding_text
+    pool = set(actions)
+    deciding = _deciding_text(context)
+    terms: Dict[str, float] = {}
+    used: List[str] = []
+    for row in _label_rows():
+        named = [f for f in row.get("functions") or [] if f in pool]
+        if not named or not _holds(str(row.get("condition") or ""), context, deciding):
+            continue
+        used.append(str(row.get("id")))
+        for f in named:
+            terms[f] = terms.get(f, 0.0) + float(row["sign"])
+    return {f: max(-1.0, min(1.0, v)) for f, v in terms.items() if v}, used
+
+
 def _note_decision(row: Dict[str, Any], changed: bool) -> None:
     """Count, on the answer's own row, that it informed a selection and whether
     it changed the pick (the counterfactual select_function computed)."""

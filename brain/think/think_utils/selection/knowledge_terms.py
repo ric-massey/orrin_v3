@@ -20,6 +20,7 @@ from brain.utils.failure_counter import record_failure
 _W_EXPECT = 0.6
 _EXPECT_CAP = 0.10        # smaller than the goal and affect weights: a tilt, not a decider
 _EXPECT_MIN = 0.01        # below this the term says nothing
+_W_LABEL = 0.35           # what Ric said outweighs one usual term, not a goal and an affect together
 
 
 def _expectation_terms(context: Dict[str, Any], actions: List[str]) -> Dict[str, float]:
@@ -50,6 +51,13 @@ def knowledge_terms(context: Dict[str, Any], actions: List[str]) -> Dict[str, Di
         out["selector_expectation"] = _expectation_terms(context, actions)
     except Exception as exc:
         record_failure("knowledge_terms.expectation", exc)
+    try:
+        from brain.cognition.answer_use import _label_terms
+        labels, ids = _label_terms(context, actions)
+        out["selector_label"] = {a: _W_LABEL * v for a, v in labels.items()}
+        context["_labels_in_play"] = ids
+    except Exception as exc:
+        record_failure("knowledge_terms.label", exc)
     return {route: terms for route, terms in out.items() if terms}
 
 
@@ -72,6 +80,7 @@ def record(context: Dict[str, Any], si: ScoreInputs, top: str, chosen: str,
     did, and the row says so."""
     pending: List[Dict[str, Any]] = []
     sources = {r: "expectation" for r in si.knowledge}
+    sources["selector_label"] = "label:" + ",".join(context.get("_labels_in_play") or [])
     said = {r: set(t) for r, t in si.knowledge.items()}
     tops = dict(without)
     if answer_use:

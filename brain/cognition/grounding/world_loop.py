@@ -35,7 +35,7 @@ from brain.utils.failure_counter import record_failure
 MAX_EPISODES = 400          # data budget for one experiment run
 TRANSFER_MARGIN = 0.10      # accuracy must beat the base rate by this to count as transfer
 
-_BUILTINS = set(dir(_builtins)) | set(_keyword.kwlist) | {"__name__", "__file__"}
+_BUILTINS = set(dir(_builtins)) | set(_keyword.kwlist) | {"__name__", "__file__", "__doc__", "__builtins__"}
 
 # Phase 4A — the external observables the loop can ground a concept against. Each
 # is a concrete fact about the real run that Orrin did NOT author. `exit_success`
@@ -72,6 +72,10 @@ def _assigned_names(tree: ast.AST) -> Set[str]:
             names.add(node.name)
         elif isinstance(node, (ast.Global, ast.Nonlocal)):
             names.update(node.names)
+        elif isinstance(node, (ast.MatchAs, ast.MatchStar)) and node.name:
+            names.add(node.name)
+        elif isinstance(node, ast.MatchMapping) and node.rest:
+            names.add(node.rest)
     return names
 
 
@@ -88,6 +92,7 @@ def extract_features(command: str) -> Set[str]:
         return {"unparseable"}
 
     assigned = _assigned_names(tree)
+    star_import = "*" in assigned     # any name may be bound by it: absence is unknowable
     for node in ast.walk(tree):
         if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
             feats.add(f"calls:{node.func.id}")
@@ -103,7 +108,7 @@ def extract_features(command: str) -> Set[str]:
         elif isinstance(node, ast.Attribute):
             feats.add(f"attr:{node.attr}")
         elif isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load):
-            if node.id not in assigned and node.id not in _BUILTINS:
+            if not star_import and node.id not in assigned and node.id not in _BUILTINS:
                 # A name used but never bound here — the abstract, TRANSFERABLE
                 # signature of a likely NameError. Structural (pre-execution); the
                 # LINK to failure is what the concept learns from real exit codes.

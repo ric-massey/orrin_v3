@@ -35,7 +35,7 @@ from brain.paths import (
 
 from brain.loop.telemetry import _push_event, _ui_memory, _bridge
 from brain.loop.invoke import _invoke_cognition
-from brain.loop.cognition_reward import shape_cognition_reward
+from brain.loop.cognition_reward import learned_or_shaped, shape_cognition_reward
 from brain.utils.signal_keyword_utils import log_uncertainty_spike
 from brain.think.loop_helpers import execute_action_via_registries, compute_reward
 
@@ -434,8 +434,7 @@ def execute_cognition_function(
                 _env_r, _status_r, _is_failure,
             )
 
-            if _noop:
-                reward = 0.0
+            reward = learned_or_shaped(fn_result, reward, _noop)
             context["_executed_fn"] = fn_name  # F2: what ran (post-override) — the loop's step outcome
             context["_step_delta_reward"] = reward  # for finalize.py's reward_signal signal
             # Feed env-delta reward back into the depth bandit when

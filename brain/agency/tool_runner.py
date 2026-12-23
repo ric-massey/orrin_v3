@@ -115,7 +115,8 @@ def dispatch(
         if isinstance(result, dict) and result.get("success") is False:
             msg = str(result.get("error") or result.get("stderr") or "no reason given")[-1000:]
             log_activity(f"Tool '{tool_name}' failed → {msg[:120]}")
-            return {"success": False, "output": msg, "tool": tool_name}
+            return {"success": False, "output": msg, "tool": tool_name,
+                    "skipped": bool(result.get("skipped"))}
         tool_worked(tool_name)
 
         output = str(result)[:1000]

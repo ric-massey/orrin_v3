@@ -316,6 +316,9 @@ EMOTION_SENSITIVITY_JSON = DATA_DIR / "signal_sensitivity.json"
 STATE_SNAPSHOT_FILE = DATA_DIR / "state_snapshot.json"
 MODEL_FAILURES_FILE = DATA_DIR / "model_failures.jsonl"
 INCIDENTS_FILE = DATA_DIR / "incidents.jsonl"
+# Knowledge -> action (BUGS #8): the learned code concept and the shared decision record.
+GROUNDED_CONCEPTS_FILE = DATA_DIR / "grounded_concepts.json"
+KNOWLEDGE_DECISIONS_FILE = DATA_DIR / "knowledge_decisions.jsonl"
 
 # ===== Back-compat aliases (fixes callers with older names) =====
 USER_INPUT_FILE = USER_INPUT                      # talk_policy.py expects this name

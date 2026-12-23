@@ -149,7 +149,16 @@ def execute_python_code(code_string: str, *, timeout: float = 5.0, cwd: str | No
         "returncode": int
       }
     """
+    # What earlier runs taught is asked first (BUGS #8). A confident failure
+    # prediction skips the run and tells the caller which features to revise.
+    from brain.cognition.grounding.code_world import _consult, _learn_from_run
+    advice = _consult(code_string)
+    if advice["skip"]:
+        log_activity(f"Skipped a code run: {advice['reason']}")
+        return {"success": False, "skipped": True, "error": advice["reason"], "output": "",
+                "stderr": advice["reason"], "returncode": None}
     res = run_python(code_string, timeout=timeout, cwd=cwd)
+    _learn_from_run(code_string, res, advice)
     ok = bool(res.get("ok"))
     out = {
         "success": ok,

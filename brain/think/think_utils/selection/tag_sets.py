@@ -90,6 +90,7 @@ _EXECUTION_FNS: frozenset[str] = frozenset({
     # runs code and produces a verified effect), not deliberation — count it so a
     # think-only rut can be broken by actually checking something.
     "produce_and_check",
+    "probe_code_world",
     # generate_intrinsic_goals removed: producing more goals is deliberation,
     # not acting on one. Counting it as execution let a think-only rut satisfy
     # the meta-rut breaker's "acted" check (2026-06-12: 1186 picks, 5900-cycle
@@ -148,6 +149,8 @@ _SAFE_TO_EXPLORE_DEFAULT: frozenset[str] = frozenset({
     "generate_concepts_from_memories", "extract_semantic_facts",
     "imagine_opposite_self", "simulate_future_selves",
     "simulate_conflicting_beliefs",
+    # Runs only its own generated commands, in the sandbox, and writes one state file.
+    "probe_code_world",
     # Code-writing orchestrators: reversible in practice — output goes through
     # syntax + AST-safety + sandbox verification before registration, and
     # delete_own_code can undo any registration. Without a first forced pull

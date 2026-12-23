@@ -1568,6 +1568,10 @@
     "definition": "predict_cost(fn: 'str', context: 'Optional[Dict[str, Any]]' = None) -> 'float'\nExpected execution cost (ms) for `fn`: the learned EMA, or the class prior\n    when unseen. Read-only."
   },
   {
+    "name": "probe_code_world",
+    "definition": "probe_code_world(context: 'Optional[Dict[str, Any]]' = None) -> 'Dict[str, Any]'\nPredict whether a few new commands will exit cleanly, run them in the sandbox,\n    and learn from the real exit codes."
+  },
+  {
     "name": "process_regret",
     "definition": "process_regret(context: 'Dict[str, Any]') -> 'str'\nCognition function: deliberate retrospective reflection.\n    Reviews recent cognition history and suppressed impulses.\n    Produces a first-person reckoning — not to undo the past but to understand\n    how it shapes current direction."
   },

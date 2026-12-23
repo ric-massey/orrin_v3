@@ -4,7 +4,7 @@
 # native_lm.py built its checkpoint path from its own file location. Each smoke life
 # trained its own tokenizer, saw a vocab change, started the transformer fresh and
 # saved it over the live native_lm.pt, so Run 14 was born at step 0 and Run 13's
-# 23,931 steps were lost. llm_router's cost log and demand_expectations' file had the
+# 23,931 steps were lost. llm_router's cost log (and one since-deleted module) had the
 # same bypass, though nothing had written to them yet.
 #
 # Two checks. The runtime one imports those modules in a fresh interpreter with
@@ -45,9 +45,7 @@ def test_writers_follow_orrin_data_dir(tmp_path):
         "import brain.cognition.language.native_lm as n\n"
         "import brain.cognition.language.tokenizer as t\n"
         "import brain.utils.llm_router as r\n"
-        "import brain.eval.demand_expectations as d\n"
-        "print(json.dumps([str(n._CKPT), str(t._PATH), str(r._COST_LOG_PATH),"
-        " str(d._EXPECTATIONS_FILE)]))\n"
+        "print(json.dumps([str(n._CKPT), str(t._PATH), str(r._COST_LOG_PATH)]))\n"
     )
     env = {**os.environ, "ORRIN_DATA_DIR": str(iso)}
     out = subprocess.run([sys.executable, "-c", code], cwd=REPO, env=env,

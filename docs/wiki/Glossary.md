@@ -30,8 +30,8 @@ See *Affect state*. Read two ways: raw floats for the background machinery, qual
 reasoning layer. → [Control Signals](Control_Signals)
 
 ### Demand
-A named internal pressure (a need) that biases selection and is relieved by particular actions; the
-demand-expectations layer learns which. → [Learning and Adaptation](Learning_and_Adaptation)
+A named internal pressure (a need) that biases selection and is relieved by particular actions,
+by amounts set in `brain/motivation/substrate.py`. → [Learning and Adaptation](Learning_and_Adaptation)
 
 ### Effect / effect ledger
 A durable outward effect (file, memo, delivered reply, symbolic production), recorded content-addressed

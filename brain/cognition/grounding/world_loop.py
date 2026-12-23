@@ -121,7 +121,8 @@ def query_world(command: str, *, timeout: float = 5.0) -> Dict:
     learning can REPLAY the grounded outcome (the plan's replay mechanism)."""
     feats = extract_features(command)
     result = run_python(command, timeout=timeout)            # the ACT (real world)
-    return {"command": command, "features": feats, "observables": observe(result)}
+    return {"command": command, "features": feats, "observables": observe(result),
+            "returncode": int(result.get("returncode", -1))}
 
 
 def run_episode(command: str, concept: GroundedConcept, *,

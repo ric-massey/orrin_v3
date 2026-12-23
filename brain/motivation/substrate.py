@@ -93,6 +93,7 @@ _FN_SATISFIES: Dict[str, List[tuple]] = {
     # Concrete function names (exact-matched; smoke-life audit 2026-07-20 found
     # these accounted for >90% of picks but had no satisfaction mapping)
     "idle_consolidation_cycle":      [("novelty_exploration_drive", 0.30), ("signal_stability", 0.20)],
+    "probe_code_world":              [("world_mastery", 0.20), ("novelty_exploration_drive", 0.10)],
     "find_unexpected_link":          [("novelty_exploration_drive", 0.20), ("competence", 0.10)],
     "generate_intrinsic_goals":      [("autonomy", 0.30), ("novelty_exploration_drive", 0.15)],
     "research_topic":                [("world_mastery", 0.25), ("competence", 0.20)],

@@ -445,9 +445,6 @@
   <div class="entry"><span class="name">Delayed-credit evaluator.</span> <span class="desc">Credit that can't be scored at action time: a past decision is rewarded when a memory it tagged gets retrieved within ~50 cycles, or its goal closes within ~200. A daemon with its own WAL.</span>
     <div class="src"><code>brain/eval/evaluator_daemon.py</code></div></div>
 
-  <div class="entry"><span class="name">Demand expectations.</span> <span class="desc">Learns which actions actually relieve which needs, and routes the prediction error back into the control signals — appetites calibrated by experience.</span>
-    <div class="src"><code>brain/eval/demand_expectations.py</code></div></div>
-
   <div class="entry"><span class="name">Explore / exploit reach-value.</span> <span class="desc">Exploration is valued by expected reach into the unknown rather than run on a clock, with habituation so old novelty stops paying.</span>
     <div class="src"><code>brain/cognition/exploration_value.py</code></div></div>
 

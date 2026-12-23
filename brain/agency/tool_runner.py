@@ -333,7 +333,7 @@ def _pick_tool_from_context(context: Dict[str, Any]) -> Optional[Dict[str, Any]]
 
     if any(c in combined for c in code_cues):
         topic = goal_text or "current task"
-        code = f"# Orrin auto-generated exploration\nprint('Exploring: {topic}')\n"
+        code = f"# Orrin auto-generated exploration\nprint('Exploring:', {topic!r})\n"
         return {"tool": "execute_python_code", "args": code}
 
     if any(c in combined for c in list_cues):

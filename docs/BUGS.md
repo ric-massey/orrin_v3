@@ -78,6 +78,15 @@ Plan: `POST_RUN13_MASTER_PLAN_2026-10-07.md`. Built 2026-12-23 from every run wr
 | "Characterize" goals flood the goal log (B11) | Run 13 | 42.6 % of rows | < 5 % |
 | Stuck-step alarms are mostly ignored | Run 6 (17 % honored) | 26 of 69 honored (38 %) | > 80 %, or fewer false alarms |
 
+| **A "Leave Ric a note" goal can close with no note.** Any goal whose title mentions maths, logic, code, physics or statistics counts as "verifiable", and `goal_satiety.py` closes those on a passed sandbox check and nothing else. A real note wouldn't close it that way either | Run 14 (found by Ric) | of 10 completed note goals on file, the 8 on other topics have a note; "mathematics" and "mathematical logic" have only a check | every completed note goal has a note on its record |
+| Goals complete with none of their own milestones met | Run 14 | 20 of 85 completed goals that had milestones | 0 |
+
+### Making and playing
+| Bug | First seen | Run 14 evidence | Proof |
+|---|---|---|---|
+| **His Python tool only runs prewritten scripts.** One prints "Orrin is exploring:" and the goal title, the other "Exploring:" and the topic (`tool_runner.py`). Nothing he runs depends on what he wants to find out | Run 14 (found by Ric) | 9 runs, all failed before starting (see §3) | scripts whose code differs with the question, and whose output he uses later |
+| **The other sandbox can't fail.** `produce_and_check.py` picks one of five fixed templates by keyword, and each asserts something already known to be true. It earns making credit and closes "understand" goals | Run 14 (found by Ric) | 30 of 30 passed; logic proved De Morgan's laws 11 times. "Understand function and evolution" was checked with a gcd and a sort | some checks fail; the check is about the goal's own claim |
+
 ### Reward and learning
 | Bug | First seen | Run 14 evidence | Proof |
 |---|---|---|---|
@@ -132,6 +141,7 @@ Plan: `POST_RUN13_MASTER_PLAN_2026-10-07.md`. Built 2026-12-23 from every run wr
 
 | What | First seen | What's in the code now | Proof needed |
 |---|---|---|---|
+| **Python tool dead during a locked run** (found by Ric): it wrote its script into `brain/`, which the run lock makes read-only. 9 of 9 failed with "Permission denied". A quote in a goal title also broke the second script | Run 14 | the script goes in a scratch folder (`sandbox_runner.py`); titles are quoted safely; `test_python_tool_under_run_lock.py` | successful runs, 0 "Permission denied", in a locked life |
 | Appraisal reacting to his own alarm text (B2) | Run 13 | built | something must record which text caused a change |
 | Reason for death mislabelled "operator_stop" (B18) | Run 11 | built | a natural death that says "lifespan" |
 | Reply uses this turn's read of the person (B19) | Phase B build | built | ToM timestamp before the reply |

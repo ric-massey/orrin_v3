@@ -71,6 +71,7 @@ _VAGUE_TOPICS = frozenset(
 _LIST_WORDS = frozenset(
     "first second third last next final same similar main major common possible current "
     "increasing two three four five recent notable".split())
+_WH_WORDS = frozenset("how when what where why".split())
 _HEDGES = frozenset("maybe perhaps possibly probably supposedly allegedly hardly".split())
 _MODALS = frozenset("may might could would should can must".split())
 _BELIEF_VERBS = frozenset("think know believe guess say mean figure".split())
@@ -191,6 +192,9 @@ def _subject_text(tok: Any, reader: _Reader) -> str:
         return ""
     if tok.lower_ in _EMPTY_HEADS and reader.known_at(tok) is None:
         return ""
+    known = reader.known_at(tok)
+    if known is not None and len(known) > 1 and len(known) >= len(reader.span(tok)):
+        return str(known.text)      # "get out": a name he has, whatever its words look like
     text = reader.text(tok, with_of=True)
     return text if _good_phrase(text) and not is_junk_topic(text, own_titles()) else ""
 
@@ -251,6 +255,10 @@ def _asserted(verb: Any, casual: bool) -> bool:
 
 def _subjects(verb: Any, reader: _Reader, antecedent: str) -> Tuple[List[str], Any, bool]:
     """(names, head token, was a pronoun resolved?)"""
+    # "breaking bad is a show": the parser sees a verb where he has a name.
+    named = next((s for s in reader.known if s.end == verb.i and len(s) > 1), None)
+    if named is not None:
+        return [str(named.text)], named[len(named) - 1], False
     subj = next((c for c in verb.children if c.dep_ in ("nsubj", "nsubjpass")), None)
     if subj is None and verb.dep_ == "conj":
         subj = next((c for c in verb.head.children if c.dep_ in ("nsubj", "nsubjpass")), None)
@@ -293,6 +301,13 @@ def _clause_facts(verb: Any, reader: _Reader, antecedent: str, casual: bool) -> 
         t.pos_ in ("NOUN", "PROPN", "VERB") for t in verb.sent if t.i < reader.span(head).start)
     if lemma == "be":
         attr = next((c for c in verb.children if c.dep_ == "attr"), None)
+        if casual and (attr is None or attr.lower_ in _WH_WORDS):
+            # "photosynthesis is how plants make food": a meaning, given as a clause.
+            clause = next((c for c in verb.children if c.dep_ in ("ccomp", "advcl")
+                           and next(iter(c.subtree)).lower_ in _WH_WORDS), None)
+            if clause is not None:
+                add("means", clause, whole=True)
+            return out
         if attr is None:
             return []
         if attr.lower_ == "part":
@@ -355,7 +370,7 @@ def parse_facts(text: Any, source: str = OWN_LOG, *, antecedent: str = "") -> Li
     if not cleaned:
         return []
     out: List[Fact] = []
-    seen: set = set()
+    seen: set[Any] = set()
     for line in cleaned.split("\n"):
         doc = _doc(line)
         if doc is None:
@@ -414,8 +429,26 @@ def _fallback_facts(line: str) -> List[Fact]:
 
 # ── Phrases for callers that need topics rather than facts ────────────────────
 
-def noun_phrases(text: Any, *, source: str = OWN_LOG) -> List[str]:
-    """Things named in `text`, in order, without determiners or pronouns."""
+def is_noun_phrase(text: str) -> bool:
+    """Is the whole of `text` one noun phrase ("a movie about dreams")?"""
+    doc = _doc(text.strip())
+    if doc is None:
+        return False
+    root = next((t for t in doc if t.dep_ == "ROOT"), None)
+    return root is not None and root.pos_ in ("NOUN", "PROPN") and \
+        not any(c.dep_ in ("nsubj", "aux", "cop") for c in root.children)
+
+
+def _used_as_a_name(tok: Any, doc: Any) -> bool:
+    """"i like star wars", not "i have a meeting" or "they sell shoes"."""
+    if any(c.dep_ in ("det", "poss", "nummod") for c in tok.children):
+        return False
+    return bool(tok.pos_ == "PROPN" or tok.tag_ != "NNS") or len([t for t in doc if t.is_alpha]) <= 2
+
+
+def noun_phrases(text: Any, *, source: str = OWN_LOG, names_only: bool = False) -> List[str]:
+    """Things named in `text`, in order, without determiners or pronouns.
+    `names_only` keeps those used the way a name is used, with no "a", "the" or "my"."""
     cleaned = clean_text(text, casual=is_user(source))
     out: List[str] = []
     for line in cleaned.split("\n"):
@@ -425,6 +458,8 @@ def noun_phrases(text: Any, *, source: str = OWN_LOG) -> List[str]:
         reader = _Reader(doc)
         heads = {c.root.i for c in doc.noun_chunks} | {s.end - 1 for s in reader.known}
         for i in sorted(heads):
+            if names_only and not _used_as_a_name(doc[i], doc):
+                continue
             name = _subject_text(doc[i], reader)
             if name:
                 out.append(_as_typed(name, str(text)))

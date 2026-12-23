@@ -265,7 +265,11 @@ def speak_text(raw_text: str, context: dict, speaker) -> str:
                 return ""
 
         # Route through should_speak (owns chat log write, SSE, timing gate).
-        rendered = speaker.should_speak(txt, emo, context, force_speak=True) or ""
+        if _speech_plan.get("response_type") in ("ask_term", "confirm_fact"):
+            # No opinion or shared-interest framing around a one-word question.
+            rendered = speaker.speak_final(txt, _derive_tone(emo), context) or ""
+        else:
+            rendered = speaker.should_speak(txt, emo, context, force_speak=True) or ""
         if not rendered:
             tone = _derive_tone(emo)
             rendered = speaker.speak_final(txt, tone, context)

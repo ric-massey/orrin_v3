@@ -61,6 +61,12 @@ def generate_speech(
             f"topics={comprehension['topics'][:3]}"
         )
 
+        # What this message taught, and any word in it he has no fact about.
+        from brain.cognition.term_learning import note_asked, prepare_turn
+        turn = prepare_turn(user_input, context)
+        comprehension.update(confirm_fact=turn["confirm"], unknown_term=turn["ask"],
+                             term_quote=turn["quote"], known_definition=turn["known"])
+
         # ── Stage 2: Memory Retrieval ─────────────────────────────────────────
         if memories is None:
             from brain.think.speech_memory import retrieve_relevant
@@ -109,11 +115,16 @@ def generate_speech(
         # learned voice, with the template reply as the safe fallback.
         try:
             from brain.cognition.language.voice import lm_draft
-            own = lm_draft(context, plan, comprehension)
+            # These two carry one exact word or fact; a paraphrase would lose it.
+            exact = plan["response_type"] in ("ask_term", "confirm_fact")
+            own = None if exact else lm_draft(context, plan, comprehension)
             if own:
                 reply = own
         except Exception as _ve:
             record_failure("speech_generator.generate_speech.2", _ve)
+
+        if plan["response_type"] == "ask_term":
+            note_asked(turn["ask"], context)
 
         # Stash plan + comprehension on context so speak_text can log them
         context["_last_speech_plan"]          = plan

@@ -276,16 +276,22 @@ def build_speech(
                 return random.choice(_RESOURCE_DEFICIT_REPLIES)
             return random.choice(_HOLD_REPLIES)  # defer
 
+        # 1b. A short message can still carry content: "a movie" may answer a question
+        #     he asked, and "inception?" may name something he has never met.
+        from brain.cognition.term_learning import prepare_turn
+        turn = prepare_turn(user_input, context)
+        has_term = bool(turn["confirm"] or turn["ask"])
+
         # 2. Greetings and short acks always use fast react templates.
         #    They carry no substantive content; the pipeline adds no value.
-        if intent in ("greeting", "short_ack"):
+        if intent in ("greeting", "short_ack") and not has_term:
             reply = _react(intent, dom_emo, resource_deficit)
             log_activity(f"[speech_gate] react ({intent}) → {reply[:60]}")
             return reply
 
         # 3. Reactive affect burst — strong emotion with no inner thought.
         #    The pipeline needs content to work with; react is more honest here.
-        if _should_react(intent, dom_emo, dom_val, inner, resource_deficit):
+        if not has_term and _should_react(intent, dom_emo, dom_val, inner, resource_deficit):
             reply = _react(intent, dom_emo, resource_deficit)
             log_activity(f"[speech_gate] react (affect) → {reply[:60]}")
             return reply

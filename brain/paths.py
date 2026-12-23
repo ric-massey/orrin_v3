@@ -316,6 +316,7 @@ EMOTION_SENSITIVITY_JSON = DATA_DIR / "signal_sensitivity.json"
 STATE_SNAPSHOT_FILE = DATA_DIR / "state_snapshot.json"
 MODEL_FAILURES_FILE = DATA_DIR / "model_failures.jsonl"
 INCIDENTS_FILE = DATA_DIR / "incidents.jsonl"
+TERM_QUESTIONS_FILE = DATA_DIR / "term_questions.json"   # words he asked people about, and any answer awaited
 PARSER_STATUS_FILE = DATA_DIR / "parser_status.json"   # is the sentence model loaded? (boot check)
 
 # ===== Back-compat aliases (fixes callers with older names) =====

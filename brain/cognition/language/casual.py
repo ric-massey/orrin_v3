@@ -13,7 +13,7 @@ import re
 # "its" is "it's" only in front of something that can follow "it is".
 _ITS_RE = re.compile(
     r"\bits(?=\s+(?:a|an|the|not|my|your|called|just|really|so|very|about|from|like|"
-    r"one|something|some|kind|sort|also|basically|probably|maybe)\b)", re.IGNORECASE)
+    r"when|where|how|one|something|some|kind|sort|also|basically|probably|maybe)\b)", re.IGNORECASE)
 
 _WORDS = {
     "im": "I'm", "ive": "I've", "i": "I", "u": "you", "ur": "your",

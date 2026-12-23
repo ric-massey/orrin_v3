@@ -8,6 +8,7 @@ The matcher is rebuilt when either store's file changes.
 from __future__ import annotations
 
 import json
+import re
 import threading
 from typing import Any, List, Tuple
 
@@ -54,6 +55,8 @@ def known_names() -> List[str]:
         for word, entry in concepts.items():
             if not word.startswith("_") and usable(entry):
                 names.setdefault(word.lower(), word)
+    # "The Daily Stoic" is also said "the daily stoic" and "a Daily Stoic page".
+    names = {k: re.sub(r"^(?:the|an?)\s+", "", n, flags=re.IGNORECASE) for k, n in names.items()}
     out = [n for k, n in names.items() if len(k) >= 3 and len(k.split()) <= 6]
     return sorted(out, key=len, reverse=True)[:_MAX_NAMES]
 

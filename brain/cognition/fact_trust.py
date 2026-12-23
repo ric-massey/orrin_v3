@@ -141,7 +141,7 @@ def find_clash(subject: str, obj: str, confidence: float,
     s, o = subject.lower().strip(), obj.lower().strip()
     rows = [(str(r.get("subject") or "").lower(), str(r.get("object") or "").lower(),
              float(r.get("confidence") or 0.0)) for r in known]
-    parents: Dict[str, set] = {}
+    parents: Dict[str, set[str]] = {}
     for a, b, _c in rows:
         parents.setdefault(a, set()).add(b)
     for a, b, conf in rows:

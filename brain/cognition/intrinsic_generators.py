@@ -567,6 +567,31 @@ def _neighbour_topic_goals(limit: int = 2) -> List[Dict]:
     return out
 
 
+def _met_in_conversation_goals(limit: int = 1) -> List[Dict]:
+    """Research on words a person used that he had no fact about
+    (cognition/term_learning.py records them when he asks "What's X?")."""
+    from brain.cognition.term_learning import curious_terms
+    out: List[Dict] = []
+    for term in curious_terms():
+        name = topic_phrase(term)
+        if not name or not _acceptable_goal_subject(name):
+            continue
+        out.append(_mk_goal(
+            f"Understand {name} more deeply",
+            f"{name} came up in conversation and I had nothing on it. Find out what it "
+            f"is from outside sources and write the finding to long memory.",
+            driven_by="world_knowledge",
+            milestones=[f"{name} was researched from outside sources.",
+                        f"A sourced finding about {name} was written to long memory."],
+            kind="research", requires_artifact=True,
+            spec={"queries": [name, f"{name} explained"], "synth_kind": "memo"},
+            question=f"What is {name}?",
+        ))
+        if len(out) >= limit:
+            break
+    return out
+
+
 def _seed_topic_goals(limit: int = 2) -> List[Dict]:
     """B6 bootstrap (smoke life 2026-10-08): a newborn life has no claims and an
     almost empty knowledge graph, so neighbour/concept generators offer nothing
@@ -999,6 +1024,7 @@ def _build_symbolic_pool(context: Dict[str, Any], long_mem: list) -> List[Dict]:
     candidates += _autobiographical_continuity_goals()
     candidates += _characterization_goals()
     candidates += _neighbour_topic_goals()
+    candidates += _met_in_conversation_goals()
     # P5 — polyculture: making + contact generators so the pool can finally serve
     # ALL FOUR aspirations, not just intake/introspection. These emit artifact-gated
     # output_producing / genuine_contact goals (fail-able via P2).

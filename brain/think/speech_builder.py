@@ -402,7 +402,7 @@ def build_reply(
     # "consciousness" in "From what I found — {content}" is incoherent.
     # Exclude acknowledge/invite: they are meta-communicative, not content replies.
     base = ""
-    _CG_EXCLUDED = ("acknowledge", "invite", "uncertainty")
+    _CG_EXCLUDED = ("acknowledge", "invite", "uncertainty", "ask_term", "confirm_fact")
     if exemplars and primary and response_type not in _CG_EXCLUDED:
         base = build_from_exemplars(exemplars, plan, comprehension)
 

@@ -190,6 +190,14 @@ _T: Dict[tuple, List[str]] = {
         "Grinding a bit.",
     ],
 
+    # ── a word he didn't know (cognition/term_learning.py) ────────────────────
+    ("ask_term", "neutral"): ["{primary}"],
+    ("confirm_fact", "neutral"): [
+        "Got it: {primary}.",
+        "Okay, noted. {primary}.",
+        "Thanks. So {primary}.",
+    ],
+
     # ── uncertainty ───────────────────────────────────────────────────────────
     # {topic} is always lowercase mid-sentence (cohere_topic enforces this)
 

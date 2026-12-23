@@ -148,13 +148,16 @@ class OrrinSpeaker:
     # ---------- final speech formatting + logging ----------
 
     def speak_final(self, thought: str, tone_data: Dict, context: Dict, _opinion_fired: bool = False) -> str:
+        # A question about one word, or a fact repeated back, goes out as written.
+        plain = str((context.get("_last_speech_plan") or {}).get("response_type")) in (
+            "ask_term", "confirm_fact")
         # Skip autobiographical hook when opinion already fired — no double-prefix
-        if not _opinion_fired:
+        if not _opinion_fired and not plain:
             hook = self.autobiographical_hook(thought, context=context)
             if hook:
                 thought = f"{hook} {thought}"
 
-        rephrased = self.rephrase_with_tone(thought, tone_data, context)
+        rephrased = self._clean(thought) if plain else self.rephrase_with_tone(thought, tone_data, context)
         if not rephrased or not rephrased.strip():
             return ""
 

@@ -307,11 +307,11 @@ _RESEARCH_TOPIC_RE = re.compile(r"\[(?:research|read)\]\s+(.+?)\s*[:—]", re.IG
 _RESEARCHED_RE = re.compile(r"researched\s+['\"]([^'\"]{2,60})['\"]", re.IGNORECASE)
 
 
-def _apply_facts(g: Dict, text: str, source: str) -> Tuple[int, int]:
+def _apply_facts(g: Dict, text: str, source: str, antecedent: str = "") -> Tuple[int, int]:
     """Write the shared parser's facts into the graph (entities, typed relations,
     and the defining phrase as an `is_a` / `means` property on the subject)."""
     e = r = 0
-    for f in parse_facts(text, source):
+    for f in parse_facts(text, source, antecedent=antecedent):
         # The word gates apply; the confidence is the fact's own.
         sides = [f.subject] if f.relation == "means" else [f.subject, f.object]
         if not all(_validate_candidate(n, "concept", 0.9, source)[0] for n in sides):
@@ -346,7 +346,7 @@ def _apply_facts(g: Dict, text: str, source: str) -> Tuple[int, int]:
     return e, r
 
 
-def _extract_definitional(g: Dict, text: str, source: str) -> Tuple[int, int]:
+def _extract_definitional(g: Dict, text: str, source: str, antecedent: str = "") -> Tuple[int, int]:
     """The researched topic itself ("[research] X: …"), then every parsed fact."""
     e = 0
     t = strip_quarantine(text or "")
@@ -358,18 +358,19 @@ def _extract_definitional(g: Dict, text: str, source: str) -> Tuple[int, int]:
             if ok:
                 _add_entity_inplace(g, topic, "concept", confidence=adj, source=source)
                 e += 1
-    e_facts, r_facts = _apply_facts(g, t, source)
+    e_facts, r_facts = _apply_facts(g, t, source, antecedent)
     return e + e_facts, r_facts
 
 
-def _extract_from_text_inplace(g: Dict, text: str, source: str) -> Tuple[int, int]:
+def _extract_from_text_inplace(g: Dict, text: str, source: str,
+                               antecedent: str = "") -> Tuple[int, int]:
     """
     Extract entities + relations from text (LLM-free). Facts come from the shared
     parser (language/parse.py); names come from spaCy, or proper-noun patterns when
     the model is missing. `source` is canonical: user:… / web:… / own_log.
     """
     source = canonical_source(source)
-    e_def, r_def = _extract_definitional(g, text, source)
+    e_def, r_def = _extract_definitional(g, text, source, antecedent)
     text = clean_text(text, casual=is_user(source))
     if _spacy_available():
         try:

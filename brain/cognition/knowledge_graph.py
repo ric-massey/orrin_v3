@@ -175,9 +175,11 @@ def get_context_for_prompt(query_text: str, limit: int = 4) -> str:
 
 # ─── Public ingest operation ──────────────────────────────────────────────────
 
-def observe(text: str, source: str = "observation", context: Optional[Dict] = None) -> Dict:
+def observe(text: str, source: str = "observation", context: Optional[Dict] = None,
+            *, antecedent: str = "") -> Dict:
     """
     Main ingest entrypoint. Extract entities/relations from text heuristically.
+    `antecedent` is what "it" refers to, when the previous message named it.
     Batches all graph modifications into a single load-modify-save cycle.
     Returns {"entities_added": n, "relations_added": m}.
     """
@@ -193,7 +195,7 @@ def observe(text: str, source: str = "observation", context: Optional[Dict] = No
             _add_entity_inplace(g, user_name, "person", confidence=0.92, source="context",
                                 extra_tags=["user", "person"])
             _add_relation_inplace(g, "Orrin", "knows", user_name, confidence=0.92, source="context")
-        e_added, r_added = _extract_from_text_inplace(g, text, source)
+        e_added, r_added = _extract_from_text_inplace(g, text, source, antecedent)
     if e_added or r_added:
         log_private(f"[kg] observe({source}): +{e_added}e +{r_added}r")
     return {"entities_added": e_added, "relations_added": r_added}

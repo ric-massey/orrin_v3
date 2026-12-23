@@ -15,13 +15,13 @@ Plan: `POST_RUN13_MASTER_PLAN_2026-10-07.md`. Built 2026-12-23 from every run wr
 
 | # | Bug | First seen | Status | What proves it fixed |
 |---|---|---|---|---|
-| 1 | **He can't feel his body.** `resource_self_monitor.py` waits for four vitals to settle, but `read_vitals()` never supplies the fourth (`latency_ms`), so he stays in "infancy" and reports "clear": 14,879 of 14,879 readings, through 103 memory spikes over 2.2 GB. The tests feed latency by hand, so they pass. | 06-18 | open | `somatic_infancy` false; `body_converged` 1.0; some states other than "clear"; a test that uses the real `read_vitals()` |
+| 1 | **He can't feel his body.** `resource_self_monitor.py` waits for four vitals to settle, but `read_vitals()` never supplies the fourth (`latency_ms`), so he stays in "infancy" and reports "clear": 14,879 of 14,879 readings, through 103 memory spikes over 2.2 GB. The tests feed latency by hand, so they pass. | 06-18 | **built 2026-12-23** | `somatic_infancy` false; `body_converged` 1.0; some states other than "clear" in Run 15. (The test through the real `read_vitals()` exists.) |
 | 2 | **Drives are relieved by activity, not results.** `substrate.py` lowers a drive because a function ran, scaled by reward with a floor of 0.1. `leave_note` relieves connection whether or not anyone reads it. | 06-17 | open | A drive falls only when its outcome happened; the same function with no outcome leaves it up |
 | 3 | **Most of his completed goals are one self-made template.** "Strengthen SOCIAL / TECHNICAL / … symbolic reasoning" is 240 of 395 counted closures and 83 of 254 completed-goal records (Run 13: 8 of 184). In the record inspected, two steps, no milestones: look outward once, write one line down. Not in the Run 14 verdict. Source: `symbolic_cognition.py` `generate_goals`. | Run 14 (as a share) | open | No title over 5 % of closures; closing one requires the domain's score to have moved |
 | 4 | **Two habits take 45 % of his choices.** `repair_contradictions` 24.6 % + `narrative_update` 20.4 %, while `generate_intrinsic_goals`, `seek_novelty` and `look_around` are inhibited. A different habit has taken over in most runs. | Run 2 (as a pattern) | open | No single function over 15 %; the three outward ones actually run |
 | 5 | **Too little about his world gets in.** World findings are 7.3 % of long memory. `research_topic` does nothing ~86 % of the time (B7), and all 37 failed research goals died on "no URLs to fetch". | Run 3 | open | World share ≥ 25 %; research no-op < 20 % |
 | 6 | **Junk words become concepts, topics and opinions.** ~25 of 60 concepts are junk, including his own safety wrapper (`external`, `untrusted`, `source`). Half the neighbour topics are sentence fragments. Opinion topics include `lightly`, `valueerror`, `behind`, `actually`. | 06-16 | open (B4) | 0 junk concepts; 0 wrapper tokens; opinion topics are real subjects |
-| 7 | **His core values are being overwritten with junk.** "growth" is now "growth, without suppressing routine" with the last part repeated 12 times, and that text went out as a Wikipedia search. Values like "look outward-driven impasse signal rises" sit beside "honesty". `value_evolution.py:271` adds the phrase each time without checking whether it's already there. Not in the Run 14 verdict. | Run 14 (one junk value since 07-18) | open | No repeated phrase in any value; no value made of signal or function names |
+| 7 | **His core values are being overwritten with junk.** "growth" is now "growth, without suppressing routine" with the last part repeated 12 times, and that text went out as a Wikipedia search. Values like "look outward-driven impasse signal rises" sit beside "honesty". `value_evolution.py:271` adds the phrase each time without checking whether it's already there. Not in the Run 14 verdict. | Run 14 (one junk value since 07-18) | **built 2026-12-23** | In Run 15: no repeated phrase in any value; no value made of signal or function names |
 | 8 | **What he learned doesn't change what he does.** Answers informed 1 decision and changed 0. The matcher can't tell a good answer from a bad one. | Run 13 | open | Changed decisions > 0, and the learning gate (E5/E6/E9) passes |
 
 ### Causes traced (2026-12-23, by replaying Run 14's data through the current code)
@@ -51,6 +51,18 @@ Plan: `POST_RUN13_MASTER_PLAN_2026-10-07.md`. Built 2026-12-23 from every run wr
   cause-and-effect link ("look outward-driven impasse signal rises").
 - *It outlives him.* `reset_orrin.py` keeps `core_values`, so the next life is born with all of this
   unless the live file is cleaned too.
+
+**What was built for #1 and #7 (2026-12-23).**
+- *Body:* `read_vitals(context)` supplies the last cycle's duration, `introspection.py` reads
+  `body_states`, and `resource_history.jsonl` logs `latency_ms`. A 40-cycle isolated life had
+  latency arriving from cycle 2. Tests: `test_felt_body_live_wire.py`.
+- *Side effect to watch in Run 15:* the introspection reading was dead, so "clear" now also
+  leans his perceived state toward confidence and exploration, as that code always intended.
+- *Values:* a satisfied stability drive no longer counts as opposition when a value is up for
+  revision; values are matched by word root and left alone if nothing matches; a value carries at
+  most one added clause; no value is minted from a causal link. Tests: `test_core_value_integrity.py`.
+- *Before Run 15, on Orrin's machine, with him stopped:* `python3 scripts/clean_core_values.py`,
+  then again with `--apply`. Rehearsed on a copy of Run 14's file: nine values become the four seeds.
 
 ## 2. Open
 
@@ -85,6 +97,7 @@ Plan: `POST_RUN13_MASTER_PLAN_2026-10-07.md`. Built 2026-12-23 from every run wr
 | Avoidance breaker fires too often (B10) | Run 12 (66 %) | 33.4 % of cycles | < 10 % |
 | Inhibition pumps frustration (B9) | Run 13 (~170/h) | 621/h, each tiny (+0.003) | falls sharply |
 | Tension detector finds nothing | Run 6 | 0 tensions | > 0 when goals conflict |
+| Contentment also counts as conflict in the per-cycle loop. `apply_drive_tensions` raises uncertainty every cycle, and after 6 cycles lowers motivation and stability. Left alone on purpose: with stability removed, the top conflict becomes curiosity vs. usefulness in 94 % of cycles, so the same push-down would land on curiosity | 2026-12-23 | "urgency vs. routine" was the top conflict in 92 % of cycles, recomputed from telemetry | needs a design; top conflict varies over a life |
 
 ### Mind and memory
 | Bug | First seen | Run 14 evidence | Proof |

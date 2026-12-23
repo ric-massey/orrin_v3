@@ -296,7 +296,7 @@ def _environment_bias(context: Dict[str, Any]) -> Dict[str, float]:
 
     # System stress → overwhelm, resource_deficit
     body_sense = context.get("body_sense") or {}
-    states     = set(body_sense.get("states") or [])
+    states     = set(body_sense.get("body_states") or [])
 
     if states & {"strained", "heavy"}:
         bias["overwhelm"] = bias.get("overwhelm", 0.0) + 0.45

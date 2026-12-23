@@ -8,7 +8,8 @@ run-locked), finalized 2026-10-07 at capture with the Run 13 verdict
 Feed and world memory are still red (B3–B7, B11); B9, B10 and B26 are red too. B24 was scored
 red by mistake and is met. B2, B18 and B19 are unproven. **What's broken now lives in
 [`BUGS.md`](BUGS.md)**, with a proof number for each; this plan keeps the direction and order.
-Phase C has not started. Next: the ranked list at the top of `BUGS.md`, then Run 15.
+Phase C has not started. Bugs #1 (body) and #7 (core values) are built, not proven. Next: the
+rest of the ranked list, then Run 15. Run `scripts/clean_core_values.py --apply` before that life.
 
 **Governing principle (Ric, 2026-10-07): most of his memories should be about his world,
 not himself** — and he should *wander* the world, not pick from lists. Every phase below

@@ -24,6 +24,34 @@ Plan: `POST_RUN13_MASTER_PLAN_2026-10-07.md`. Built 2026-12-23 from every run wr
 | 7 | **His core values are being overwritten with junk.** "growth" is now "growth, without suppressing routine" with the last part repeated 12 times, and that text went out as a Wikipedia search. Values like "look outward-driven impasse signal rises" sit beside "honesty". `value_evolution.py:271` adds the phrase each time without checking whether it's already there. Not in the Run 14 verdict. | Run 14 (one junk value since 07-18) | open | No repeated phrase in any value; no value made of signal or function names |
 | 8 | **What he learned doesn't change what he does.** Answers informed 1 decision and changed 0. The matcher can't tell a good answer from a bad one. | Run 13 | open | Changed decisions > 0, and the learning gate (E5/E6/E9) passes |
 
+### Causes traced (2026-12-23, by replaying Run 14's data through the current code)
+
+**#1, the body.**
+- `read_vitals()` promises `latency_ms` and never returns it. Nothing else supplies it, so the
+  fourth band is never created, and `in_infancy()` needs all four.
+- The number already exists: `think_module.py` puts `last_cycle_duration` in the context.
+- Replay of 14,672 rows. As built: infancy never ends, "clear" every time. With the time between
+  rows standing in for latency: infancy ends at row 293, then heavy 208, sluggish 411,
+  strained 270, spacious 2. Stressed in 5.5 % of cycles, longest streak 16, so it doesn't
+  swing to constant distress.
+- Second broken wire: `introspection.py:299` reads `body_sense["states"]`, but the key is
+  `body_states`. "Overwhelm" would stay deaf even with the first wire fixed.
+
+**#7, the values.** Four faults in a chain, plus a separate source of junk:
+- *Contentment reads as conflict.* `goal_competition.py` scores a conflict as the average of two
+  drive strengths. High motivation and high stability came out as "urgency vs. routine" at 0.75 or
+  more in 97 % of Run 14's cycles, and 0.75 is the level that triggers a rewrite.
+- *The wrong value is chosen.* "stability" has no hint words, and the hint "useful" doesn't match
+  the value "usefulness". Everything scores 0, so the first value in the list, "growth", wins.
+- *The phrase is added without a check* (`value_evolution.py:271`), at most once every 90 minutes: 12 times.
+- *It spreads.* `wikipedia_search.py` falls back to the first core value as a search topic.
+- *Why only now:* Run 14 is the first captured life in which `propose_value_revision` ran (108 picks;
+  0 in Runs 12 and 13).
+- *The other junk values* come from `derive_core_value()`, which names a value after the strongest
+  cause-and-effect link ("look outward-driven impasse signal rises").
+- *It outlives him.* `reset_orrin.py` keeps `core_values`, so the next life is born with all of this
+  unless the live file is cleaned too.
+
 ## 2. Open
 
 ### Goals and planning

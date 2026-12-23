@@ -42,12 +42,11 @@ Plan: `POST_RUN13_MASTER_PLAN_2026-10-07.md`. Built 2026-12-23 from every run wr
 | Bug | First seen | Run 14 evidence | Proof |
 |---|---|---|---|
 | Most delayed rewards are thrown away unresolved | Run 5 | 348 of 500 resolved rows are "pruned" (70 %) | < 30 % |
-| The signal→function map never records a failure as bad (F3) | Run 14 | 0 negative values | failing functions sit below zero |
 | Rules in use are decayed as idle. The idle clock reads `rule_firings.jsonl`, which holds 1 row; reinforcing a rule never writes to it | Run 14 | top rule decayed as "18.1 weeks idle" | no rule hit this life is called idle |
-| Most rules never fire | Run 5 (70 %) | 56 of 83 at 0 hits, counted across all lives | < 40 %, or prune them |
+| Most rules never fire | Run 5 (70 %) | 56 of the 61 live rules are at 0 hits, counted across all lives (22 more are already retired) | < 40 %, or prune them |
 | Attention weights stay at the floor | Run 3 | highest weight 0.04; most at the 0.01 floor | spread above the floor |
 | His predictions are poor | Run 4 | mean mismatch 0.64, same as Runs 4–6 | falls over a life |
-| Forgetting never forgets a rule | 06-17 | 0 pruned in 90 logged passes | > 0 |
+| A rule can't be retired for being idle. `rule_forgetting.py` stops the decay 0.01 above the line that retires it, so that branch never runs. Rules do get retired other ways (22 so far) | 06-17 | 0 idle retirements | a test that a long-idle rule retires |
 | Attention learning and rule verification score the last function's reward against this cycle's context | Phase B build | not re-checked | a test that lines the two up |
 
 ### Feelings and pressure
@@ -67,6 +66,7 @@ Plan: `POST_RUN13_MASTER_PLAN_2026-10-07.md`. Built 2026-12-23 from every run wr
 | His most-mentioned entity is the computer he runs on | Run 4 | 2,935 mentions; next is 99 | host kept out of the world graph |
 | Most entities have no type | Run 3 (64 %) | 219 of 375 unknown (58 %) | < 20 % |
 | Long memories carry almost no tags | Run 3 | 18 of 1,254 | > 80 % |
+| Dreams consolidate nothing | 06-25 | the consolidation and recombination fields were empty in all 8 logged dreams | non-empty in most |
 | Proper-noun page titles pass the concept cleaner | Phase B build | not counted separately | 0 |
 
 ### Speech and identity
@@ -83,7 +83,7 @@ Plan: `POST_RUN13_MASTER_PLAN_2026-10-07.md`. Built 2026-12-23 from every run wr
 | Memory spikes with no known cause | 06-24 | 103 over 2.2 GB; hourly peak 1.2 → 3.7 GB | cause named; peak flat |
 | `score_life.py` misreads daemon silence (live and compacted log only) | Run 14 | said 21.2 min, really 61.0 | matches the `[step_exec]` lines |
 | Orrin dies if the app hosting his terminal closes | Run 14 | killed at 23.9 h of 27.8 h | next life runs in its own terminal and dies naturally |
-| `reflect_on_cognition_rhythm` has no prompt | Run 14 | 10 errors | 0 |
+| The regulator calls `reflect_on_cognition_rhythm`, which needs the LLM, when the LLM is off | Run 14 | 10 "missing prompt" errors | 0 |
 | Wikipedia search gets rate-limited | Run 14 | 13 "too many requests" errors | backs off; 0 repeats |
 | Refractories and the saturation alarm count cycles, not time | Phase B build | not re-checked | uses seconds (Phase E) |
 
@@ -101,6 +101,7 @@ Plan: `POST_RUN13_MASTER_PLAN_2026-10-07.md`. Built 2026-12-23 from every run wr
 | Autobiography chapters every 2–8 h (was 26 h) | 06-17 | `autobiography.py` | ≥ 3 chapters in one life |
 | Survival goals no longer recruited over and over | 06-25 (627×) | refractory in `survival_goals.py` | ≤ 1 open per alert |
 | Self-audit no longer repeats hourly | Run 6 | monthly in `map_territory_audit.py` | one report per finding |
+| Problem-refocus only claims recovery after a check passes, and remembers repeats | Run 6 | `recovery_probe` and `bump_recurrence` in `problem_refocus.py` | a recovery claim matched to a passing check |
 
 ## 4. Fixed, with proof
 
@@ -122,6 +123,7 @@ Plan: `POST_RUN13_MASTER_PLAN_2026-10-07.md`. Built 2026-12-23 from every run wr
 | Computer sleep unnoticed | Run 12 | Runs 13 and 14: 0 suspensions |
 | Hangs at shutdown | Run 11 | Runs 12 and 13 exited cleanly |
 | Test lives overwriting the trained model | Run 14 | `tests/brain/test_data_dir_isolation.py` |
+| Failure reasons logged as `['?','?']` | 06-25 | Run 14: all 65 goal failures carry a real reason |
 | Phantom action debt | 06-18 | peak 2,251 → 5 |
 | Two copies running at once | 06-19 | not seen in Runs 1–14 |
 
@@ -140,6 +142,15 @@ Found while checking this list. The verdict file itself has not been edited.
 
 The gate result doesn't change: feed and memory were red without these.
 
+**Not bugs after all** (second pass, 2026-12-23):
+- The signal→function map having no negative values (F3). Each value is an average reward,
+  and a failure lowers it. Run 14's values run from 0.10 to 0.64, so it does tell them apart.
+- `consolidation_queue.json` and `proposed_goals.json` being empty. The first is a queue that
+  gets drained; the code resets the second to empty on purpose.
+
+Second pass result: no fix is waiting on another branch, and `main` has had no fix for an open
+bug since Run 14.
+
 ## 6. Accepted (Ric's call)
 
 - `submit_finetune_job` and `run_pipeline` stay selectable.
@@ -150,14 +161,11 @@ The gate result doesn't change: feed and memory were red without these.
 
 Reported in older runs and not verified against today's code. Check one before working on it.
 
-- Problem-refocus declares recovery without trying again (Run 6).
 - "Evaluating myself makes stuck fade" as a self-soothing link (Run 6).
 - Rules written by internal peers that spawn at death (Run 5).
 - What a person says turning into one of his goals (Run 4).
 - Different counters disagreeing on completions (07-15).
-- Failure reason logged as `['?','?']` (06-25).
-- Dreams that consolidate nothing (06-25).
 - Notes to people sitting undelivered in the outbox (Run 3).
 - Templated questions, and questions closed but not answered (Run 11).
 - Investigation report items F5–F10 (Phase B build).
-- Files that are always empty: `proposed_goals`, `symbolic_plans`, `consolidation_queue` (06-25; empty again in Run 14, cause not traced).
+- `symbolic_plans.json` is always empty (06-25; empty again in Run 14, cause not traced).

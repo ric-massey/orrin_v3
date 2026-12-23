@@ -130,6 +130,47 @@ Small, mostly independent fixes from the Run 13 live deep read
   note because its tags were capitalised (`[Incubation]`, `[Chunk:`). An isolated life now
   writes to `<data dir>/promoted_exemplars` (`paths.QUALITY_EXEMPLARS_WRITE_DIR`; readers
   use `paths.exemplar_dirs()`); the named tags match in any case.
+- **Sentence parser and meaning (2026-12-23, branch `claude/parser-meaning`).** Gate rows
+  P1–P8, G1 and W1 in `NEXT_RUN_TESTS.md`.
+  - *Built.* One spaCy parser (`cognition/language/parse.py`) turns text into facts for the
+    knowledge graph, world model and concept memory. It replaces the regexes and the
+    "appeared in one sentence" links. Boot, `run_orrin.sh`, CI and a pre-push hook all
+    report a missing model. Every fact has a source and a confidence
+    (`cognition/fact_trust.py`): a person 0.90, a clean web definition 0.60, the rest 0.35.
+    Under 0.50 a fact is kept but not used until a second source or a person confirms it.
+    A clash is flagged, never overwritten. Casual text is tidied first, "it" is resolved,
+    and known names help the parse. An unfamiliar word gets "What's X?"
+    (`cognition/term_learning.py`); the answer is stored and the word becomes a research goal.
+  - *Replay of Run 14's long memory:* `related_to` relations 116 → 0; all relations 201 → 49.
+    Far fewer facts, so watch that neighbour topics do not run dry.
+  - *Web limits.* `utils/polite_http.py` follows Retry-After per host. A rate-limited research
+    goal waits instead of failing.
+  - *Grounding is live.* `probe_code_world` predicts, runs and grades six new commands at a
+    time. In a 450-command trial it was right 89 % of the time against 51 % by chance. Its
+    ledger credit is priced by its own prediction error, so an act that has stopped
+    teaching stops paying.
+  - *`brain/eval/demand_expectations.py` deleted, not wired.* Relief is not measured: it is a
+    fixed table times the reward (`motivation/substrate.py`). Learning from it would
+    re-learn that table and send the reward-prediction error into affect a second time.
+    F6 in §6 needs a measured relief first.
+  - *Registry audit* (functions dropped by the November fix that could be dispatched: 110,
+    nearly all plumbing). Re-declared: `find_unexpected_link` and
+    `assess_innovation_outcomes`, both already named in the selector's own tables. Real acts
+    left undeclared: `ask_llm_for_research` and `ask_llm_about_conversation` (need a
+    model), `handle_thread_continue` (`thread_continue` covers it), `detect_and_synthesize`
+    (runs in idle consolidation), `reflect_on_cognition_rhythm`,
+    `reflect_on_cognition_schedule` and `reflect_on_rules_used` (the reflection router
+    reaches the last two).
+  - *Left to another branch.* The code sandbox's permission error, the unread
+    `incidents.jsonl` and the diary are finished on `claude/gifted-volta-iq5mjr`, not merged
+    here.
+  - *Open.* (a) Old facts keep their old text; the new parser does not re-read them, so
+    start the next life from a hard reset. (b) Titles that parse as ordinary words
+    ("everything everywhere all at once") are only found once he knows them. (c) "What's X?"
+    is limited to one per five minutes, a guess to check against real chats.
+  - *For Ric.* Wikipedia allows more traffic to clients that say how to reach their owner.
+    Orrin's User-Agent gives no contact. Adding the site or repo address would help, but it
+    publishes who runs him, so it was left alone.
 - **Before Run 14:** smoke lives 3 and 4 done 2026-11-02 (`NEXT_RUN_TESTS.md`). Still to do: hard
   reset + restore the two seeds, launch with the staged band (build brief §3).
 

@@ -16,6 +16,29 @@ interpretation**.
 
 ---
 
+## Next-run gate: parser and meaning (2026-12-23)
+
+Added to the rows below for the next life. Tests are built from Run 14's own files
+(`tests/fixtures/run14_parser/`). `scripts/score_life.py` prints every row.
+
+| # | Observable | Run 14 | Pass |
+|---|---|---|---|
+| P1 | `is_a` objects that are an adverb, determiner or pronoun | many | 0 |
+| P2 | `related_to` share of stored relations | 58 % (116 / 201) | falls |
+| P3 | `external` / `untrusted` / `source` in `concepts.json` | present | absent |
+| P4 | neighbour topics starting with a pronoun, determiner or verb | ~half | 0 |
+| P5 | "X is a Y" from a person stored with `source=user:<id>` | 0 | every one |
+| P6 | unfamiliar words that produced "What's X?"; answers stored | 0; 0 | > 0; every answer given |
+| P7 | sentence parser loaded at boot (`parser_status.json`, boot log) | unknown | logged, loaded |
+| P8 | facts flagged as clashing | not recorded | reported; read each one |
+| G1 | accuracy of `probe_code_world` on commands never run before, against chance | never ran | above chance by ≥ 0.10 |
+| W1 | research goals failed "no URLs to fetch" while a site was rate limiting | 13 failed on HTTP 429 | 0 |
+
+P6 needs someone to talk to him. Say a word he will not know, answer the question, and
+ask "what is X?" later.
+
+---
+
 ## Run 14 gate (2026-10-08 — Phase B of `POST_RUN13_MASTER_PLAN_2026-10-07.md`)
 
 Built 2026-10-08 in seven clusters (`eadcaf5` … `6c9584e`); each item has a test built

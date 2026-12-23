@@ -17,7 +17,7 @@ from pathlib import Path
 
 L = Path(sys.argv[1])
 D, ST = L / "data", L / "state"
-repo = Path.home() / "orrin_v3"
+repo = Path(__file__).resolve().parents[1]
 
 
 def j(p, default=None):
@@ -127,6 +127,42 @@ except Exception as exc:
     out["B3_world_finding_share"] = f"unavailable: {exc}"
 out["B13_generation_skip_lines"] = len(re.findall(r"open action debt|intrinsic.*skip", act + priv, re.I))
 out["B13_generation_batches"] = act.count("Symbolic goals proposed")
+
+# ── parser and meaning (P1–P8), grounding (G1), rate limits (W1) ─────────
+FUNCTION_WORDS = set("a an the this that these those it its he she they we i you his her their our my "
+                     "there here also still now then very not only just even both each every some any "
+                     "no one ones other another such is are was were be been has have had".split())
+STARTERS = FUNCTION_WORDS | set("said says see seen make makes made get gets got go goes went".split())
+
+
+def first(s):
+    return (str(s).lower().split() or [""])[0]
+
+
+kg = (j(D / "knowledge_graph.json", {}) or {}).get("relations") or []
+wm_rel = (j(D / "symbolic_world_model.json", {}) or {}).get("relations") or []
+kinds_of = [(r.get("relation"), r.get("target_name"), r) for r in kg] + \
+           [(r.get("predicate"), r.get("object"), r) for r in wm_rel]
+isa = [str(o).strip().lower() for k, o, _ in kinds_of if k == "is_a"]
+concepts = j(D / "concepts.json", {}) or {}
+names = list(concepts) if isinstance(concepts, dict) else [str(c.get("name", c) if isinstance(c, dict) else c) for c in concepts]
+asks = j(D / "term_questions.json", {}) or {}
+topics = re.findall(r"Understand (.+?) more deeply", " \n".join(str(g.get("title", "")) for g in goals.values()))
+out["P1_is_a_objects_bad"] = [o for o in isa if not o or o in FUNCTION_WORDS or o.endswith("ly")][:12]
+out["P1_is_a_total"] = len(isa)
+out["P2_related_to_share"] = round(sum(1 for k, _, _ in kinds_of if k == "related_to") / max(1, len(kinds_of)), 3)
+out["P3_wrapper_concepts"] = [n for n in names if n.lower() in ("external", "untrusted", "source", "external_untrusted")]
+given = {"the nature of mathematics", "the world", "the daily stoic"}      # seed topics and feed names, not extracted
+out["P4_bad_start_topics"] = [t for t in topics if first(t) in STARTERS and t.lower() not in given][:12]
+out["P5_facts_from_people"] = sum(1 for _, _, r in kinds_of if str(r.get("source", "")).startswith("user:"))
+out["P6_words_asked_about"] = [a.get("term") for a in asks.get("asked") or []]
+out["P6_asks_answered"] = sum(1 for a in asks.get("asked") or [] if a.get("answered"))
+out["P7_parser"] = j(D / "parser_status.json")
+out["P8_clashing_facts"] = sum(1 for _, _, r in kinds_of if r.get("clash"))
+gc = j(D / "grounded_concept.json", {}) or {}
+out["G1_grounding"] = {"last": (gc.get("history") or [None])[-1], "verdict": gc.get("verdict")}
+out["W1_sites_asked_for_fewer_requests"] = act.count("asked for fewer requests; waiting")
+out["W1_goals_failed_no_urls"] = sum(1 for g in goals.values() if g.get("status") == "FAILED" and "no URLs to fetch" in str(g))
 
 # ── crash / health ───────────────────────────────────────────────────────
 stdout = (L / "stdout.txt").read_text(errors="replace") if (L / "stdout.txt").exists() else ""

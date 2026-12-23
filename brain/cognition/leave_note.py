@@ -10,6 +10,7 @@ from brain.cognition.global_workspace import bound_goal
 import re
 from typing import Any, Dict, Optional, Tuple
 
+from brain.cognition.planning.note_goals import is_about, note_topic
 from brain.utils.log import log_activity
 from brain.utils.failure_counter import record_failure
 
@@ -143,11 +144,11 @@ _ABOUT_RE = re.compile(r"\babout\s+(.+?)(?:\s+that\b|\s+do\b|,|\?|$)", re.IGNORE
 _CHROME_RE = re.compile(r"\bv t e\b|\bCategory\b|\bportal\b|\bRetrieved\b|\[edit\]", re.IGNORECASE)
 
 
-def recent_claims_finding(scan: int = 12) -> Optional[Tuple[str, str]]:
+def recent_claims_finding(scan: int = 12, about: str = "") -> Optional[Tuple[str, str]]:
     """Run 13 item 7: (topic, finding) from the newest research claims.json with a
     relation that names its own subject — the structured findings the daemon writes
     (Run 12 produced 12; notes used none of them and 610 of 617 went out empty).
-    None when there is nothing real to say. Never raises."""
+    None when there is nothing real to say. `about` limits it to one topic. Never raises."""
     try:
         import json as _json
         from brain.paths import GOALS_DIR
@@ -163,7 +164,7 @@ def recent_claims_finding(scan: int = 12) -> Optional[Tuple[str, str]]:
             m = _ABOUT_RE.search(q)
             topic = (m.group(1).strip() if m else " ".join(subject_terms(q))).strip(" .")
             terms = subject_terms(topic)
-            if not topic or not terms:
+            if not topic or not terms or (about and not is_about(topic, about)):
                 continue
             for r in data.get("relations") or []:
                 if not isinstance(r, dict):
@@ -175,6 +176,30 @@ def recent_claims_finding(scan: int = 12) -> Optional[Tuple[str, str]]:
                     return topic[:60], text[:200]
     except Exception as exc:
         record_failure("leave_note.recent_claims_finding", exc)
+    return None
+
+
+_SEARCHED_RE = re.compile(r"from searching '([^']{3,140})'\s*:\s*(.+)", re.IGNORECASE | re.DOTALL)
+
+
+def _seed_for_note_goal(topic: str) -> Optional[str]:
+    """A finding about a note goal's topic, or None: a note goal may not be served by
+    whatever he happened to find out last."""
+    hit = recent_claims_finding(scan=400, about=topic)
+    if hit:
+        return f"something I found out about {topic}: {hit[1]}"
+    try:
+        from brain.paths import LONG_MEMORY_FILE
+        from brain.utils.json_utils import load_json
+        for entry in reversed((load_json(LONG_MEMORY_FILE, default_type=list) or [])[-400:]):
+            m = _SEARCHED_RE.search(str(entry.get("content", "") if isinstance(entry, dict) else entry))
+            if not m or not is_about(m.group(1), topic):
+                continue
+            payload = " ".join(m.group(2).split())[:240]
+            if _qualifies_as_seed(payload) and not _CHROME_RE.search(payload):
+                return f"something I found out about {topic}: {payload}"
+    except Exception as exc:
+        record_failure("leave_note.seed_for_note_goal", exc)
     return None
 
 
@@ -198,10 +223,14 @@ def leave_note(context: Dict[str, Any] = None) -> str:
     # goal's grounded comprehension. This stops the note body from carrying the
     # grounded_parts planning skeleton (the ×56 template note). The seed is a meaning
     # kernel — the expression door rewords/sanitises it, so the membrane stays intact.
-    seed = (_seed_from_goal_finding(goal)
-            or _seed_from_recent_finding()
-            or _seed_from_recent_claims()
-            or _seed_from_goal(goal))
+    topic = note_topic(goal)
+    if topic:
+        seed = _seed_for_note_goal(topic)
+    else:
+        seed = (_seed_from_goal_finding(goal)
+                or _seed_from_recent_finding()
+                or _seed_from_recent_claims()
+                or _seed_from_goal(goal))
 
     # Run 13 item 7: no content, no note. The felt-state fallback ("something
     # present but hard to name") went out 610 times in Run 12 — a note Ric would

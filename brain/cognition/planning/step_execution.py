@@ -85,7 +85,7 @@ _INTENT_RULES: Tuple[Tuple[Tuple[str, ...], str], ...] = (
 _FAILURE_MARKERS = (
     "found nothing", "no url", "could not", "couldn't", "had no readable",
     "will try again", "nothing for", "throttled", "no readable content",
-    "unable", "failed", "no topic", "nothing to",
+    "unable", "failed", "no topic", "nothing to", "nothing worth noting",
 )
 
 _MIN_RESULT_LEN = 20

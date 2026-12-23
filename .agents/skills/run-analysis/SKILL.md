@@ -34,6 +34,7 @@ even when the run "looks clean."
   `comp_goals.json`, `goals_mem.json`, `action_reward_ema.json`,
   `commitment_signals.json`, `production_loop.jsonl`, `production_funnel.json`,
   `aspiration_scoreboard.json`, `failures.jsonl`, `habituation.json`
+- repo-root `outbox/notes.json` (the notes he left; proof for note goals)
 - `activity_log.txt` **plus all of `rotated/`** (the life usually spans 6–9
   rotated files; since B22 they are `*.txt.gz` — read with `zcat`/`gzip.open`)
 - **Promoted exemplars**: a life run in place writes them into

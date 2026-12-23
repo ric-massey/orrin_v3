@@ -17,6 +17,7 @@ from __future__ import annotations
 from typing import Any, Dict, List, Optional
 
 from brain.utils.json_utils import load_json
+from brain.cognition.planning.note_goals import is_note_goal
 from brain.utils.log import log_activity
 from brain.utils.failure_counter import record_failure
 from brain.paths import LONG_MEMORY_FILE
@@ -32,7 +33,7 @@ def write_learned_note(goal: Dict[str, Any], context: Optional[Dict[str, Any]]) 
     try:
         title = str(goal.get("title") or goal.get("name") or "").strip()
         gid = str(goal.get("id") or goal.get("title") or "")
-        if not gid:
+        if not gid or is_note_goal(goal):   # a ledger summary is not a note to a person
             return False
         topic = title
         for pfx in _STRIP_PREFIXES:

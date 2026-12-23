@@ -236,7 +236,7 @@ def _route_note(text: str, artifact: Dict[str, Any], context: Dict[str, Any]) ->
         from brain.paths import NOTES_FILE
         from brain.utils.json_utils import load_json, save_json
         notes = load_json(NOTES_FILE, default_type=list) or []
-        notes.append(artifact)
+        notes.append({**artifact, "delivered": delivered})
         if len(notes) > 100:
             notes = notes[-100:]
         save_json(NOTES_FILE, notes)

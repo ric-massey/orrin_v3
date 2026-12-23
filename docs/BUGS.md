@@ -19,7 +19,7 @@ Plan: `POST_RUN13_MASTER_PLAN_2026-10-07.md`. Built 2026-12-23 from every run wr
 | 2 | **Drives are relieved by activity, not results.** `substrate.py` lowers a drive because a function ran, scaled by reward with a floor of 0.1. `leave_note` relieves connection whether or not anyone reads it. | 06-17 | open | A drive falls only when its outcome happened; the same function with no outcome leaves it up |
 | 3 | **Most of his completed goals are one self-made template.** "Strengthen SOCIAL / TECHNICAL / … symbolic reasoning" is 240 of 395 counted closures and 83 of 254 completed-goal records (Run 13: 8 of 184). In the record inspected, two steps, no milestones: look outward once, write one line down. Not in the Run 14 verdict. Source: `symbolic_cognition.py` `generate_goals`. | Run 14 (as a share) | open | No title over 5 % of closures; closing one requires the domain's score to have moved |
 | 4 | **Two habits take 45 % of his choices.** `repair_contradictions` 24.6 % + `narrative_update` 20.4 %, while `generate_intrinsic_goals`, `seek_novelty` and `look_around` are inhibited. A different habit has taken over in most runs. | Run 2 (as a pattern) | open | No single function over 15 %; the three outward ones actually run |
-| 5 | **Too little about his world gets in.** World findings are 7.3 % of long memory. `research_topic` does nothing ~86 % of the time (B7), and all 37 failed research goals died on "no URLs to fetch". | Run 3 | open | World share ≥ 25 %; research no-op < 20 % |
+| 5 | **Too little about his world gets in.** World findings are 7.3 % of long memory. `research_topic` does nothing ~86 % of the time (B7), and all 37 failed research goals died on "no URLs to fetch". | Run 3 | search failures built, see below; the rest open | World share ≥ 25 %; research no-op < 20 % |
 | 6 | **Junk words become concepts, topics and opinions.** ~25 of 60 concepts are junk, including his own safety wrapper (`external`, `untrusted`, `source`). Half the neighbour topics are sentence fragments. Opinion topics include `lightly`, `valueerror`, `behind`, `actually`. | 06-16 | open (B4) | 0 junk concepts; 0 wrapper tokens; opinion topics are real subjects |
 | 7 | **His core values are being overwritten with junk.** "growth" is now "growth, without suppressing routine" with the last part repeated 12 times, and that text went out as a Wikipedia search. Values like "look outward-driven impasse signal rises" sit beside "honesty". `value_evolution.py:271` adds the phrase each time without checking whether it's already there. Not in the Run 14 verdict. | Run 14 (one junk value since 07-18) | **built 2026-12-23** | In Run 15: no repeated phrase in any value; no value made of signal or function names |
 | 8 | **What he learned doesn't change what he does.** Answers informed 1 decision and changed 0. The matcher can't tell a good answer from a bad one. | Run 13 | open | Changed decisions > 0, and the learning gate (E5/E6/E9) passes |
@@ -64,7 +64,7 @@ Plan: `POST_RUN13_MASTER_PLAN_2026-10-07.md`. Built 2026-12-23 from every run wr
 - *Before Run 15, on Orrin's machine, with him stopped:* `python3 scripts/clean_core_values.py`,
   then again with `--apply`. Rehearsed on a copy of Run 14's file: nine values become the four seeds.
 
-**#5, research that finds nothing (traced 2026-12-23, not fixed).** 39 of 229 research goals failed on
+**#5, research that finds nothing (traced and fixed 2026-12-23; no run yet).** 39 of 229 research goals failed on
 "no URLs to fetch" (37 in the verdict). Two causes in the search step, and one separate:
 
 1. **Wikipedia refused the search (34 of 39).** Every query in those goals got "429 Too Many Requests".
@@ -77,6 +77,14 @@ Plan: `POST_RUN13_MASTER_PLAN_2026-10-07.md`. Built 2026-12-23 from every run wr
    strips "Understand … more deeply" from a title but not the question templates. These count as successes.
 3. **`research_topic` is picked while it is resting.** 275 picks, 39 searches. 149 picks came inside its own
    90 s limit; the rest are not traced.
+
+**The fix.** `web_fetch._get` spaces requests to one site by 1 s across threads, rests the site after a 429/503
+(5 s doubling to 120 s, or what `Retry-After` asks), and raises `WebRefused`. A goal's search waits up to 45 s per
+query; if nothing answers, the step is retried instead of finishing empty. A refused `research_topic` no longer
+marks the topic as tried. Follow-on rounds search the subject (`subject_terms.asked_subject`). `research_topic` is not
+offered while it rests. `tests/brain/test_research_survives_refusals.py`. **Run 15 should show:** no goal dead on
+"no URLs to fetch" beside a 429, no query starting "What actually is" or "What is there about", and no
+`research_topic` pick within 90 s of the last. `wikipedia_search` (176 picks) also rests, for 5 min; not changed.
 
 ## 2. Open
 

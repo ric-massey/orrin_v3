@@ -5,15 +5,14 @@ from brain.core.runtime_log import get_logger
 
 import json
 import re
-import ssl
 import time
 import urllib.parse
-import urllib.request
 from typing import Dict, Any, Optional
 
 from brain.paths import THREADS_FILE
 from brain.utils.json_utils import load_json
 from brain.utils.log import log_activity, log_private
+from brain.cognition.web_fetch import WebRefused, _get
 from brain.cog_memory.long_memory import update_long_memory
 from brain.utils.content_quarantine import quarantine_text, quarantine_extra
 from brain.utils.failure_counter import record_failure
@@ -22,22 +21,6 @@ _log = get_logger(__name__)
 _LAST_WIKI_TS: float = 0.0
 _MIN_INTERVAL_S: float = 300.0  # at most every 5 minutes
 _STRIP_TAGS = re.compile(r'<[^>]+>')
-_UA = "Orrin/1.0 (educational AI; https://github.com)"
-
-# Prefer certifi's bundle (macOS Python often lacks system root certs —
-# DATA_FILE_AUDIT 2026-06-11 §7: every _wiki_opensearch call failed with
-# CERTIFICATE_VERIFY_FAILED); without it, keep full verification (fail closed).
-_SSL_CTX = ssl.create_default_context()
-try:
-    import certifi
-    _SSL_CTX = ssl.create_default_context(cafile=certifi.where())
-except ImportError:
-    _log.warning(
-        "certifi not installed; using system cert store with full TLS verification. "
-        "If wiki lookups fail with certificate errors, install certifi — "
-        "verification will not be disabled."
-    )
-
 
 def wikipedia_search(context: Dict[str, Any] = None) -> str:
     """Look up a Wikipedia article driven by current exploration_drive or active threads."""
@@ -51,7 +34,10 @@ def wikipedia_search(context: Dict[str, Any] = None) -> str:
     if not query:
         return "No query formed for Wikipedia."
 
-    result = _wiki_summary(query)
+    try:
+        result = _wiki_summary(query)
+    except WebRefused:
+        return "Wikipedia is refusing requests right now — waiting before looking again."
     if not result:
         return f"Wikipedia had nothing for '{query}'."
 
@@ -135,12 +121,13 @@ def _wiki_summary(query: str, timeout: int = 8) -> Optional[Dict]:
     slug = urllib.parse.quote(query.replace(" ", "_"))
     url = f"https://en.wikipedia.org/api/rest_v1/page/summary/{slug}"
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": _UA})
-        with urllib.request.urlopen(req, timeout=timeout, context=_SSL_CTX) as resp:
-            data = json.loads(resp.read())
+        raw = _get(url, timeout=timeout)
+        data = json.loads(raw) if raw else {}
         extract = data.get("extract", "")
         if extract:
             return {"title": data.get("title", query), "summary": extract[:600]}
+    except WebRefused:
+        raise
     except Exception as e:
         log_private(f"[wikipedia_search] direct lookup failed '{query}': {e}")
 
@@ -155,9 +142,8 @@ def _wiki_opensearch(query: str, timeout: int = 8) -> Optional[Dict]:
             f"https://en.wikipedia.org/w/api.php"
             f"?action=query&list=search&srsearch={q}&format=json&srlimit=1"
         )
-        req = urllib.request.Request(url, headers={"User-Agent": _UA})
-        with urllib.request.urlopen(req, timeout=timeout, context=_SSL_CTX) as resp:
-            data = json.loads(resp.read())
+        raw = _get(url, timeout=timeout)
+        data = json.loads(raw) if raw else {}
         results = data.get("query", {}).get("search", [])
         if not results:
             return None
@@ -171,6 +157,8 @@ def _wiki_opensearch(query: str, timeout: int = 8) -> Optional[Dict]:
                 log_private(f"[wikipedia_search] opensearch match '{title}' irrelevant to '{query}' — discarded")
                 return None
             return {"title": title, "summary": snippet[:400]}
+    except WebRefused:
+        raise
     except Exception as _e:
         record_failure("wikipedia_search._wiki_opensearch", _e)
     return None

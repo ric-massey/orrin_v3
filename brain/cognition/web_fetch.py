@@ -11,9 +11,12 @@ from __future__ import annotations
 import json
 import re
 import ssl
+import threading
+import time
+import urllib.error
 import urllib.parse
 import urllib.request
-from typing import Optional
+from typing import Dict, Optional
 
 from brain.core.runtime_log import get_logger
 from brain.utils.log import log_private
@@ -55,14 +58,66 @@ def _html_to_text(html: str, max_chars: int = 4000) -> str:
 
 # ── HTTP helpers ───────────────────────────────────────────────────────────────
 
-def _get(url: str, timeout: int = 10) -> Optional[bytes]:
-    try:
-        req = urllib.request.Request(url, headers={"User-Agent": _UA})
-        with urllib.request.urlopen(req, timeout=timeout, context=_SSL_CTX) as r:
-            return r.read()
-    except Exception as e:
-        log_private(f"[web_research] GET failed {url}: {e}")
-        return None
+# Run 14: 34 research goals died on "429 Too Many Requests" from parallel searches.
+# Requests to one host are spaced across all threads, and a refusal rests the host.
+_HOST_GAP_S = 1.0
+_REST_FIRST_S = 5.0
+_REST_MAX_S = 120.0
+_hosts: Dict[str, Dict[str, float]] = {}   # host -> {"next": monotonic, "rest": seconds}
+_hosts_mu = threading.Lock()
+
+
+class WebRefused(Exception):
+    """The site is refusing requests for now (429/503). Not the same as finding nothing."""
+
+
+def _take_turn(host: str, patience: float) -> None:
+    """Wait for this host's next free slot; WebRefused if it is further off than `patience`."""
+    with _hosts_mu:
+        state = _hosts.setdefault(host, {"next": 0.0, "rest": 0.0})
+        now = time.monotonic()
+        at = max(now, state["next"])
+        if at - now > patience:
+            raise WebRefused(f"{host} is refusing requests, resting {at - now:.0f}s more")
+        state["next"] = at + _HOST_GAP_S
+    if at > now:
+        time.sleep(at - now)
+
+
+def _rest_host(host: str, retry_after: Optional[str]) -> None:
+    with _hosts_mu:
+        state = _hosts.setdefault(host, {"next": 0.0, "rest": 0.0})
+        now = time.monotonic()
+        if state["next"] > now + _HOST_GAP_S and state["rest"]:
+            return   # another thread's refusal already rested it
+        state["rest"] = min(_REST_MAX_S, state["rest"] * 2 or _REST_FIRST_S)
+        asked = float(retry_after) if str(retry_after or "").strip().isdigit() else 0.0
+        state["next"] = now + min(_REST_MAX_S, max(state["rest"], asked))
+
+
+def _get(url: str, timeout: int = 10, patience: float = 3.0) -> Optional[bytes]:
+    """GET `url`. None when the page can't be had; WebRefused when the site is still
+    refusing after `patience` seconds of waiting. The cognitive loop calls this on its own
+    thread, so the default is short; background work passes more."""
+    host = urllib.parse.urlsplit(url).netloc.lower()
+    deadline = time.monotonic() + patience
+    while True:
+        _take_turn(host, max(0.0, deadline - time.monotonic()))
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": _UA})
+            with urllib.request.urlopen(req, timeout=timeout, context=_SSL_CTX) as r:
+                body: bytes = r.read()
+            with _hosts_mu:
+                _hosts[host]["rest"] = 0.0
+            return body
+        except urllib.error.HTTPError as e:
+            log_private(f"[web_research] GET failed {url}: {e}")
+            if e.code not in (429, 503):
+                return None
+            _rest_host(host, e.headers.get("Retry-After") if e.headers else None)
+        except Exception as e:
+            log_private(f"[web_research] GET failed {url}: {e}")
+            return None
 
 
 # ── DuckDuckGo instant answers ─────────────────────────────────────────────────
@@ -184,6 +239,8 @@ def _wiki_opensearch(query: str) -> Optional[str]:
         snippet = _STRIP_TAGS.sub("", results[0].get("snippet", "")).strip()
         if snippet:
             return f"Wikipedia/{title}: {snippet[:400]}"
+    except WebRefused:
+        raise
     except Exception as _e:
         record_failure("web_research._wiki_opensearch", _e)
     return None

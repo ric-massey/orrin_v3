@@ -503,6 +503,8 @@ def _make_followon(gd: Dict[str, Any], src: Dict[str, Any], title: str,
     spec["followon_of"] = prior_ids[-1]
     if str(gd.get("kind")) == "research":
         topic = re.sub(r"(?i)^(understand|open question:|answer:)\s+|\s+more deeply$", "", base).strip()
+        from brain.utils.subject_terms import asked_subject
+        topic = asked_subject(topic) or topic
         a, b = _FOLLOWON_ANGLES[min(k - 2, len(_FOLLOWON_ANGLES) - 1)]
         spec["queries"] = [f"{topic} {a}", f"{topic} {b}"]
         spec["build_on_prior"] = True

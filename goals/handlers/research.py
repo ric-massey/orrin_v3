@@ -255,16 +255,29 @@ class ResearchHandler(BaseGoalHandler):
                     raise RuntimeError("ctx.web_search hook not provided")
 
                 results: List[Dict[str, Any]] = []
+                unanswered: List[str] = []
+                why = ""
                 for q in queries:
-                    rows = _ensure_list(search(q, per_k))
+                    try:
+                        rows = _ensure_list(search(q, per_k))
+                    except Exception as e:
+                        unanswered.append(q)
+                        why = f"{type(e).__name__}: {e}"
+                        continue
                     for r in rows:
                         r = dict(r or {})
                         r["query"] = q
                         results.append(r)
 
+                # An empty artifact would finish this step and doom the fetch step.
+                if unanswered and not results:
+                    raise RuntimeError(f"search got no answer for {len(unanswered)} of "
+                                       f"{len(queries)} queries ({why})")
+
                 # Dedup by URL while preserving order
                 urls = _unique_preserve([r.get("url") for r in results if r.get("url")])
-                payload = {"queries": queries, "urls": urls, "results": results, "ts": UTCNOW().isoformat()}
+                payload = {"queries": queries, "urls": urls, "results": results,
+                           "unanswered": unanswered, "ts": UTCNOW().isoformat()}
                 _write_json(art_dir, f"{step.id}_search.json", payload)
                 return self._finish_ok(step, art_dir, f"urls={len(urls)} results={len(results)}")
 

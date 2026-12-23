@@ -181,13 +181,24 @@ def _impossible_now() -> frozenset[str]:
         return frozenset()
 
 
+def _resting_now() -> frozenset[str]:
+    """Actions inside their own rest interval: picking one spends a turn on nothing
+    (Run 14: 149 research_topic picks). Fails open."""
+    try:
+        from brain.cognition.web_research import research_resting
+        return frozenset({"research_topic"}) if research_resting() else frozenset()
+    except Exception as _e:
+        record_failure("candidates._resting_now", _e)
+        return frozenset()
+
+
 def _load_actions() -> List[str]:
     """Load cognitive function names, excluding behavioral and bookkeeping functions."""
     items: list[Any] = load_json(COGNITIVE_FUNCTIONS_LIST_FILE, default_type=list)
     if not isinstance(items, list) or not items:
         return FALLBACK_ACTIONS
     beh_names = _load_behavioral_names()
-    excluded = beh_names | _ALWAYS_EXCLUDE | _impossible_now()
+    excluded = beh_names | _ALWAYS_EXCLUDE | _impossible_now() | _resting_now()
     names: List[str] = []
     for it in items:
         name = str(it["name"]) if isinstance(it, dict) and "name" in it else (it if isinstance(it, str) else "")
@@ -216,7 +227,7 @@ def _load_action_defs() -> Tuple[List[str], Dict[str, str]]:
         return (list(FALLBACK_ACTIONS), {n: n for n in FALLBACK_ACTIONS})
 
     beh_names = _load_behavioral_names()
-    excluded  = beh_names | _ALWAYS_EXCLUDE | _impossible_now()
+    excluded  = beh_names | _ALWAYS_EXCLUDE | _impossible_now() | _resting_now()
 
     names: List[str] = []
     defs: Dict[str, str] = {}

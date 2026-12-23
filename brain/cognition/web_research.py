@@ -29,7 +29,7 @@ from brain.utils.failure_counter import record_failure
 # fetch_and_read + the shared HTML-stripping regexes.
 from brain.cognition.web_fetch import (  # noqa: F401
     _html_to_text, _get, _ddg_search, _wiki_summary, _wiki_opensearch,
-    _STRIP_TAGS, _MULTI_SPACE,
+    _STRIP_TAGS, _MULTI_SPACE, WebRefused,
 )
 _log = get_logger(__name__)
 
@@ -343,6 +343,11 @@ def _pick_topic(context: Dict[str, Any]) -> str:
     return ""
 
 
+def research_resting() -> bool:
+    """research_topic is inside its own rest interval, so picking it does nothing."""
+    return time.time() - _last_research < _RESEARCH_INTERVAL
+
+
 # ── Main cognitive functions ────────────────────────────────────────────────────
 
 def research_topic(context: Dict[str, Any] = None, **_) -> str:
@@ -373,11 +378,23 @@ def research_topic(context: Dict[str, Any] = None, **_) -> str:
     log_activity(f"[web_research] Researching topic: '{topic}'")
 
     # Try DuckDuckGo first (richer, faster)
-    result = _ddg_search(topic)
+    refused = ""
+    try:
+        result = _ddg_search(topic)
+    except WebRefused as exc:
+        result, refused = None, str(exc)
 
     # Fall back to Wikipedia if DDG was empty
     if not result:
-        result = _wiki_summary(topic)
+        try:
+            result = _wiki_summary(topic)
+        except WebRefused as exc:
+            refused = str(exc)
+
+    if not result and refused:
+        # No negative cache: the topic was never looked up.
+        _last_research = now
+        return {"changed": False, "throttled": True, "reason": f"research refused — {refused}"}
 
     if not result:
         _last_research = now
@@ -465,7 +482,12 @@ def fetch_and_read(context: Dict[str, Any] = None, **_) -> str:
         record_failure("web_research.fetch_and_read.reuse", _e)
 
     log_activity(f"[web_research] Fetching URL: {url}")
-    raw = _get(url, timeout=12)
+    try:
+        raw = _get(url, timeout=12)
+    except WebRefused as exc:
+        _last_fetch = now
+        _url_cache.pop(url.strip(), None)
+        return {"changed": False, "throttled": True, "reason": f"fetch refused — {exc}"}
     if not raw:
         _last_fetch = now
         return f"Could not fetch: {url}"

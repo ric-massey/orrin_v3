@@ -47,6 +47,33 @@ def _qualifies_as_seed(text: str) -> bool:
     return True
 
 
+_LEAD_RE = re.compile(r"^(?:something|what) i (?:actually )?(?:found out|know)(?: about [^:]*)?:\s*", re.I)
+_SAME_NOTE_CHARS = 60
+
+
+def _finding_key(text: str) -> str:
+    """What a note says, without its lead-in. Only the opening counts: the same finding
+    goes out cut at different lengths."""
+    said = _LEAD_RE.sub("", " ".join(str(text or "").split()))
+    return re.sub(r"[^a-z0-9]+", " ", said.lower()).strip()[:_SAME_NOTE_CHARS]
+
+
+def already_told(text: str) -> bool:
+    """Ric has this finding in the outbox already (Run 14: 211 notes, 26 different)."""
+    key = _finding_key(text)
+    if not key:
+        return False
+    from brain.paths import NOTES_FILE
+    from brain.utils.json_utils import load_json
+    for note in load_json(NOTES_FILE, default_type=list) or []:
+        if isinstance(note, dict) and note.get("delivered"):
+            motive = note.get("motive")
+            seed = motive.get("seed") if isinstance(motive, dict) else ""
+            if key in (_finding_key(str(seed or "")), _finding_key(str(note.get("text") or ""))):
+                return True
+    return False
+
+
 def _serving_criterion(goal: Dict[str, Any]) -> str:
     """The first not-yet-met definition-of-done criterion this note serves."""
     for row in (goal.get("definition_of_done") or []):
@@ -133,7 +160,7 @@ def _seed_from_recent_finding() -> Optional[str]:
                     or "[world_perception]" in low):
                 payload = content.split(":", 1)[-1].strip() if ":" in content else content
                 payload = " ".join(payload.split())[:240]
-                if _qualifies_as_seed(payload):
+                if _qualifies_as_seed(payload) and not already_told(payload):
                     return f"something I actually found out: {payload}"
     except Exception as exc:  # memory scan for a seed best-effort — record
         record_failure("leave_note.seed_scan", exc)
@@ -172,7 +199,7 @@ def recent_claims_finding(scan: int = 12, about: str = "") -> Optional[Tuple[str
                 text = " ".join(f"{r.get('subject', '')} {r.get('predicate', '')} {r.get('object', '')}".split())
                 if _CHROME_RE.search(text) or len(matched_terms(terms, text)) < min(2, len(terms)):
                     continue
-                if _qualifies_as_seed(f"{topic}: {text}"):
+                if _qualifies_as_seed(f"{topic}: {text}") and not already_told(text):
                     return topic[:60], text[:200]
     except Exception as exc:
         record_failure("leave_note.recent_claims_finding", exc)
@@ -182,8 +209,8 @@ def recent_claims_finding(scan: int = 12, about: str = "") -> Optional[Tuple[str
 _SEARCHED_RE = re.compile(r"from searching '([^']{3,140})'\s*:\s*(.+)", re.IGNORECASE | re.DOTALL)
 
 
-def _seed_for_note_goal(topic: str) -> Optional[str]:
-    """A finding about a note goal's topic, or None: a note goal may not be served by
+def seed_for_topic(topic: str) -> Optional[str]:
+    """A finding on `topic` Ric has not been told, or None: a note goal may not be served by
     whatever he happened to find out last."""
     hit = recent_claims_finding(scan=400, about=topic)
     if hit:
@@ -196,10 +223,11 @@ def _seed_for_note_goal(topic: str) -> Optional[str]:
             if not m or not is_about(m.group(1), topic):
                 continue
             payload = " ".join(m.group(2).split())[:240]
-            if _qualifies_as_seed(payload) and not _CHROME_RE.search(payload):
+            if (_qualifies_as_seed(payload) and not _CHROME_RE.search(payload)
+                    and not already_told(payload)):
                 return f"something I found out about {topic}: {payload}"
     except Exception as exc:
-        record_failure("leave_note.seed_for_note_goal", exc)
+        record_failure("leave_note.seed_for_topic", exc)
     return None
 
 
@@ -225,12 +253,15 @@ def leave_note(context: Dict[str, Any] = None) -> str:
     # kernel — the expression door rewords/sanitises it, so the membrane stays intact.
     topic = note_topic(goal)
     if topic:
-        seed = _seed_for_note_goal(topic)
+        seed = seed_for_topic(topic)
     else:
         seed = (_seed_from_goal_finding(goal)
                 or _seed_from_recent_finding()
                 or _seed_from_recent_claims()
                 or _seed_from_goal(goal))
+
+    if seed is not None and already_told(seed):
+        seed = None
 
     # Run 13 item 7: no content, no note. The felt-state fallback ("something
     # present but hard to name") went out 610 times in Run 12 — a note Ric would

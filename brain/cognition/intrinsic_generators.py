@@ -690,6 +690,15 @@ def _making_goals(context: Dict[str, Any], long_mem: list, limit: int = 2) -> Li
     return out
 
 
+def _untold(topic: str, long_mem: list) -> bool:
+    """There is a finding on `topic` that Ric has not had a note about."""
+    from brain.cognition.leave_note import already_told, seed_for_topic
+    found = [m.group(2) for e in list(long_mem or [])[-20:]
+             if (m := _RESEARCH_FINDING_RE.search(str(e.get("content", e) if isinstance(e, dict) else e)))
+             and topic.lower() in m.group(1).lower()]
+    return any(not already_told(f) for f in found) or seed_for_topic(topic) is not None
+
+
 def _contact_goals(context: Dict[str, Any], long_mem: list, limit: int = 1) -> List[Dict]:
     """P5: emit `genuine_contact` goals keyed to a present/recent person.
 
@@ -742,7 +751,7 @@ def _contact_goals(context: Dict[str, Any], long_mem: list, limit: int = 1) -> L
                 requires_artifact=True,
                 milestones=[f"A message about '{topic[:40]}' was shared with Ric."],
             ))
-        elif topic:
+        elif topic and _untold(topic, long_mem):
             out.append(_mk_goal(
                 f"Leave Ric a note about {topic}",
                 f"Ric isn't here right now, but I recently looked into {topic} and "

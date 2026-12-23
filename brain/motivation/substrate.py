@@ -5,7 +5,7 @@
 #
 # Interface (module-level):
 #   inject_into_context(context)               → adds context["motivational_urges"]
-#   evaluate_cycle_satisfaction(fn, reward)    → reward-driven drive satisfaction
+#   evaluate_cycle_satisfaction(fn, context)   → relief for the outcomes this cycle showed
 #   get_current_urges(n=3)                     → top-N active urge dicts
 #   satisfy_urge(urge_type, amount)            → manual satisfaction signal
 #   update_dynamics(delta_t)                   → advance dynamics by delta_t seconds
@@ -17,6 +17,7 @@ import random
 import threading
 import time
 from typing import Any, Dict, List, Optional
+from brain.motivation.outcome_relief import OutcomeRelief
 from brain.utils.failure_counter import record_failure
 _log = get_logger(__name__)
 
@@ -73,8 +74,8 @@ _CROSS_EFFECTS: List[tuple] = [
 ]
 
 # ── Function → drive satisfaction mapping ────────────────────────────────────
-# When a cognitive function fires, these drives absorb satisfaction scaled by
-# the reward signal (amount = base * ((reward + 1) / 2)).
+# Which drives a function is FOR, and the most relief one outcome can bring. The
+# relief comes only when that outcome is observed (outcome_relief.py).
 _FN_SATISFIES: Dict[str, List[tuple]] = {
     # (drive, base_amount)
     # Abstract role names (substring-matched as fallback)
@@ -96,6 +97,7 @@ _FN_SATISFIES: Dict[str, List[tuple]] = {
     "find_unexpected_link":          [("novelty_exploration_drive", 0.20), ("competence", 0.10)],
     "generate_intrinsic_goals":      [("autonomy", 0.30), ("novelty_exploration_drive", 0.15)],
     "research_topic":                [("world_mastery", 0.25), ("competence", 0.20)],
+    "probe_code_world":              [("competence", 0.20), ("world_mastery", 0.15)],
     "fetch_and_read":                [("world_mastery", 0.20), ("novelty_exploration_drive", 0.15)],
     "learn_from_reading":            [("competence", 0.15), ("world_mastery", 0.15)],
     "decide_to_write_code":          [("competence", 0.25), ("autonomy", 0.20)],
@@ -143,12 +145,13 @@ def inject_into_context(context: Dict[str, Any]) -> None:
         record_failure("substrate.inject_into_context", _e)
 
 
-def evaluate_cycle_satisfaction(fn_name: str, reward: float) -> None:
-    """Satisfy relevant drives based on which function fired and how well."""
+def evaluate_cycle_satisfaction(fn_name: str, context: Dict[str, Any]) -> None:
+    """Relieve the drives whose outcome was observed (outcome_relief.py). Running a
+    function relieves nothing by itself (BUGS #2)."""
     if not ENABLE_MOTIVATIONAL_SUBSTRATE:
         return
     try:
-        _get_engine().reward_satisfy(fn_name, reward)
+        _get_engine().outcome_satisfy(fn_name, context)
     except Exception as _e:
         record_failure("substrate.evaluate_cycle_satisfaction", _e)
 
@@ -187,6 +190,7 @@ class _MotivationEngine:
 
     def __init__(self) -> None:
         self._lock = threading.Lock()
+        self._outcomes = OutcomeRelief()
 
         # Demand activations: {demand_name: float [0,1]}
         self._drives: Dict[str, float] = {
@@ -281,25 +285,25 @@ class _MotivationEngine:
             if drive in self._drives:
                 self._drives[drive] = self._relieved(drive, self._drives[drive], amount)
 
-    def reward_satisfy(self, fn_name: str, reward: float) -> None:
-        """Satisfy drives mapped to fn_name, scaled by reward."""
-        mappings = _FN_SATISFIES.get(fn_name) or []
-        if not mappings:
+    def _relieve(self, drive: str, amount: float) -> float:
+        """Apply relief and return how far the level really fell."""
+        with self._lock:
+            before = self._drives.get(drive)
+            if before is None:
+                return 0.0
+            self._drives[drive] = after = self._relieved(drive, before, amount)
+            return max(0.0, before - after)
+
+    def outcome_satisfy(self, fn_name: str, context: Dict[str, Any]) -> None:
+        """Relieve the drives fn_name is for, where the outcome was observed."""
+        needs = _FN_SATISFIES.get(fn_name) or []
+        if not needs and fn_name:
             # Partial match — substring search
             for key, maps in _FN_SATISFIES.items():
                 if key in fn_name or fn_name in key:
-                    mappings = maps
+                    needs = maps
                     break
-        if not mappings:
-            return
-        # Map reward [-1,1] → satisfaction scale [0.1, 1.0]
-        scale = max(0.1, (float(reward) + 1.0) / 2.0)
-        with self._lock:
-            for demand_name, base_amount in mappings:
-                if demand_name in self._drives:
-                    self._drives[demand_name] = self._relieved(
-                        demand_name, self._drives[demand_name], base_amount * scale
-                    )
+        self._outcomes.settle(fn_name, needs, context, self._relieve)
 
     # ── Urge sampling ──────────────────────────────────────────────────────
 

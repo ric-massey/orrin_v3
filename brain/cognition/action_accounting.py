@@ -26,6 +26,7 @@ def mark_consequential_cognition(
         and float(info_gain) > 0.0
     )
     produced = external or (internal and not is_stagnating(context))
+    context["_produced_this_cycle"] = bool(produced)
     if produced and bound_goal(context):
         context["_consequential_cognition_this_cycle"] = True
         context["__acted_this_tick__"] = True
@@ -51,6 +52,14 @@ def is_noop_result(result: Any) -> bool:
             and not result.get("throttled"))
 
 
+def _note_fn_result(context: Dict[str, Any], result: Any) -> bool:
+    """Keep what the function reported about its own effect (the drives' outcome
+    check reads it), and say whether it was a no-op."""
+    if isinstance(result, dict):
+        context["_fn_outcome"] = {k: result.get(k) for k in ("changed", "throttled", "learning_gain")}
+    return is_noop_result(result)
+
+
 def cycle_produced_goal_action(context: Dict[str, Any]) -> bool:
     """Return the authoritative goal-action result for the current cycle."""
     if not bound_goal(context):
@@ -74,6 +83,8 @@ def reset_cycle_action_flags(context: Dict[str, Any]) -> None:
     context.pop("_effect_rows_this_cycle", None)
     context.pop("_action_kind", None)
     context.pop("_verified_artifact_this_cycle", None)
+    context.pop("_produced_this_cycle", None)
+    context.pop("_fn_outcome", None)
 
 
 def _record_step_outcome(context: Dict[str, Any], fn_name: str, reward: Any) -> None:

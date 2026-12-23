@@ -251,7 +251,10 @@ Learning is spread across several mechanisms, each learning independently from t
 - **Delayed-learning daemons** (`brain/eval/`) — credit can't always be scored at action time. The
   **evaluator** rewards a past decision when a memory it tagged is retrieved within ~50 cycles or
   its goal closes within ~200; a separate **demand-expectations** layer learns which actions actually
-  relieve which demands and routes the prediction error back into the control signals.
+  relieve which demands. Relief is measured from the observed outcome (`brain/motivation/outcome_relief.py`:
+  something new was found, a milestone or product was credited, a person wrote, the negative signals
+  fell), never from a function having run. The prediction error goes back into the control signals,
+  and the learned rows feed the selector as a term bounded at ±0.10, with its counterfactual recorded.
 - **Self-shaping LLM (optional, OpenAI-only).** `brain/cognition/finetuning/finetune_pipeline.py`
   filters conversation traces with outcome ≥ 0.65, submits a fine-tune job, and on completion
   repoints `model_config.json` so generation drifts toward what has worked for *it*. Symbolic-only

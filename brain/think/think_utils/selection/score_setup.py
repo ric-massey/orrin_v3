@@ -269,6 +269,7 @@ def build_score_inputs(
     # decision's subject says about the candidates.
     from brain.cognition.answer_use import _answer_terms
     _answer_row, _answer_boost = _answer_terms(context, defs, actions)
+    from brain.think.think_utils.selection.knowledge_terms import knowledge_terms
 
     return ScoreInputs(
         w_dir=w_dir, w_goal=w_goal, w_emo=w_emo, w_novel=w_novel,
@@ -290,4 +291,5 @@ def build_score_inputs(
         dominant=dominant, stagnation_signal=stagnation_signal,
         attention_mode=attention_mode, user_spoke=_user_spoke,
         answer_row=_answer_row, answer_boost=_answer_boost,
+        knowledge=knowledge_terms(context, actions),
     )

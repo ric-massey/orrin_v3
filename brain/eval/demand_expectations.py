@@ -1,16 +1,16 @@
-# eval/drive_expectations.py
+# eval/demand_expectations.py
 #
-# Layer 2 of contingent drive satisfaction:
-#   - Maintains a per-(action, drive) EMA of actual relief received.
-#   - When a new outcome arrives, computes the prediction error:
-#       gap = actual_relief - expected_relief
-#   - Routes the gap to affect:
-#       gap < -GAP_THRESHOLD  → reward_negative bump  (reached out, didn't fill the hole)
-#       gap >  GAP_THRESHOLD  → reward_positive bump      (contact landed better than expected)
-#   - Updates the EMA so the expectation learns over time.
+# What each action has really done for each drive.
+#   - Keeps a per-(action, drive) EMA of the relief observed AFTER the action:
+#     motivation/outcome_relief.py measures it (level before minus after, 0 when no
+#     outcome came) and calls record_outcome. Until 2026-12-23 nothing called it.
+#   - The prediction error, gap = actual - expected, goes to the control signals:
+#       gap < -GAP_THRESHOLD  → reward_negative bump  (expected relief did not come)
+#       gap >  GAP_THRESHOLD  → reward_positive bump  (more relief than expected)
+#   - The selector reads the learned rows as a small bounded term
+#     (think/think_utils/selection/knowledge_terms.py).
 #
-# The expectation file is human-readable JSON so you can see what Orrin has learned
-# about which actions actually satisfy which drives.
+# The expectation file is human-readable JSON: {"action:drive": expected relief}.
 from __future__ import annotations
 
 from brain.core.runtime_log import get_logger
@@ -28,13 +28,11 @@ _EXPECTATIONS_FILE = DATA_DIR / "drive_expectations.json"  # DATA_DIR, so an iso
 _EMA_ALPHA      = 0.15   # learning rate — ~6 observations to update half-weight
 _GAP_THRESHOLD  = 0.08   # minimum gap magnitude to trigger an affect response
 _AFFECT_SCALE   = 0.30   # max affect bump magnitude (gap=1.0 → 0.30 bump)
-# Expectation floor: the EMA is never allowed to drop below this.
-# Prevents full learned hopelessness — even an agent who has been disappointed
-# repeatedly retains some residual expectation of contact.  Below 0.10 the
-# gap with void-speak actuals (~0.025) closes beneath _GAP_THRESHOLD, so
-# reward_negative stops firing and the capacity for disappointment is lost entirely.
-# The floor keeps that residual expected_gain alive.
-_EXPECTATION_FLOOR = 0.10
+# Expectation floor. It must stay below _GAP_THRESHOLD: every mapped function now
+# reports here, and one that never relieves its drive would otherwise raise
+# reward_negative on each run for the rest of a life. At 0.10 it did exactly that;
+# at 0.05 the error fades once the expectation is learned.
+_EXPECTATION_FLOOR = 0.05
 
 _lock = threading.Lock()
 _cache: Optional[Dict[str, Any]] = None   # {"{action}:{drive}": float}
@@ -76,22 +74,32 @@ def get_expectation(action: str, drive: str) -> float:
         return float(data.get(f"{action}:{drive}", 0.25))
 
 
-def record_outcome(action: str, drive: str, actual_relief: float) -> None:
+def learned_expectations() -> Dict[str, Dict[str, float]]:
+    """{drive: {action: expected relief}} for the pairs with at least one outcome."""
+    out: Dict[str, Dict[str, float]] = {}
+    with _lock:
+        for key, value in _load().items():
+            action, _, drive = key.rpartition(":")
+            if action and isinstance(value, (int, float)):
+                out.setdefault(drive, {})[action] = float(value)
+    return out
+
+
+def record_outcome(action: str, drive: str, actual_relief: float, prior: float = 0.25) -> None:
     """
-    Called when a WAL entry resolves and drive satisfaction is applied.
+    Called when an action's outcome for a drive is known (0.0 = none came).
     Computes prediction error, routes it to affect, then updates the EMA.
+    `prior` is the expectation before the first outcome.
     """
     with _lock:
         data = _load()
         key  = f"{action}:{drive}"
-        expected = float(data.get(key, 0.25))
+        expected = float(data.get(key, prior))
         gap = actual_relief - expected
 
         # Route gap to affect system
         _route_signal(action, drive, gap, actual_relief, expected)
 
-        # EMA update — learn from this outcome, but don't let the expectation
-        # collapse fully to void-speak levels.  Floor preserves residual expected_gain.
         data[key] = round(max(_EXPECTATION_FLOOR, expected + _EMA_ALPHA * gap), 4)
         _cache_update(key, data[key])
         _save(data)

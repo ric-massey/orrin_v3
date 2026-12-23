@@ -31,6 +31,9 @@ from brain.think.think_utils.selection.pick import (
 # selection/score_setup.py and selection/score_actions.py (Phase 4.5A).
 from brain.think.think_utils.selection.score_setup import build_score_inputs
 from brain.think.think_utils.selection.score_actions import score_candidates
+from brain.think.think_utils.selection.knowledge_terms import (
+    counterfactuals, record as record_knowledge,
+)
 from brain.think.think_utils.selection.scoring import (  # noqa: F401
     _SEMANTIC_PRIORS, _signal_pref_scores_for_dominant, _semantic_signal_prior,
     _devalue_prior, _novelty_score, _bandit_pick_with_info, _bandit_hint_scores,
@@ -281,6 +284,14 @@ def select_function(
         except Exception as _e:
             record_failure("select_function.answer_use", _e)
 
+    # The same question for each route learned from outcomes.
+    _top = scored[0][0] if scored else ""
+    _know_without: Dict[str, str] = {}
+    try:
+        _know_without = counterfactuals(actions, defs, _score_inputs, context)
+    except Exception as _e:
+        record_failure("select_function.knowledge_counterfactual", _e)
+
     if context.get("goal_lens"):
         try:
             _lens_ranked = [
@@ -321,6 +332,11 @@ def select_function(
     chosen, override_applied, immediate_repeat = apply_antirepeat_and_metarut(
         chosen, scored, _score_inputs.recent, context
     )
+
+    try:
+        record_knowledge(context, _score_inputs, _top, chosen, _know_without, _answer_use)
+    except Exception as _e:
+        record_failure("select_function.knowledge_record", _e)
 
     # Reason payload
     features_on = {k: v for k, v in feats.items() if isinstance(v, (int, float)) and abs(v) > 0}

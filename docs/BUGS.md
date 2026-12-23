@@ -82,7 +82,8 @@ Plan: `POST_RUN13_MASTER_PLAN_2026-10-07.md`. Built 2026-12-23 from every run wr
 (5 s doubling to 120 s, or what `Retry-After` asks), and raises `WebRefused`. A goal's search waits up to 45 s per
 query; if nothing answers, the step is retried instead of finishing empty. A refused `research_topic` no longer
 marks the topic as tried. Follow-on rounds search the subject (`subject_terms.asked_subject`). `research_topic` is not
-offered while it rests. `tests/brain/test_research_survives_refusals.py`. **Run 15 should show:** no goal dead on
+offered while it rests. `tests/brain/test_research_survives_refusals.py`. Checked once against the real
+Wikipedia from a cloud machine: refused, `Retry-After: 11`, waited, and the same search came back at 12 s. **Run 15 should show:** no goal dead on
 "no URLs to fetch" beside a 429, no query starting "What actually is" or "What is there about", and no
 `research_topic` pick within 90 s of the last. `wikipedia_search` (176 picks) also rests, for 5 min; not changed.
 

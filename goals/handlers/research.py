@@ -4,6 +4,7 @@
 from __future__ import annotations
 from brain.core.runtime_log import get_logger
 
+import time
 import json
 import re
 from dataclasses import asdict
@@ -42,6 +43,11 @@ def _write_json(dirpath: Path, name: str, obj: Any) -> str:
     p.write_text(json.dumps(obj, indent=2, ensure_ascii=False, default=str),
                  encoding="utf-8")
     return str(p)
+
+
+def _retry_after_s(exc: BaseException) -> float:
+    """Seconds a rate-limited web hook asked for (utils/polite_http.RateLimited), else 0."""
+    return float(getattr(exc, "retry_after_s", 0.0) or 0.0)
 
 
 def _ensure_list(x: Any) -> List[Any]:
@@ -185,6 +191,9 @@ class ResearchHandler(BaseGoalHandler):
 
     # ---------- Planning ----------
 
+    def __init__(self) -> None:
+        self._wait_until: Dict[str, float] = {}     # goal id → when to try the web again
+
     def plan(self, goal: Goal, ctx: HandlerContext) -> List[Step]:
         spec = goal.spec or {}
         steps: List[Step] = []
@@ -215,7 +224,19 @@ class ResearchHandler(BaseGoalHandler):
 
     def is_blocked(self, goal: Goal, ctx: HandlerContext) -> Tuple[bool, Optional[str]]:
         # Research is mostly I/O and LLM bound; no global locks by default.
+        left = self._wait_until.get(goal.id, 0.0) - time.time()
+        if left > 0:
+            return True, "waiting for a site that is rate limiting"
+        self._wait_until.pop(goal.id, None)
         return False, None
+
+    def _wait_for_site(self, step: Step, left: float) -> Step:
+        """The site asked for fewer requests: put the step back, and use no attempt."""
+        self._wait_until[step.goal_id] = time.time() + max(1.0, left)
+        step.status = Status.READY
+        step.started_at = None
+        step.last_error = f"DEFERRED: site is rate limiting; retry in {int(left)}s"
+        return step
 
     # ---------- Execution ----------
 
@@ -284,6 +305,7 @@ class ResearchHandler(BaseGoalHandler):
                     raise RuntimeError("ctx.web_fetch hook not provided")
 
                 fetched: List[Dict[str, Any]] = []
+                left = 0.0
                 for i, url in enumerate(urls[:fetch_limit], start=1):
                     try:
                         text = web_fetch(url)
@@ -291,7 +313,11 @@ class ResearchHandler(BaseGoalHandler):
                         path = _write_text(art_dir, doc_name, text or "")
                         fetched.append({"url": url, "path": path, "chars": len(text or "")})
                     except Exception as e:
+                        left = max(left, _retry_after_s(e))
                         fetched.append({"url": url, "error": f"{type(e).__name__}: {e}"})
+
+                if left > 0 and not any(d.get("chars") for d in fetched):
+                    return self._wait_for_site(step, left)
 
                 _write_json(art_dir, f"{step.id}_docs.json", {"docs": fetched, "ts": UTCNOW().isoformat()})
                 return self._finish_ok(step, art_dir, f"fetched={sum(1 for d in fetched if 'path' in d)}")
@@ -402,6 +428,8 @@ class ResearchHandler(BaseGoalHandler):
             raise ValueError(f"unknown op: {op!r}")
 
         except Exception as e:
+            if op == "search" and _retry_after_s(e) > 0:
+                return self._wait_for_site(step, _retry_after_s(e))
             step.last_error = f"{type(e).__name__}: {e}"
             # R9-F4: never count past max_attempts (raced re-ticks each pushed a
             # private stale count — the Run 8 WAL shows 9/3).

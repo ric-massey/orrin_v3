@@ -71,7 +71,18 @@ def goal_web_search(query: str, k: int = 5) -> list:
                     })
     except Exception as _e:
         _log.warning("goal web_search (wikipedia) failed: %s", _e)
+    if not results:
+        _raise_if_limited("https://en.wikipedia.org/")
     return results
+
+
+def _raise_if_limited(url: str) -> None:
+    """Nothing came back because the site is rate limiting, not because nothing
+    exists. The research handler waits on this instead of failing the goal."""
+    from brain.utils.polite_http import RateLimited, wait_s
+    left = wait_s(url)
+    if left > 0:
+        raise RateLimited(url, left)
 
 
 def goal_web_fetch(url: str, timeout: int | None = None) -> str:
@@ -80,6 +91,7 @@ def goal_web_fetch(url: str, timeout: int | None = None) -> str:
     from brain.cognition.web_fetch import _get, _html_to_text
     raw = _get(str(url), timeout=int(timeout or 12))
     if not raw:
+        _raise_if_limited(str(url))
         return ""
     try:
         html = raw.decode("utf-8", errors="ignore")

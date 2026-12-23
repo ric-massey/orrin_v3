@@ -12,12 +12,12 @@ import json
 import re
 import ssl
 import urllib.parse
-import urllib.request
 from typing import Optional
 
 from brain.core.runtime_log import get_logger
 from brain.utils.log import log_private
 from brain.utils.failure_counter import record_failure
+from brain.utils.polite_http import fetch
 
 _log = get_logger(__name__)
 
@@ -57,9 +57,7 @@ def _html_to_text(html: str, max_chars: int = 4000) -> str:
 
 def _get(url: str, timeout: int = 10) -> Optional[bytes]:
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": _UA})
-        with urllib.request.urlopen(req, timeout=timeout, context=_SSL_CTX) as r:
-            return r.read()
+        return fetch(url, user_agent=_UA, timeout=timeout, context=_SSL_CTX)
     except Exception as e:
         log_private(f"[web_research] GET failed {url}: {e}")
         return None

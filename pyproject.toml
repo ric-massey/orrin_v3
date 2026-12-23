@@ -114,6 +114,7 @@ files = [
     "brain/utils/nlp_model.py",
     "brain/cognition/fact_trust.py",
     "brain/cognition/term_learning.py",
+    "brain/utils/polite_http.py",
     "brain/cognition/language/casual.py",
     "brain/cognition/language/known_names.py",
     "brain/cognition/language/parse.py",

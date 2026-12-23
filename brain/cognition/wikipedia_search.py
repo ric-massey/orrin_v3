@@ -8,7 +8,6 @@ import re
 import ssl
 import time
 import urllib.parse
-import urllib.request
 from typing import Dict, Any, Optional
 
 from brain.paths import THREADS_FILE
@@ -17,6 +16,7 @@ from brain.utils.log import log_activity, log_private
 from brain.cog_memory.long_memory import update_long_memory
 from brain.utils.content_quarantine import quarantine_text, quarantine_extra
 from brain.utils.failure_counter import record_failure
+from brain.utils.polite_http import RateLimited, fetch, wait_s
 _log = get_logger(__name__)
 
 _LAST_WIKI_TS: float = 0.0
@@ -45,6 +45,8 @@ def wikipedia_search(context: Dict[str, Any] = None) -> str:
     now = time.time()
     if now - _LAST_WIKI_TS < _MIN_INTERVAL_S:
         return "Already searched Wikipedia recently — waiting before looking again."
+    if wait_s("https://en.wikipedia.org/") > 0:
+        return "Wikipedia asked for fewer requests — waiting before looking again."
 
     context = context or {}
     query = _pick_query(context)
@@ -135,12 +137,12 @@ def _wiki_summary(query: str, timeout: int = 8) -> Optional[Dict]:
     slug = urllib.parse.quote(query.replace(" ", "_"))
     url = f"https://en.wikipedia.org/api/rest_v1/page/summary/{slug}"
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": _UA})
-        with urllib.request.urlopen(req, timeout=timeout, context=_SSL_CTX) as resp:
-            data = json.loads(resp.read())
+        data = json.loads(fetch(url, user_agent=_UA, timeout=timeout, context=_SSL_CTX))
         extract = data.get("extract", "")
         if extract:
             return {"title": data.get("title", query), "summary": extract[:600]}
+    except RateLimited:
+        return None
     except Exception as e:
         log_private(f"[wikipedia_search] direct lookup failed '{query}': {e}")
 
@@ -155,9 +157,7 @@ def _wiki_opensearch(query: str, timeout: int = 8) -> Optional[Dict]:
             f"https://en.wikipedia.org/w/api.php"
             f"?action=query&list=search&srsearch={q}&format=json&srlimit=1"
         )
-        req = urllib.request.Request(url, headers={"User-Agent": _UA})
-        with urllib.request.urlopen(req, timeout=timeout, context=_SSL_CTX) as resp:
-            data = json.loads(resp.read())
+        data = json.loads(fetch(url, user_agent=_UA, timeout=timeout, context=_SSL_CTX))
         results = data.get("query", {}).get("search", [])
         if not results:
             return None
@@ -171,6 +171,8 @@ def _wiki_opensearch(query: str, timeout: int = 8) -> Optional[Dict]:
                 log_private(f"[wikipedia_search] opensearch match '{title}' irrelevant to '{query}' — discarded")
                 return None
             return {"title": title, "summary": snippet[:400]}
+    except RateLimited:
+        return None
     except Exception as _e:
         record_failure("wikipedia_search._wiki_opensearch", _e)
     return None

@@ -147,6 +147,7 @@ def fetch_wikipedia(n_articles: int = 50) -> int:
         return 0
     _LIB.mkdir(parents=True, exist_ok=True)
     got = 0
+    from brain.utils.polite_http import note_limited, take_turn
     api = "https://en.wikipedia.org/w/api.php"
     while got < n_articles:
         batch = min(10, n_articles - got)
@@ -156,7 +157,11 @@ def fetch_wikipedia(n_articles: int = 50) -> int:
             "prop": "extracts", "explaintext": 1, "exsectionformat": "plain",
         }
         try:
+            take_turn(api)
             r = requests.get(api, params=params, timeout=20, headers=_UA)
+            if r.status_code == 429:
+                note_limited(api, r.headers)
+                break
             pages = (r.json().get("query", {}) or {}).get("pages", {}) or {}
         except Exception:
             break

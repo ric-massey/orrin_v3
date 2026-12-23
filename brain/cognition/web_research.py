@@ -24,6 +24,7 @@ from brain.cog_memory.long_memory import update_long_memory
 from brain.cog_memory.working_memory import update_working_memory
 from brain.utils.content_quarantine import quarantine_text, quarantine_extra
 from brain.utils.failure_counter import record_failure
+from brain.utils.polite_http import wait_s as _site_wait_s
 # Web fetch primitives (HTML strip, GET, DDG search, Wikipedia lookups),
 # extracted to web_fetch.py (Phase 4.5C). Re-imported for research_topic /
 # fetch_and_read + the shared HTML-stripping regexes.
@@ -447,6 +448,11 @@ def fetch_and_read(context: Dict[str, Any] = None, **_) -> str:
     url = _pick_url(ctx)
     if not url:
         return {"changed": False, "reason": "No URL found to read right now."}
+
+    left = _site_wait_s(url)
+    if left > 0:      # not marked as read: it was never asked for
+        return {"changed": False, "throttled": True,
+                "reason": f"that site asked for fewer requests — {int(left)}s remaining"}
 
     # Mark before fetching: whatever the outcome, the same URL must not be
     # re-served next cycle. This is what breaks the single-source re-read loop

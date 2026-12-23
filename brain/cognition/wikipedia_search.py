@@ -9,8 +9,6 @@ import time
 import urllib.parse
 from typing import Dict, Any, Optional
 
-from brain.paths import THREADS_FILE
-from brain.utils.json_utils import load_json
 from brain.utils.log import log_activity, log_private
 from brain.cognition.web_fetch import WebRefused, _get
 from brain.cog_memory.long_memory import update_long_memory
@@ -22,6 +20,12 @@ _LAST_WIKI_TS: float = 0.0
 _MIN_INTERVAL_S: float = 300.0  # at most every 5 minutes
 _STRIP_TAGS = re.compile(r'<[^>]+>')
 
+
+def wikipedia_resting() -> bool:
+    """wikipedia_search is inside its own rest interval, so picking it does nothing."""
+    return time.time() - _LAST_WIKI_TS < _MIN_INTERVAL_S
+
+
 def wikipedia_search(context: Dict[str, Any] = None) -> str:
     """Look up a Wikipedia article driven by current exploration_drive or active threads."""
     global _LAST_WIKI_TS
@@ -31,6 +35,7 @@ def wikipedia_search(context: Dict[str, Any] = None) -> str:
 
     context = context or {}
     query = _pick_query(context)
+    _LAST_WIKI_TS = now   # a lookup that finds nothing rests too
     if not query:
         return "No query formed for Wikipedia."
 
@@ -38,6 +43,8 @@ def wikipedia_search(context: Dict[str, Any] = None) -> str:
         result = _wiki_summary(query)
     except WebRefused:
         return "Wikipedia is refusing requests right now — waiting before looking again."
+    from brain.cognition.web_research import _record_topic_attempt
+    _record_topic_attempt(query, success=bool(result))
     if not result:
         return f"Wikipedia had nothing for '{query}'."
 
@@ -63,7 +70,6 @@ def wikipedia_search(context: Dict[str, Any] = None) -> str:
     except Exception as _e:
         record_failure("wikipedia_search.knowledge_graph", _e)
 
-    _LAST_WIKI_TS = now
     log_activity(f"[wikipedia_search] {result['title']}")
     text = f"Wikipedia on '{result['title']}': {result['summary'][:200]}"
     try:
@@ -80,40 +86,11 @@ def wikipedia_search(context: Dict[str, Any] = None) -> str:
 
 
 def _pick_query(context: Dict[str, Any]) -> str:
-    # Internal-state strings (self-prompts like "🌓 Shadow question: …", goal
-    # titles with dates, provenance wrappers) must never become lookup terms —
-    # same gates as web_research (FINDINGS 2026-06-12 data sweep §3/§10).
-    from brain.cognition.web_research import _is_concrete_topic, _is_external_subject
-
-    # Active thread titles first
-    try:
-        threads = load_json(THREADS_FILE, default_type=list) or []
-        for t in threads:
-            if isinstance(t, dict) and t.get("status") == "alive":
-                title = (t.get("title") or "").strip()
-                if title and _is_concrete_topic(title) and _is_external_subject(title):
-                    return title[:80]
-    except Exception as _e:
-        record_failure("wikipedia_search._pick_query", _e)
-
-    # Questions in working memory
-    wm = context.get("working_memory") or []
-    for e in reversed(wm[-8:]):
-        content = str(e.get("content", e) if isinstance(e, dict) else e)
-        if "?" in content and 10 < len(content) < 200:
-            q = content.replace("?", "").strip()
-            if len(q) > 5 and _is_concrete_topic(q) and _is_external_subject(q):
-                return q[:80]
-
-    # Core values as fallback
-    self_model = context.get("self_model") or {}
-    for v in (self_model.get("core_values") or [])[:1]:
-        val = v.get("value", v) if isinstance(v, dict) else str(v)
-        val = str(val).strip()
-        if val and _is_concrete_topic(val) and _is_external_subject(val):
-            return val[:60]
-
-    return ""
+    """research_topic's own choice of subject, sharing its recently-tried cache. This used
+    to fall back to his first core value: Run 14 got the "Growth" article 31 times and
+    955 failed lookups."""
+    from brain.cognition.web_research import _pick_topic
+    return _pick_topic(dict(context))
 
 
 def _wiki_summary(query: str, timeout: int = 8) -> Optional[Dict]:

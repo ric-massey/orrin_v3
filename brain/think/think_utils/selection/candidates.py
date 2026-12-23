@@ -186,7 +186,10 @@ def _resting_now() -> frozenset[str]:
     (Run 14: 149 research_topic picks). Fails open."""
     try:
         from brain.cognition.web_research import research_resting
-        return frozenset({"research_topic"}) if research_resting() else frozenset()
+        from brain.cognition.wikipedia_search import wikipedia_resting
+        return frozenset(name for name, resting in (("research_topic", research_resting()),
+                                                    ("wikipedia_search", wikipedia_resting()))
+                         if resting)
     except Exception as _e:
         record_failure("candidates._resting_now", _e)
         return frozenset()

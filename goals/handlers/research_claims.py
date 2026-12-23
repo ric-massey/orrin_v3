@@ -57,8 +57,10 @@ def _extract_claims(goal: Goal, snippets: List[Tuple[str, str]]) -> Dict[str, An
     subject = _claim_subject_terms(question) or _claim_subject_terms(goal.title or "")
     sources = [{"src": str(src)[:200]} for (src, _t) in snippets]
 
+    # Prior claims are his own notes, not pages the subject was read on.
+    read = " ".join(str(t or "") for src, t in snippets if not str(src).startswith("my prior")).lower()
     entities: List[str] = []
-    relations: List[Dict[str, str]] = []
+    relations: List[Dict[str, Any]] = []
     seen_rel: set[tuple[str, str, str]] = set()
     for src, txt in snippets:
         if len(relations) >= 12:
@@ -84,7 +86,8 @@ def _extract_claims(goal: Goal, snippets: List[Tuple[str, str]]) -> Dict[str, An
                 continue
             seen_rel.add(key)
             relations.append({"subject": s[:80], "predicate": p,
-                              "object": o[:80], "source": str(src)[:200]})
+                              "object": o[:80], "source": str(src)[:200],
+                              "named": len(re.findall(rf"\b{re.escape(sl)}\b", read))})
             for e in (s, o):
                 if e and e not in entities:
                     entities.append(e[:80])

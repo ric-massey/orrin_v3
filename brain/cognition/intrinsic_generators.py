@@ -505,6 +505,9 @@ _DEFINITIONAL_PREDICATES = frozenset({
     "is defined as", "is called", "is a type of", "is part of"})
 _CLAIMS_SCAN = 20
 _NEIGHBOUR_MAX_WORDS = 4
+# A real subject comes up again in what he read; a clause fragment is there once
+# (Run 14: "He repeatedly", "may specifically", "you end up showing").
+_NEIGHBOUR_MIN_NAMED = 3
 
 
 def _neighbour_topics(scan: int = _CLAIMS_SCAN) -> List[str]:
@@ -532,6 +535,8 @@ def _neighbour_topics(scan: int = _CLAIMS_SCAN) -> List[str]:
                 continue
             if str(r.get("predicate") or "").lower() not in _DEFINITIONAL_PREDICATES:
                 continue
+            if int(r.get("named", _NEIGHBOUR_MIN_NAMED)) < _NEIGHBOUR_MIN_NAMED:
+                continue   # claims written before the count existed pass
             name = clean_topic(str(r.get("subject") or ""), own, strict=True)
             if not name or len(name.split()) > _NEIGHBOUR_MAX_WORDS:
                 continue

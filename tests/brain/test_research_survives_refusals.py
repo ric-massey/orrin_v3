@@ -128,11 +128,14 @@ def test_a_follow_on_round_searches_the_subject():
                                      "Mathematical logic criticism and debate"]
 
 
-def test_research_topic_is_not_offered_while_resting(monkeypatch):
+@pytest.mark.parametrize("name, module, stamp", [
+    ("research_topic", wr, "_last_research"), ("wikipedia_search", ws, "_LAST_WIKI_TS")])
+def test_an_action_is_not_offered_while_resting(monkeypatch, name, module, stamp):
     from brain.think.think_utils.selection import candidates as c
-    monkeypatch.setattr(c, "load_json", lambda *a, **k: ["research_topic", "look_around", "seek_novelty"])
+    monkeypatch.setattr(c, "load_json", lambda *a, **k: [name, "look_around", "seek_novelty"])
     monkeypatch.setattr(c, "_load_behavioral_names", frozenset)
     monkeypatch.setattr(wr, "_last_research", 0.0)
-    assert "research_topic" in c._load_action_defs()[0]
-    monkeypatch.setattr(wr, "_last_research", wr.time.time())
-    assert "research_topic" not in c._load_action_defs()[0]
+    monkeypatch.setattr(ws, "_LAST_WIKI_TS", 0.0)
+    assert name in c._load_action_defs()[0]
+    monkeypatch.setattr(module, stamp, wr.time.time())
+    assert name not in c._load_action_defs()[0]

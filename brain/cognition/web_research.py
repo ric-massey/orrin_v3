@@ -24,6 +24,7 @@ from brain.cog_memory.long_memory import update_long_memory
 from brain.cog_memory.working_memory import update_working_memory
 from brain.utils.content_quarantine import quarantine_text, quarantine_extra
 from brain.utils.failure_counter import record_failure
+from brain.utils.topic_clean import world_subject
 # Web fetch primitives (HTML strip, GET, DDG search, Wikipedia lookups),
 # extracted to web_fetch.py (Phase 4.5C). Re-imported for research_topic /
 # fetch_and_read + the shared HTML-stripping regexes.
@@ -114,18 +115,6 @@ _INTERESTING_FALLBACKS = [
     "stoic philosophy and daily life",
 ]
 _fallback_idx = 0
-
-
-_GOAL_PREFIXES = re.compile(
-    r"^(understand|learn about|research|explore|study|investigate|think about|"
-    r"reflect on|write about|look into|find out about|discover)\s+",
-    re.IGNORECASE,
-)
-
-
-def _clean_query(text: str) -> str:
-    """Strip action prefixes so 'understand black holes' → 'black holes'."""
-    return _GOAL_PREFIXES.sub("", text.strip())
 
 
 # Meta-research directives are instructions to research SOMETHING, not subjects
@@ -287,7 +276,7 @@ def _candidate_topics(context: Dict[str, Any]) -> list:
     # 1. Committed goal title — only when it names a CONCRETE, external subject.
     goal = bound_goal(context) or {}
     if isinstance(goal, dict):
-        title = _clean_query(goal.get("title") or goal.get("description") or "").strip()
+        title = world_subject(goal.get("title") or goal.get("description") or "")
         if title and len(title) > 5 and _is_concrete_topic(title) and _is_external_subject(title):
             cands.append((title[:100], "goal"))
 
@@ -303,7 +292,7 @@ def _candidate_topics(context: Dict[str, Any]) -> list:
         threads = load_json(THREADS_FILE, default_type=list) or []
         for t in threads:
             if isinstance(t, dict) and t.get("status") == "alive":
-                title = (t.get("title") or "").strip()
+                title = world_subject(t.get("title") or "")
                 if title and len(title) > 5 and _is_concrete_topic(title) and _is_external_subject(title):
                     cands.append((title[:100], "thread"))
     except Exception as _e:
@@ -314,7 +303,7 @@ def _candidate_topics(context: Dict[str, Any]) -> list:
     for entry in reversed(wm[-10:]):
         content = str(entry.get("content", entry) if isinstance(entry, dict) else entry)
         if "?" in content and 10 < len(content) < 300:
-            q = re.sub(r"\?.*", "", content).strip()
+            q = world_subject(re.sub(r"\?.*", "", content))
             if len(q) > 8 and _is_concrete_topic(q) and _is_external_subject(q):
                 cands.append((q[:100], "working_memory"))
 

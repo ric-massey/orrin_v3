@@ -85,7 +85,23 @@ marks the topic as tried. Follow-on rounds search the subject (`subject_terms.as
 offered while it rests. `tests/brain/test_research_survives_refusals.py`. Checked once against the real
 Wikipedia from a cloud machine: refused, `Retry-After: 11`, waited, and the same search came back at 12 s. **Run 15 should show:** no goal dead on
 "no URLs to fetch" beside a 429, no query starting "What actually is" or "What is there about", and no
-`research_topic` pick within 90 s of the last. `wikipedia_search` (176 picks) also rests, for 5 min; not changed.
+`research_topic` pick within 90 s of the last.
+
+**Junk subjects (Run 14, fixed 2026-12-23; no run yet).**
+
+- **Research goals.** `_neighbour_topics` takes new subjects from sentences on pages he read, and the sentence
+  pattern can start mid-clause: "He repeatedly", "may specifically", "you end up showing". Claims now count how
+  often the subject is named in the reading; under 3 is dropped. On Run 14's 61 candidates this and a few word
+  rules keep 25. Real ones lost: Cosmogony, Probability theory, Mean squared error. Vague ones kept: "function and evolution".
+- **`wikipedia_search`.** With no thread or question it looked up his first core value: 31 good lookups, all the
+  article "Growth", and 955 failed, about 805 of them "growth, without suppressing routine". It rested only after a success. It now
+  picks a subject the way `research_topic` does, skips recent ones, rests after every lookup, and is not offered
+  while resting.
+- **Both** looked up his own events ("💔 Goal failed: …"). `topic_clean.world_subject` strips task wording and
+  returns nothing when no world subject is left. `tests/brain/test_no_fragment_subjects.py`.
+
+**Run 15 should show:** no fragment in a research title, no `[wikipedia_search] Growth`, most lookups on
+different subjects, and still enough research goals (the filter is stricter, so watch for a dry pool).
 
 ## 2. Open
 

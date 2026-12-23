@@ -19,14 +19,16 @@ from typing import Any, Dict, Optional
 
 from brain.utils.log import log_activity
 
-MIN_GAP_S = 0.5             # between two requests to one host
+MIN_GAP_S = 1.0             # between two requests to one host
 FIRST_WAIT_S = 60.0         # when the site gives no Retry-After; doubles on each repeat
 MAX_WAIT_S = 3600.0
+CALM_S = 600.0             # this long without a refusal clears a host's count
 
 _lock = threading.Lock()
 _next_ok: Dict[str, float] = {}     # host → when the next request may go out
 _until: Dict[str, float] = {}       # host → end of the wait the site asked for
 _strikes: Dict[str, int] = {}
+_last_refusal: Dict[str, float] = {}
 
 
 class RateLimited(Exception):
@@ -66,9 +68,15 @@ def note_limited(url: str, headers: Any = None) -> float:
     host = _host(url)
     asked = _retry_after(headers)
     with _lock:
+        now = time.time()
+        if now - _last_refusal.get(host, 0.0) > CALM_S:
+            _strikes[host] = 0
+        _last_refusal[host] = now
         strikes = _strikes[host] = _strikes.get(host, 0) + 1
-        own = FIRST_WAIT_S * 2 ** min(strikes - 1, 6)
-        wait = min(MAX_WAIT_S, max(asked if asked is not None else own, 1.0))
+        # Wikipedia says "1" each time while still refusing (seen 19 times in four
+        # minutes), so a repeat waits longer than it was told to.
+        growth = 2.0 ** min(strikes - 1, 6)
+        wait = min(MAX_WAIT_S, FIRST_WAIT_S * growth if asked is None else max(asked, growth))
         _until[host] = max(_until.get(host, 0.0), time.time() + wait)
     log_activity(f"[http] {host} asked for fewer requests; waiting {int(wait)}s")
     return wait
@@ -88,11 +96,6 @@ def take_turn(url: str) -> None:
         time.sleep(turn - now)
 
 
-def note_ok(url: str) -> None:
-    with _lock:
-        _strikes.pop(_host(url), None)
-
-
 def fetch(url: str, *, user_agent: str, timeout: float, context: ssl.SSLContext) -> bytes:
     """GET `url`. Raises RateLimited on 429, or on a 503 that says when to come back."""
     take_turn(url)
@@ -104,5 +107,4 @@ def fetch(url: str, *, user_agent: str, timeout: float, context: ssl.SSLContext)
         if exc.code == 429 or (exc.code == 503 and _retry_after(exc.headers) is not None):
             raise RateLimited(_host(url), note_limited(url, exc.headers)) from exc
         raise
-    note_ok(url)
     return body

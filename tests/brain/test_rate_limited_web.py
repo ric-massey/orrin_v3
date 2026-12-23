@@ -14,7 +14,7 @@ from runtime import goal_web_hooks as hooks
 
 @pytest.fixture(autouse=True)
 def fresh(monkeypatch):
-    for name in ("_next_ok", "_until", "_strikes"):
+    for name in ("_next_ok", "_until", "_strikes", "_last_refusal"):
         monkeypatch.setattr(ph, name, {})
     monkeypatch.setattr(ph, "MIN_GAP_S", 0.0)
 
@@ -59,8 +59,14 @@ def test_a_429_stops_further_requests_until_the_wait_is_over(site, monkeypatch):
 def test_the_wait_grows_when_the_site_gives_no_time(monkeypatch):
     waits = [ph.note_limited("https://a.org/") for _ in range(9)]
     assert waits[:3] == [60, 120, 240] and waits[-1] == ph.MAX_WAIT_S
-    ph.note_ok("https://a.org/")
+    now = ph.time.time()
+    monkeypatch.setattr(ph.time, "time", lambda: now + ph.CALM_S + 1)
     assert ph.note_limited("https://a.org/") == 60
+
+
+def test_a_site_that_keeps_saying_one_second_is_given_longer(monkeypatch):
+    waits = [ph.note_limited("https://a.org/", {"Retry-After": "1"}) for _ in range(9)]
+    assert waits == [1, 2, 4, 8, 16, 32, 64, 64, 64]
 
 
 def test_other_errors_and_other_sites_are_not_held_up(site):

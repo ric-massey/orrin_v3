@@ -1,0 +1,163 @@
+# Orrin bug list
+
+**The plan says where he's going; this list says what's broken.**
+Plan: `POST_RUN13_MASTER_PLAN_2026-10-07.md`. Built 2026-12-23 from every run write-up
+(June 16 → Run 14), then checked against the code at `cca769f` and the Run 14 capture.
+
+**Rules**
+- One line per bug. Update it after every run (it is a step in the `run-analysis` skill).
+- A bug leaves the open list only when a run or a test proves it fixed. "Built" is not "fixed".
+- Statuses: **open**, **built** (code is in, no proof yet), **fixed** (proof named), **accepted** (Ric's call).
+- "First seen" is the earliest write-up that mentions it. Run 14 numbers are from
+  `demo_runs/2026-11-03-run/` unless a line says otherwise.
+
+## 1. The ones that matter most, in order
+
+| # | Bug | First seen | Status | What proves it fixed |
+|---|---|---|---|---|
+| 1 | **He can't feel his body.** `resource_self_monitor.py` waits for four vitals to settle, but `read_vitals()` never supplies the fourth (`latency_ms`), so he stays in "infancy" and reports "clear": 14,879 of 14,879 readings, through 103 memory spikes over 2.2 GB. The tests feed latency by hand, so they pass. | 06-18 | open | `somatic_infancy` false; `body_converged` 1.0; some states other than "clear"; a test that uses the real `read_vitals()` |
+| 2 | **Drives are relieved by activity, not results.** `substrate.py` lowers a drive because a function ran, scaled by reward with a floor of 0.1. `leave_note` relieves connection whether or not anyone reads it. | 06-17 | open | A drive falls only when its outcome happened; the same function with no outcome leaves it up |
+| 3 | **Most of his completed goals are one self-made template.** "Strengthen SOCIAL / TECHNICAL / … symbolic reasoning" is 240 of 395 counted closures and 83 of 254 completed-goal records (Run 13: 8 of 184). In the record inspected, two steps, no milestones: look outward once, write one line down. Not in the Run 14 verdict. Source: `symbolic_cognition.py` `generate_goals`. | Run 14 (as a share) | open | No title over 5 % of closures; closing one requires the domain's score to have moved |
+| 4 | **Two habits take 45 % of his choices.** `repair_contradictions` 24.6 % + `narrative_update` 20.4 %, while `generate_intrinsic_goals`, `seek_novelty` and `look_around` are inhibited. A different habit has taken over in most runs. | Run 2 (as a pattern) | open | No single function over 15 %; the three outward ones actually run |
+| 5 | **Too little about his world gets in.** World findings are 7.3 % of long memory. `research_topic` does nothing ~86 % of the time (B7), and all 37 failed research goals died on "no URLs to fetch". | Run 3 | open | World share ≥ 25 %; research no-op < 20 % |
+| 6 | **Junk words become concepts, topics and opinions.** ~25 of 60 concepts are junk, including his own safety wrapper (`external`, `untrusted`, `source`). Half the neighbour topics are sentence fragments. Opinion topics include `lightly`, `valueerror`, `behind`, `actually`. | 06-16 | open (B4) | 0 junk concepts; 0 wrapper tokens; opinion topics are real subjects |
+| 7 | **His core values are being overwritten with junk.** "growth" is now "growth, without suppressing routine" with the last part repeated 12 times, and that text went out as a Wikipedia search. Values like "look outward-driven impasse signal rises" sit beside "honesty". `value_evolution.py:271` adds the phrase each time without checking whether it's already there. Not in the Run 14 verdict. | Run 14 (one junk value since 07-18) | open | No repeated phrase in any value; no value made of signal or function names |
+| 8 | **What he learned doesn't change what he does.** Answers informed 1 decision and changed 0. The matcher can't tell a good answer from a bad one. | Run 13 | open | Changed decisions > 0, and the learning gate (E5/E6/E9) passes |
+
+## 2. Open
+
+### Goals and planning
+| Bug | First seen | Run 14 evidence | Proof |
+|---|---|---|---|
+| A finished aspiration-named goal is re-minted and re-closed | 06-17 | 'understand the world more deeply' 28×; 29 repairs | 0 repairs |
+| Goals close too fast to mean much | Run 4 | median 60 s (Nov 3), 43 s (Nov 2) | median rises, and closures carry a result |
+| The goal model rarely reaches the loop (`goal_model_hydrated`) | Run 5 (0.2 %) | 1.5 % of cycles, with a goal committed in 100 % | > 50 %, or delete the gauge |
+| "Make things" never finishes anything | Run 14 | 75 generated, 59 attempted, 0 completed | ≥ 1 completed |
+| Follow-on rounds run too long (B5) | Run 13 | max round 7 | ≤ 4 |
+| Goals daemon goes silent (B6) | Run 9 | 61 min | ≤ 30 min |
+| "Characterize" goals flood the goal log (B11) | Run 13 | 42.6 % of rows | < 5 % |
+| Stuck-step alarms are mostly ignored | Run 6 (17 % honored) | 26 of 69 honored (38 %) | > 80 %, or fewer false alarms |
+
+### Reward and learning
+| Bug | First seen | Run 14 evidence | Proof |
+|---|---|---|---|
+| Most delayed rewards are thrown away unresolved | Run 5 | 348 of 500 resolved rows are "pruned" (70 %) | < 30 % |
+| The signal→function map never records a failure as bad (F3) | Run 14 | 0 negative values | failing functions sit below zero |
+| Rules in use are decayed as idle. The idle clock reads `rule_firings.jsonl`, which holds 1 row; reinforcing a rule never writes to it | Run 14 | top rule decayed as "18.1 weeks idle" | no rule hit this life is called idle |
+| Most rules never fire | Run 5 (70 %) | 56 of 83 at 0 hits, counted across all lives | < 40 %, or prune them |
+| Attention weights stay at the floor | Run 3 | highest weight 0.04; most at the 0.01 floor | spread above the floor |
+| His predictions are poor | Run 4 | mean mismatch 0.64, same as Runs 4–6 | falls over a life |
+| Forgetting never forgets a rule | 06-17 | 0 pruned in 90 logged passes | > 0 |
+| Attention learning and rule verification score the last function's reward against this cycle's context | Phase B build | not re-checked | a test that lines the two up |
+
+### Feelings and pressure
+| Bug | First seen | Run 14 evidence | Proof |
+|---|---|---|---|
+| Valence barely moves (B26) | Run 13 (0.58–0.71) | **0.597–0.727** over 14,670 cycles; see §5 | range ≥ 0.3 |
+| `allostatic_load` is always 0. It arms above resource deficit 0.60, and fatigue peaked at 0.27 | 06-29 | 0.000 all life | moves under real load. Fix #1 first: a body that always says "clear" lowers that deficit |
+| Avoidance breaker fires too often (B10) | Run 12 (66 %) | 33.4 % of cycles | < 10 % |
+| Inhibition pumps frustration (B9) | Run 13 (~170/h) | 621/h, each tiny (+0.003) | falls sharply |
+| Tension detector finds nothing | Run 6 | 0 tensions | > 0 when goals conflict |
+
+### Mind and memory
+| Bug | First seen | Run 14 evidence | Proof |
+|---|---|---|---|
+| What he knows about cause and effect is about himself | Run 3 (252 of 258) | 487 of 500 links; the graph is full | world share ≥ 25 % |
+| His reflections repeat one sentence | Run 5 | 1,374 of 1,574 (87 %) | < 10 % |
+| His most-mentioned entity is the computer he runs on | Run 4 | 2,935 mentions; next is 99 | host kept out of the world graph |
+| Most entities have no type | Run 3 (64 %) | 219 of 375 unknown (58 %) | < 20 % |
+| Long memories carry almost no tags | Run 3 | 18 of 1,254 | > 80 % |
+| Proper-noun page titles pass the concept cleaner | Phase B build | not counted separately | 0 |
+
+### Speech and identity
+| Bug | First seen | Run 14 evidence | Proof |
+|---|---|---|---|
+| He answers people with his own search logs | 06-18 | "how are you" → "I searched myself for…" | no log text in replies |
+| The language model's tokenizer drops letters (W, Q, G, T, q, z) | Run 13 | not re-measured; needs a vocab fix and a retrain | round-trip test on every letter |
+| Final words and identity text are debug scaffolding | 07-02 | no natural death; the mid-life record opens "I am [symbolic] Orrin (AI): role=self; version=v3" | readable final words at a natural death |
+| One answer keeps recurring | Run 13 (1,546×) | 1,327× | ≤ decision windows |
+
+### Machine and measurement
+| Bug | First seen | Run 14 evidence | Proof |
+|---|---|---|---|
+| Memory spikes with no known cause | 06-24 | 103 over 2.2 GB; hourly peak 1.2 → 3.7 GB | cause named; peak flat |
+| `score_life.py` misreads daemon silence (live and compacted log only) | Run 14 | said 21.2 min, really 61.0 | matches the `[step_exec]` lines |
+| Orrin dies if the app hosting his terminal closes | Run 14 | killed at 23.9 h of 27.8 h | next life runs in its own terminal and dies naturally |
+| `reflect_on_cognition_rhythm` has no prompt | Run 14 | 10 errors | 0 |
+| Wikipedia search gets rate-limited | Run 14 | 13 "too many requests" errors | backs off; 0 repeats |
+| Refractories and the saturation alarm count cycles, not time | Phase B build | not re-checked | uses seconds (Phase E) |
+
+## 3. Built, not proven yet
+
+| What | First seen | What's in the code now | Proof needed |
+|---|---|---|---|
+| Appraisal reacting to his own alarm text (B2) | Run 13 | built | something must record which text caused a change |
+| Reason for death mislabelled "operator_stop" (B18) | Run 11 | built | a natural death that says "lifespan" |
+| Reply uses this turn's read of the person (B19) | Phase B build | built | ToM timestamp before the reply |
+| Evaluator credits only later, real completions | Run 4 | `evaluator_daemon.py` checks order and effect | an ordering check on a life's data |
+| A refused completion is no longer recorded as done | Run 4 | `goals.py` `maybe_complete_goals` guard | a test that a refusal isn't archived |
+| Long-form plans gather before composing | Run 5 | `goal_comprehension.py` | a long-form goal that finishes |
+| Research steps need research-type memory growth | Run 5 | `env_snapshot.py` | no research goal closes with no finding |
+| Autobiography chapters every 2–8 h (was 26 h) | 06-17 | `autobiography.py` | ≥ 3 chapters in one life |
+| Survival goals no longer recruited over and over | 06-25 (627×) | refractory in `survival_goals.py` | ≤ 1 open per alert |
+| Self-audit no longer repeats hourly | Run 6 | monthly in `map_territory_audit.py` | one report per finding |
+
+## 4. Fixed, with proof
+
+| Bug | First seen | Proof |
+|---|---|---|
+| One rule soaking up hits every cycle (B24) | Run 5 | Run 14: at most 0.73 hits per cycle. **The verdict's red is a misreading; see §5** |
+| One goal holding all his attention (99.9 %) | Run 5 | Run 14: top goal 46.3 % |
+| Paid for code he can't write | Run 9 | Run 14: 8 picks, reward 0.000 (B8/B21) |
+| Memory full of his own logs (74 %) | Run 13 | Run 14: 4.1 % |
+| Reuse with nobody reusing it (14 % had a citer) | Run 13 | Run 14: 549 of 549 have a citer |
+| Aspiration value stuck at 0.9999 | Run 13 | Run 14: 0.7725 |
+| Write-back pushing motivation nonstop | Run 4 | Run 14: 19.2 % of cycles, 0 % motivation (B25) |
+| Satiety closures never counted | Run 5 | Run 14: 38 counted |
+| Goal cooldown shared by every goal | Run 5 | per goal in `goal_execution.py`; Run 14 skips are counted |
+| Attention weights falling to zero | Run 3 | Run 14 minimum is the 0.01 floor (still low; see §2) |
+| Speech intent blank | Run 13 | Run 14: 0 of 44 (B27) |
+| Private log lost most of a life | Run 13 | Run 14: birth to death (B22) |
+| Memory log growing forever | June | Run 14: rotated segments; `memory/wal.py` keeps 8 |
+| Computer sleep unnoticed | Run 12 | Runs 13 and 14: 0 suspensions |
+| Hangs at shutdown | Run 11 | Runs 12 and 13 exited cleanly |
+| Test lives overwriting the trained model | Run 14 | `tests/brain/test_data_dir_isolation.py` |
+| Phantom action debt | 06-18 | peak 2,251 → 5 |
+| Two copies running at once | 06-19 | not seen in Runs 1–14 |
+
+## 5. Corrections to the Run 14 verdict
+
+Found while checking this list. The verdict file itself has not been edited.
+
+- **B24 is green, not red.** `reset_orrin.py` keeps `symbolic_rules.json`, so `hits` adds up
+  across every life since June 30. The top rule went 100,591 (Run 12) → 110,813 (Run 13)
+  → 121,552 (Run 14): 0.66 per cycle in Run 13 and at most 0.73 in Run 14, against a pass
+  line of 1. The 7.2 and 8.29 figures divided the all-lives total by one life's cycles.
+- **B26 is red, not a thin green.** It was scored on `0.13–0.46` from 30 log samples. The
+  gauge Run 13 used (`valence` in telemetry) has 14,670 rows: 0.597–0.727, the same
+  narrow band as Run 13.
+- **The knowledge graph holds 375 entities, not 3.** Three is the number of top-level keys.
+
+The gate result doesn't change: feed and memory were red without these.
+
+## 6. Accepted (Ric's call)
+
+- `submit_finetune_job` and `run_pipeline` stay selectable.
+- Self-records that aren't commentary stay in long memory (2026-11-02).
+- Waiting on Ric: two golden exemplars that are word-for-word `research_topic` memos.
+
+## 7. Not checked
+
+Reported in older runs and not verified against today's code. Check one before working on it.
+
+- Problem-refocus declares recovery without trying again (Run 6).
+- "Evaluating myself makes stuck fade" as a self-soothing link (Run 6).
+- Rules written by internal peers that spawn at death (Run 5).
+- What a person says turning into one of his goals (Run 4).
+- Different counters disagreeing on completions (07-15).
+- Failure reason logged as `['?','?']` (06-25).
+- Dreams that consolidate nothing (06-25).
+- Notes to people sitting undelivered in the outbox (Run 3).
+- Templated questions, and questions closed but not answered (Run 11).
+- Investigation report items F5–F10 (Phase B build).
+- Files that are always empty: `proposed_goals`, `symbolic_plans`, `consolidation_queue` (06-25; empty again in Run 14, cause not traced).

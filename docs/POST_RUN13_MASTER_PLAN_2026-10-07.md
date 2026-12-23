@@ -1,8 +1,14 @@
 # Post-Run-13 Master Plan (2026-10-07)
 
-**Status: ACTIVE — the single to-do list after Run 13.** Drafted during Run 13 (repo
+**Status: ACTIVE — the single plan after Run 13; bugs are tracked in `BUGS.md`.** Drafted during Run 13 (repo
 run-locked), finalized 2026-10-07 at capture with the Run 13 verdict
 (`Behavioral Evaluation & Runtime Diagnostics/demo_runs/2026-10-06-run/DEMO_RUN_2026-10-06.md`).
+
+**Updated 2026-12-23, after Run 14 (2026-11-03/04): Phase B is built, its gate is NOT PASSED.**
+Feed and world memory are still red (B3–B7, B11); B9, B10 and B26 are red too. B24 was scored
+red by mistake and is met. B2, B18 and B19 are unproven. **What's broken now lives in
+[`BUGS.md`](BUGS.md)**, with a proof number for each; this plan keeps the direction and order.
+Phase C has not started. Next: the ranked list at the top of `BUGS.md`, then Run 15.
 
 **Governing principle (Ric, 2026-10-07): most of his memories should be about his world,
 not himself** — and he should *wander* the world, not pick from lists. Every phase below
@@ -31,7 +37,7 @@ merged into one item (§8 lists the overlaps).
 | A5 | ✅ (2026-10-08) `docs/README.md` "Start here for Phase B"; superseded plans marked with a pointer here (not moved, so verdict links keep working); wiki synced incl. `Roadmap_and_Status` through Run 13 (wiki `560f61f`); `PHASE_B_BUILD_BRIEF_2026-10-08.md` written; runtime state hard-reset and verified | `MASTER_STATUS_2026-10-04` §2–3 |
 | A6 | ✅ (2026-10-08) Producer auto-start: `run_orrin.sh` starts/stops `RicsWebsite/projects/orrin/producer/push_status.py` with each life (once per wrapper, final push on stop, skips if checkout/token absent or one is already running; off with `ORRIN_STATUS_PRODUCER=0`) | memory `project_orrin_site_updates` |
 
-## 2. Phase B — stop the bleeding (Run 14 gate-passers) — ✅ BUILT 2026-10-08 (`eadcaf5`…`6c9584e`)
+## 2. Phase B — stop the bleeding (Run 14 gate-passers) — ✅ BUILT 2026-10-08 (`eadcaf5`…`6c9584e`) · gate NOT PASSED (Run 14)
 
 Small, mostly independent fixes from the Run 13 live deep read
 (`FEELING_AND_NAMING_DESIGN` §0b). Each is "broken pipe / unopposed / misaimed" classified.
@@ -68,6 +74,8 @@ Small, mostly independent fixes from the Run 13 live deep read
 | B19 | ✅ BUILT `36c4da3` (cluster 6) — Cherry-pick the ToM timing fix from `claude/orrin-dmn-equivalence-zzlw5q` (fast reply read the previous turn's ToM) | broken pipe | ToM computed before the reply that uses it |
 
 **Gate:** Run 14, symbolic-only, observables above, scored per run-analysis.
+**Result: NOT PASSED.** Rows in `NEXT_RUN_TESTS.md` ("Run 14 result"); corrections to B24 and B26 in
+`BUGS.md` §5. ✅ BUILT in the table means the code is in, not that the bug is gone.
 
 **Phase B build notes (2026-10-08).** Observables with Run 13 baselines are in the
 "Run 14 gate" section of `NEXT_RUN_TESTS.md`. Found while building, not yet acted on:

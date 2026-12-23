@@ -241,25 +241,9 @@ def _extract_with_regex(g: Dict, text: str, source: str) -> Tuple[int, int]:
 # Every candidate still passes the SAME noise filters (_validate_candidate →
 # _is_noise / _STOPWORDS). If spaCy or its model is unavailable, we fall back to
 # the regex parser — spaCy is not a hard dependency.
-_SPACY_NLP = None
-_SPACY_FAILED = False
-
-
-def _get_nlp():
-    global _SPACY_NLP, _SPACY_FAILED
-    if _SPACY_NLP is not None or _SPACY_FAILED:
-        return _SPACY_NLP
-    try:
-        import spacy
-        # Load from the BUNDLED model path when frozen (I2 — offline first-run), else
-        # the pip-installed package by name in a dev checkout.
-        from brain.utils.model_assets import spacy_model as _spacy_model
-        _SPACY_NLP = spacy.load(_spacy_model("en_core_web_sm"))  # full pipeline (lemmas + parse)
-        _log.info("[kg] spaCy en_core_web_sm loaded for entity extraction")
-    except Exception as exc:
-        _SPACY_FAILED = True
-        _log.warning("[kg] spaCy unavailable (%s) — using regex extraction", exc)
-    return _SPACY_NLP
+def _get_nlp() -> Any:
+    from brain.utils.nlp_model import get_nlp
+    return get_nlp()
 
 
 def _spacy_available() -> bool:

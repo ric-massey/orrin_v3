@@ -10,6 +10,8 @@
 #   make format      ruff format (NOT run in verify — reformats in place)
 #   make fe-typecheck / fe-build / fe-lint   frontend equivalents
 #
+#   make hooks       turn on the repo's git hooks (.githooks/)
+#
 # Uses the project venv if present, else python3 on PATH.
 
 PYTHON := $(if $(wildcard .venv/bin/python),.venv/bin/python,python3)
@@ -17,7 +19,7 @@ RUFF   := $(PYTHON) -m ruff
 MYPY   := $(PYTHON) -m mypy
 
 .DEFAULT_GOAL := help
-.PHONY: help verify test lint lint-fix format py-typecheck audit-exceptions size-report coverage coverage-update audit-deps telemetry-types fe-typecheck fe-build fe-lint frontend
+.PHONY: help hooks verify test lint lint-fix format py-typecheck audit-exceptions size-report coverage coverage-update audit-deps telemetry-types fe-typecheck fe-build fe-lint frontend
 
 help:
 	@grep -E '^[a-zA-Z_-]+:.*?##' $(MAKEFILE_LIST) 2>/dev/null | \
@@ -25,6 +27,9 @@ help:
 		echo "see the header of this Makefile for targets"
 
 verify: lint py-typecheck test fe-typecheck fe-build ## Full local verification set (== CI gate)
+
+hooks: ## Turn on the repo's git hooks (one-time, per clone)
+	git config core.hooksPath .githooks
 
 test: ## Run the Python test suite (hermetic)
 	$(PYTHON) -m pytest -q

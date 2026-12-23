@@ -34,7 +34,9 @@ Pillow>=10.0
 keyring>=24.0
 
 # ── embedding / nlp (heavyweight; deterministic hash / regex fallbacks if absent) ──
-# After install (optional): python -m spacy download en_core_web_sm
+# After install, also run:  python -m spacy download en_core_web_sm
+# (the sentence parser; not a PyPI package, so pip cannot pull it from this list).
+# Raspberry Pi: needs a 64-bit OS (aarch64). See docs/CONFIGURATION.md.
 sentence-transformers>=2.7
 spacy>=3.7
 

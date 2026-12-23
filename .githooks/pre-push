@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Reminder only: warns when the sentence model is missing, never blocks a push.
+# Turn on with `make hooks`.
+ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
+if [ -x "$ROOT/.venv/bin/python" ]; then PY="$ROOT/.venv/bin/python"; else PY="python3"; fi
+
+if ! "$PY" -c "import spacy; spacy.load('en_core_web_sm')" >/dev/null 2>&1; then
+    {
+        echo ""
+        echo "[pre-push] Reminder: Orrin's sentence parser (en_core_web_sm) is not installed here."
+        echo "[pre-push] Install it with:"
+        echo "[pre-push]     $PY -m spacy download en_core_web_sm"
+        echo "[pre-push] The push continues."
+        echo ""
+    } >&2
+fi
+exit 0

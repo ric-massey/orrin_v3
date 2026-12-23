@@ -52,7 +52,8 @@ def _normalize(v: np.ndarray) -> np.ndarray:
     n = float(np.linalg.norm(v))
     if not math.isfinite(n) or n == 0.0:
         return np.zeros_like(v, dtype=np.float32)
-    return v / n
+    unit: np.ndarray = v / n
+    return unit
 
 def _as2d_norm(recent_vecs: Iterable[np.ndarray]) -> np.ndarray:
     """

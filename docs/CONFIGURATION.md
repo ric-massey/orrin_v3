@@ -7,6 +7,7 @@ layout, and reset.
 ## Contents
 
 - [Environment variables](#environment-variables)
+- [Sentence parser model (spaCy)](#sentence-parser-model-spacy)
 - [State layout (two trees, on purpose)](#state-layout-two-trees-on-purpose)
 - [How state stays bounded](#how-state-stays-bounded)
 - [Resetting state](#resetting-state)
@@ -46,6 +47,28 @@ Orrin reads many `ORRIN_*` variables; the full set is discoverable with
 | `ORRIN_CONTROL_TOKEN` | _(unset)_ | Require this token on the control endpoints (`/api/control/*`, e.g. the UI Stop button). The frontend reads `VITE_CONTROL_TOKEN`. Set it before exposing control beyond localhost. |
 | `ORRIN_DATA_DIR`, `ORRIN_GOALS_DIR`, `ORRIN_LOGS_DIR`, `ORRIN_REPO_ROOT`, `ORRIN_WORLD_ROOT` | _(repo-relative)_ | Relocate state trees — relevant to Docker volumes. |
 | `ORRIN_EXEMPLARS_DIR` | _(see note)_ | Where promoted quality exemplars are written. Default: the committed set (`tests/fixtures/quality_golden/exemplars/`) for a life run in place; `<ORRIN_DATA_DIR>/promoted_exemplars` when `ORRIN_DATA_DIR` is set, so an isolated life never edits the committed standard. Readers see both (`paths.exemplar_dirs()`). |
+
+---
+
+## Sentence parser model (spaCy)
+
+Orrin reads sentences with spaCy's small English model. It is a separate download, not part of
+`pip install -r requirements.txt`:
+
+```bash
+.venv/bin/python -m spacy download en_core_web_sm
+make hooks     # once per clone: git reminds you before a push if the model is missing
+```
+
+Without it he still runs, but learns far fewer facts from text: the fallback keeps only the
+plainest sentences rather than guess. Whether it loaded shows up in three places: the
+`[run] Sentence parser:` line from `run_orrin.sh`, a `[boot]` line in the logs, and
+`brain/data/parser_status.json` (`"loaded": true`), which the run scorer reads.
+
+**Raspberry Pi / ARM64:** use a 64-bit OS (`uname -m` prints `aarch64`). spaCy publishes ready-built
+wheels for it and the model itself is plain data, so the same two commands work. A 32-bit OS
+(`armv7l`) has no wheels and would compile spaCy from source, which is slow and often runs out of
+memory. The model needs about 15 MB on disk and roughly 100–200 MB of memory once loaded.
 
 ---
 

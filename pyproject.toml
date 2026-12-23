@@ -111,6 +111,7 @@ files = [
     "brain/loop/deliberate.py",
     "brain/loop/services.py",
     "brain/loop/boot_checks.py",
+    "brain/utils/nlp_model.py",
     "brain/loop/maintenance.py",
     "brain/loop/sense.py",
     "brain/loop/boot.py",

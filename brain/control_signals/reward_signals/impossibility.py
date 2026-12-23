@@ -28,7 +28,7 @@ from __future__ import annotations
 
 import threading
 import time
-from typing import Dict, Optional, Set
+from typing import Dict, Optional, Set, Tuple
 
 from brain.utils.json_utils import load_json, save_json
 from brain.utils.failure_counter import record_failure
@@ -47,6 +47,14 @@ _REPROBE_S = 900.0
 # One is enough — a single "tool unavailable" is already a structural block, not
 # noise — but the counter is kept for observability (how wedged is it?).
 _MIN_CONSECUTIVE = 1
+
+# A tool blocked by its own repeated errors waits longer after each failed retry, so a
+# standing fault costs a handful of tries per life while a repaired tool still returns.
+# (Run 14's nine failures came 15 min to 2 h apart: a fixed 15 min stops none of them.)
+_TOOL_STRIKES = 2
+_TOOL_REPROBE_S = 3600.0
+_TOOL_REPROBE_MAX_S = 6 * 3600.0
+_tool_strikes: Dict[str, Tuple[str, int]] = {}   # tool -> (error, times in a row)
 
 _lock = threading.Lock()
 _local = threading.local()
@@ -91,7 +99,7 @@ def _save(d: Dict[str, dict]) -> None:
         record_failure("impossibility._save", exc)
 
 
-def mark_impossible(action: str, reason: str) -> None:
+def mark_impossible(action: str, reason: str, *, reprobe_s: float = _REPROBE_S) -> None:
     """Record that `action` was structurally blocked (gate refused it)."""
     if not action:
         return
@@ -104,6 +112,7 @@ def mark_impossible(action: str, reason: str) -> None:
             "ts": now,
             "consecutive": int(row.get("consecutive", 0)) + 1,
             "since": float(row.get("since", now)),
+            "reprobe_s": float(reprobe_s),
         }
         d[action] = row
         _save(d)
@@ -118,10 +127,31 @@ def mark_from_gate(reason: str) -> None:
         mark_impossible(action, reason)
 
 
+def impossible_reason(action: str) -> str:
+    row = _load().get(action)
+    return str(row.get("reason") or "") if isinstance(row, dict) else ""
+
+
+def note_tool_error(tool: str, error: str) -> Optional[float]:
+    """A tool hit an error that no change of input would avoid. From the second one in a
+    row the tool is impossible; returns the seconds until its next try, else None."""
+    if not tool:
+        return None
+    last, n = _tool_strikes.get(tool, ("", 0))
+    n = n + 1 if last == error else 1
+    _tool_strikes[tool] = (error, n)
+    if n < _TOOL_STRIKES:
+        return None
+    wait = min(_TOOL_REPROBE_MAX_S, _TOOL_REPROBE_S * 2 ** (n - _TOOL_STRIKES))
+    mark_impossible(tool, error, reprobe_s=wait)
+    return wait
+
+
 def note_possible(action: str) -> None:
     """An action that actually ran to a real effect: clear any impossible mark."""
     if not action:
         return
+    _tool_strikes.pop(action, None)
     with _lock:
         d = _load()
         if action in d:
@@ -141,7 +171,7 @@ def is_impossible(action: str, now: Optional[float] = None) -> bool:
     if int(row.get("consecutive", 0)) < _MIN_CONSECUTIVE:
         return False
     # Due for a re-probe → let it back in for one attempt.
-    if (now - float(row.get("ts", 0.0))) >= _REPROBE_S:
+    if (now - float(row.get("ts", 0.0))) >= float(row.get("reprobe_s") or _REPROBE_S):
         return False
     return True
 

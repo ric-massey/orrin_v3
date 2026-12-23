@@ -70,6 +70,9 @@ def record_error(ev: Dict[str, Any]) -> None:
         # never crash on logging; at least surface a model issue
         log_model_issue(f"[record_error] append failed: {e}")
 
+    from brain.cognition.incident_review import notice_incident
+    notice_incident(ev)
+
     # brief console/operator line
     try:
         phase = ev.get("phase", "?")

@@ -78,7 +78,6 @@ Plan: `POST_RUN13_MASTER_PLAN_2026-10-07.md`. Built 2026-12-23 from every run wr
 | "Characterize" goals flood the goal log (B11) | Run 13 | 42.6 % of rows | < 5 % |
 | Stuck-step alarms are mostly ignored | Run 6 (17 % honored) | 26 of 69 honored (38 %) | > 80 %, or fewer false alarms |
 
-| Reward is paid for goal closes that are then refused: `goal_closure.py` releases the completion signal before `mark_goal_completed` decides | Run 14 (code read; not counted) | the order of the two calls | no completion reward without a completed goal |
 | He leaves you the same note over and over | Run 14 | 211 notes sent, 26 different ones | each finding sent once |
 | Goals complete with none of their own milestones met | Run 14 | 20 of 85 completed goals that had milestones | 0 |
 
@@ -144,6 +143,9 @@ Plan: `POST_RUN13_MASTER_PLAN_2026-10-07.md`. Built 2026-12-23 from every run wr
 |---|---|---|---|
 | **Python tool dead during a locked run** (found by Ric): it wrote its script into `brain/`, which the run lock makes read-only. 9 of 9 failed with "Permission denied". A quote in a goal title also broke the second script | Run 14 | the script goes in a scratch folder (`sandbox_runner.py`); titles are quoted safely; `test_python_tool_under_run_lock.py` | successful runs, 0 "Permission denied", in a locked life |
 | **"Leave Ric a note" goals closed with no note** (found by Ric): of 10 completed, none had left one. Two closed on a sandbox maths check, eight on a summary filed only in his own ledger | Run 14 | only a delivered note, for that goal and about its topic, closes one (`note_goals.py`); the plan is now to leave the note, from a finding on that topic. Replayed on Run 14's memory, all 10 get an on-topic note; `test_note_goals.py` | every completed note goal has its note in `outbox/notes.json` |
+| **Paid for goal closes that were refused**: the completion signal went out before the check | Run 14 | 40 refused closes were rewarded, beside 156 real ones; the signal now comes after the check; `test_refused_close_pays_nothing.py` | no completion signal in a cycle whose close was refused |
+| **He never noticed his own broken tools**: nothing read `incidents.jsonl`, and a tool that returned `success: False` was logged as a success | Run 14 | the second identical failure in a row rests the tool (1 h, then 2, 4, 6), he gets a working-memory entry, and the failure review writes one memory per repeated error (`incident_review.py`). At Run 14's times, 9 tries become 4 | a standing fault is tried ≤ 6 times in a life, and appears in the failure review |
+| **You couldn't read him**: no plain record of an hour | Run 14 (Ric's request) | `brain/data/diary.txt`, one entry per finished hour, translated from records he already keeps (`diary.py`); `scripts/read_diary.py` makes it for any captured run; nothing in him reads it back | an entry for every hour of Run 15 |
 | Appraisal reacting to his own alarm text (B2) | Run 13 | built | something must record which text caused a change |
 | Reason for death mislabelled "operator_stop" (B18) | Run 11 | built | a natural death that says "lifespan" |
 | Reply uses this turn's read of the person (B19) | Phase B build | built | ToM timestamp before the reply |
@@ -209,6 +211,12 @@ bug since Run 14.
 - `submit_finetune_job` and `run_pipeline` stay selectable.
 - Self-records that aren't commentary stay in long memory (2026-11-02).
 - Waiting on Ric: two golden exemplars that are word-for-word `research_topic` memos.
+
+## Next: a labeling channel (Ric, not started)
+
+A way for Ric to mark what Orrin did as good, wrong or pointless, and for that to change
+what he does. Waits until the diary and the incident wiring are in and Ric is reading the
+diary regularly: the lines he wants to mark there should decide what the labels are.
 
 ## 7. Not checked
 

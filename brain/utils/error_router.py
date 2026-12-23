@@ -2,6 +2,7 @@ from __future__ import annotations
 from brain.core.runtime_log import get_logger
 from typing import Any, Dict, Optional, Callable
 from functools import wraps
+from os import PathLike
 import traceback
 import inspect
 import json as _json
@@ -118,6 +119,12 @@ def catch_and_route(phase: str, *, return_on_error: Optional[Callable[[BaseExcep
             try:
                 return fn(*args, **kwargs)
             except Exception as e:  # intentional floor: central error router — route_exception logs/normalizes every failure
-                return route_exception(e, phase=phase, context=ctx, return_fn=return_on_error)
+                path = str(getattr(e, "filename", None) or "")
+                given = [str(a) for a in (*args, *kwargs.values()) if isinstance(a, (str, PathLike))]
+                return route_exception(
+                    e, phase=phase, context=ctx, return_fn=return_on_error,
+                    # own_input: the path that failed was one the caller asked for.
+                    extra={"fn": fn.__name__, "own_input": bool(path) and any(
+                        path == g or path.endswith("/" + g.lstrip("./")) for g in given if g)})
         return wrapper
     return deco

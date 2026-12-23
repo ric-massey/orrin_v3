@@ -14,6 +14,7 @@ import re
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Tuple
 
+from brain.cognition.language.parse import clause_subject, topic_phrase
 from brain.utils.subject_terms import mentions, subject_terms
 # Run 13 item 12 / B4: Wikipedia navigation, infobox and hatnote chrome is
 # stripped by the shared cleaner.
@@ -79,6 +80,12 @@ def _extract_claims(goal: Goal, snippets: List[Tuple[str, str]]) -> Dict[str, An
             # Only claims that touch the question's subject count as answering it.
             if subject and not mentions(subject, f"{s} {o}"):
                 continue
+            # The pattern grabs whatever words sit before the verb ("study found that
+            # there"); the parse says what the sentence is about. No subject, no claim.
+            s = clause_subject(sent, m.start(2)) or topic_phrase(s) or ""
+            if not s or (subject and not mentions(subject, f"{s} {o}")):
+                continue
+            sl = s.lower()
             key = (sl[:40], p, ol[:40])
             if key in seen_rel:
                 continue

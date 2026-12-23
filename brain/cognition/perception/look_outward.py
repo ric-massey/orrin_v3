@@ -172,7 +172,7 @@ def ingest_outward_result(result_text: str, query: str, context: Dict[str, Any] 
     _kg_delta = None
     try:
         from brain.cognition.knowledge_graph import observe as _kg_observe
-        _kg_delta = _kg_observe(query + " " + result_text[:600], source="web_search", context=context)
+        _kg_delta = _kg_observe(query + ".\n" + result_text[:600], source="web_search", context=context)
     except Exception as _e:
         record_failure("look_outward.ingest_outward_result", _e)
     try:

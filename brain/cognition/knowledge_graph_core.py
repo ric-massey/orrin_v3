@@ -23,6 +23,7 @@ from brain.utils.json_utils import load_json, save_json, modify_json, AbortModif
 from brain.paths import KNOWLEDGE_GRAPH_FILE
 from brain.utils.timeutils import now_iso_z
 from brain.utils.failure_counter import record_failure
+from brain.cognition.fact_trust import LOW_CONFIDENCE, USABLE, find_clash, reinforce
 
 _log = get_logger(__name__)
 
@@ -132,8 +133,6 @@ _STOPWORDS: Set[str] = {
 _PROPER_WORD = r'[A-Z][a-zA-Z0-9]+'
 _PROPER_SEQ  = rf'{_PROPER_WORD}(?:\s+{_PROPER_WORD}){{0,2}}'   # 1-3 capitalized words
 
-# "X is a Y" → entity X, type hint Y
-_IS_A_RE     = re.compile(rf'\b({_PROPER_SEQ})\s+is\s+an?\s+([a-z][a-zA-Z0-9 ]{{1,30}})\b')
 # "X created/built/made/wrote Y"
 _CREATED_RE  = re.compile(rf'\b({_PROPER_WORD})\s+(?:created?|made?|built?|wrote?|authored?)\s+({_PROPER_SEQ})\b')
 # "X works on Y"
@@ -161,17 +160,6 @@ _TYPE_HINTS: Dict[str, str] = {
     "ai": "AI", "agent": "AI", "model": "AI", "system": "tool",
     "language": "tool", "protocol": "tool",
 }
-
-# Lowercase entity pattern — only fires when the type hint is an explicitly known keyword.
-# Catches tech/code names that are conventionally lowercase: "python is a language",
-# "pandas is a library", "docker is a platform".
-# Using longest-first alternation prevents partial matches (e.g. "api" before "a").
-_KNOWN_TYPE_WORDS = "|".join(
-    re.escape(k) for k in sorted(_TYPE_HINTS, key=len, reverse=True)
-)
-_LOWERCASE_IS_A_RE = re.compile(
-    rf'\b([a-z][a-z0-9_\-]{{1,30}})\s+is\s+an?\s+({_KNOWN_TYPE_WORDS})\b'
-)
 
 # ─── Decay and similarity constants ──────────────────────────────────────────
 _RECENCY_HALFLIFE_DAYS = 30.0     # entity recency half-life
@@ -234,10 +222,12 @@ def _recency_weight(last_updated_iso: str) -> float:
 
 
 def _infer_type(name: str, hint: str = "") -> str:
-    combined = (name + " " + hint).lower()
-    for keyword, etype in _TYPE_HINTS.items():
-        if keyword in combined:
-            return etype
+    # Whole words: "ai" is not in "brain". The hint ("X is a <hint>") is the better
+    # evidence, and its last word is its head.
+    for words in (hint.lower().split()[::-1], name.lower().split()[::-1]):
+        for word in words:
+            if word in _TYPE_HINTS:
+                return _TYPE_HINTS[word]
     return "unknown"
 
 
@@ -396,8 +386,12 @@ def _add_entity_inplace(
         ent = g["entities"][eid]
         ent["mentions"] = ent.get("mentions", 0) + 1
         # Confidence creeps toward 0.98 with repeated observation
+        # — but an unconfirmed name does not become trusted by being repeated.
         old_conf = float(ent.get("confidence", 0.6))
-        ent["confidence"] = round(min(0.98, old_conf + (0.98 - old_conf) * 0.08), 4)
+        if old_conf >= USABLE:
+            ent["confidence"] = round(min(0.98, old_conf + (0.98 - old_conf) * 0.08), 4)
+        else:
+            ent["confidence"] = round(max(old_conf, confidence), 4)
         ent["last_updated"] = now
         if properties:
             ent.setdefault("properties", {}).update(properties)
@@ -473,14 +467,25 @@ def _add_relation_inplace(
     now = now_iso_z()
     for rel in g["relations"]:
         if rel.get("id") == rid:
-            rel["confidence"] = round(min(0.98, float(rel.get("confidence", 0.5)) + 0.07), 4)
+            reinforce(rel, source, confidence)
             rel["last_updated"] = now
             return True
+    # A new "X is a Y" that contradicts a better-trusted one is kept, flagged and
+    # unused; the trusted fact is never overwritten.
+    clash = ""
+    if relation == "is_a":
+        clash = find_clash(source_name, target_name, confidence, (
+            {"subject": r.get("source_name"), "object": r.get("target_name"),
+             "confidence": r.get("confidence")}
+            for r in g["relations"] if r.get("relation") == "is_a"))
+        if clash:
+            confidence = min(confidence, LOW_CONFIDENCE)
     g["relations"].append({
         "id": rid, "source_id": src_id, "source_name": source_name,
         "relation": relation, "target_id": tgt_id, "target_name": target_name,
         "confidence": round(confidence, 4),
         "first_seen": now, "last_updated": now, "source": source,
+        **({"clash": clash} if clash else {}),
     })
     try:  # surface new relations into the Brain Memory Inspector (knowledge store)
         from backend.telemetry_bridge import mirror_memory as _mm

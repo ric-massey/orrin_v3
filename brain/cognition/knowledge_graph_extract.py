@@ -11,10 +11,13 @@ import re
 from typing import Any, Dict, List, Set, Tuple
 
 from brain.cognition.knowledge_graph_core import (
-    ENTITY_TYPES, _KG_NOISE, _STOPWORDS, _IS_A_RE, _CREATED_RE, _WORKS_RE, _USES_RE, _CARES_RE, _PROPER_RE, _TYPE_HINTS,
-    _LOWERCASE_IS_A_RE, _infer_type, _add_entity_inplace, _add_relation_inplace,
+    ENTITY_TYPES, _KG_NOISE, _STOPWORDS, _CREATED_RE, _WORKS_RE, _USES_RE, _CARES_RE, _PROPER_RE,
+    _infer_type, _add_entity_inplace, _add_relation_inplace, _entity_id, normalize_entity_name,
 )
-from brain.utils.failure_counter import record_failure
+from brain.cognition.fact_trust import USABLE, canonical_source, is_user, usable
+from brain.cognition.language.parse import clean_text, parse_facts
+from brain.utils.content_quarantine import strip_quarantine
+from brain.utils.topic_clean import is_page_furniture
 
 _log = get_logger(__name__)
 
@@ -39,7 +42,6 @@ def _is_noise(name: str) -> bool:
 # Keeps the graph clean: weak signal sources must clear a higher bar.
 _MIN_CONF_BY_SOURCE: Dict[str, float] = {
     "bare_proper_noun":      0.36,
-    "lowercase_is_a":        0.50,
     "long_memory_heuristic": 0.38,
     "observation":           0.40,
 }
@@ -87,6 +89,8 @@ def _validate_candidate(
         pass
     if name.lower() in _STOPWORDS:
         return False, 0.0, "stopword"
+    if is_page_furniture(name):
+        return False, 0.0, "chrome"
     # B4: a concept is a world topic — never page chrome, a clause fragment the
     # definition regex grabbed mid-sentence, or one of his own aspiration titles.
     if entity_type == "concept":
@@ -150,27 +154,6 @@ def _extract_with_regex(g: Dict, text: str, source: str) -> Tuple[int, int]:
             return False
         _add_entity_inplace(g, name, etype, confidence=adj, source=src, **kwargs)
         return True
-
-    # ── Pattern 1: "X is a Y" (capital X) → entity X with type hint ─────────
-    for m in _IS_A_RE.finditer(text):
-        name = m.group(1).strip()
-        hint = m.group(2).strip().lower()
-        etype = _infer_type(name, hint)
-        if _guarded_add_entity(name, etype, 0.68, source,
-                               extra_tags=[hint.replace(" ", "_")]):
-            entities_n += 1
-
-    # ── Pattern 2: "x is a/an [known-type]" (lowercase x) ────────────────────
-    # Catches tech/code names: "python is a language", "pandas is a library".
-    # Only fires when type hint is an explicitly known keyword — prevents
-    # single common words from becoming entities.
-    for m in _LOWERCASE_IS_A_RE.finditer(text):
-        name = m.group(1).strip()
-        hint = m.group(2).strip().lower()
-        etype = _TYPE_HINTS.get(hint, "unknown")
-        if _guarded_add_entity(name, etype, 0.58, "lowercase_is_a",
-                               extra_tags=[hint]):
-            entities_n += 1
 
     # ── Pattern 3: "X created/built/wrote/authored Y" ─────────────────────────
     for m in _CREATED_RE.finditer(text):
@@ -257,14 +240,6 @@ _NER_TYPE: Dict[str, str] = {
     "PRODUCT": "tool", "WORK_OF_ART": "concept", "LANGUAGE": "concept",
     "EVENT": "event",
 }
-# verb lemma → relation type (the dependency "rule matcher")
-_REL_VERBS: Dict[str, str] = {
-    "create": "created", "make": "created", "build": "created",
-    "write": "created", "author": "created", "develop": "created",
-    "use": "uses", "work": "works_on", "care": "cares_about",
-}
-
-
 def _try_add_entity(g: Dict, name: str, etype: str, conf: float, src: str,
                     rejected: List[str], **kwargs: Any) -> bool:
     """Validate (noise filters + type adjustment) then add. True if accepted."""
@@ -294,87 +269,20 @@ def _extract_with_spacy(g: Dict, text: str, source: str) -> Tuple[int, int]:
     if nlp is None:
         return _extract_with_regex(g, text, source)
     entities_n = 0
-    relations_n = 0
     rejected: List[str] = []
     doc = nlp((text or "")[:5000])
 
     # 1) Named entities
     for ent in doc.ents:
-        etype = _NER_TYPE.get(ent.label_, "unknown")
-        if _try_add_entity(g, ent.text, etype, 0.62, source, rejected,
+        etype = _NER_TYPE.get(ent.label_)
+        if etype is None:       # dates, counts, amounts: values, not things
+            continue
+        name = re.sub(r"^the\s+|['’]s$", "", ent.text.strip())
+        if _try_add_entity(g, name, etype, 0.62, source, rejected,
                            extra_tags=[ent.label_.lower()]):
             entities_n += 1
 
-    # 2) Typed relations + "is-a" typing from the dependency parse
-    for tok in doc:
-        if tok.pos_ != "VERB":
-            continue
-        subj = next((c for c in tok.children if c.dep_ in ("nsubj", "nsubjpass")), None)
-        if subj is None:
-            continue
-        subj_txt = _span_text(subj)
-        lemma = tok.lemma_.lower()
-
-        # "X is a/an Y" → type X from the hint Y (matches the old _IS_A behaviour)
-        if lemma == "be":
-            attr = next((c for c in tok.children if c.dep_ in ("attr", "acomp")), None)
-            if attr is not None and subj_txt[:1].isupper():
-                hint = attr.text.lower()
-                if _try_add_entity(g, subj_txt, _infer_type(subj_txt, hint), 0.66,
-                                   source, rejected, extra_tags=[hint]):
-                    entities_n += 1
-            continue
-
-        # Map the verb to a known relation type when possible; otherwise fall back
-        # to the verb lemma itself (_add_relation_inplace coerces unknown types to
-        # "related_to"). Previously EVERY non-whitelisted verb was dropped, which is
-        # why he learned almost no relations despite 200+ entities — his knowledge
-        # was a pile of disconnected nodes.
-        rel = _REL_VERBS.get(lemma)
-        obj = next((c for c in tok.children if c.dep_ in ("dobj", "obj")), None)
-        if obj is None:  # prepositional object: "works on Y", "lives in Y"
-            prep = next((c for c in tok.children if c.dep_ == "prep"), None)
-            if prep is not None:
-                obj = next((c for c in prep.children if c.dep_ == "pobj"), None)
-                if obj is not None and not rel:
-                    rel = f"{lemma}_{prep.text.lower()}"  # lives_in, works_on, performs_in
-        if not rel:
-            rel = lemma  # fall back to the bare verb (e.g. directed, founded, wrote)
-        if obj is None:
-            continue
-        obj_txt = _span_text(obj)
-        subj_type = "person" if rel == "cares_about" else "unknown"
-        if (_try_add_entity(g, subj_txt, subj_type, 0.60, source, rejected)
-                and _try_add_entity(g, obj_txt, "unknown", 0.58, source, rejected)):
-            _add_relation_inplace(g, subj_txt, rel, obj_txt, confidence=0.62, source=source)
-            entities_n += 2
-            relations_n += 1
-
-    # 2.5) Co-occurrence links — named entities mentioned together in a sentence are
-    # probably related. The SVO pass above only fires on a clean subject-verb-object
-    # parse, so most entity pairs were never connected. Chain-link the named entities
-    # within each sentence (consecutive pairs, not full N², to avoid an explosion) at
-    # low confidence; repeated co-occurrence reinforces the edge over time. This is
-    # what turns 200+ isolated nodes into an actual graph he can reason across.
-    try:
-        _cooc_added = 0
-        for sent in doc.sents:
-            seen: List[str] = []
-            for ent in sent.ents:
-                t = (ent.text or "").strip()
-                if len(t) > 2 and t.lower() not in _STOPWORDS and t not in seen:
-                    seen.append(t)
-            for i in range(len(seen) - 1):
-                if _cooc_added >= 8:
-                    break
-                if _add_relation_inplace(g, seen[i], "related_to", seen[i + 1],
-                                         confidence=0.4, source=source + ":cooc"):
-                    relations_n += 1
-                    _cooc_added += 1
-    except Exception as exc:  # NLP co-occurrence pass failed — record, keep what we have
-        record_failure("knowledge_graph_extract.cooccurrence", exc)
-
-    # 3) Proper-noun chunks NER missed (weakest signal)
+    # 2) Proper-noun chunks NER missed (weakest signal)
     for chunk in doc.noun_chunks:
         root = chunk.root
         if root.pos_ == "PROPN" and not root.ent_type_:
@@ -387,7 +295,7 @@ def _extract_with_spacy(g: Dict, text: str, source: str) -> Tuple[int, int]:
     if rejected:
         _log.debug("[kg] %s(spacy): rejected %d candidate(s): %s",
                    source, len(rejected), ", ".join(rejected[:8]))
-    return entities_n, relations_n
+    return entities_n, 0
 
 
 # Concept / definitional capture (LLM-free). The NER + proper-noun extractors
@@ -397,61 +305,72 @@ def _extract_with_spacy(g: Dict, text: str, source: str) -> Tuple[int, int]:
 # knowledge when the LLM is offline. Tulving (1972): episode → semantic.
 _RESEARCH_TOPIC_RE = re.compile(r"\[(?:research|read)\]\s+(.+?)\s*[:—]", re.IGNORECASE)
 _RESEARCHED_RE = re.compile(r"researched\s+['\"]([^'\"]{2,60})['\"]", re.IGNORECASE)
-_DEFINITION_RE = re.compile(
-    r"\b([a-z][a-z0-9][a-z0-9 \-]{1,38}?)\s+(?:is|are|was|were)\s+(?:a|an|the)\s+([a-z][a-z0-9 \-]{2,40})",
-    re.IGNORECASE,
-)
+
+
+def _apply_facts(g: Dict, text: str, source: str) -> Tuple[int, int]:
+    """Write the shared parser's facts into the graph (entities, typed relations,
+    and the defining phrase as an `is_a` / `means` property on the subject)."""
+    e = r = 0
+    for f in parse_facts(text, source):
+        # The word gates apply; the confidence is the fact's own.
+        sides = [f.subject] if f.relation == "means" else [f.subject, f.object]
+        if not all(_validate_candidate(n, "concept", 0.9, source)[0] for n in sides):
+            continue
+        defines = f.relation in ("is_a", "means")
+        etype = _infer_type(f.subject, f.object) if f.relation == "is_a" else "unknown"
+        if defines and etype == "unknown":
+            etype = "concept"
+        eid = _add_entity_inplace(g, f.subject, etype, confidence=f.confidence, source=source)
+        if not eid:
+            continue
+        e += 1
+        ent = g["entities"][eid]
+        if defines and ent.get("type") == "unknown":
+            ent["type"] = etype
+        kept = f.confidence >= USABLE
+        if f.relation != "means":
+            if not _add_relation_inplace(g, f.subject, f.relation, f.object,
+                                         confidence=f.confidence, source=source):
+                continue
+            r += 1
+            rel = next(x for x in g["relations"] if x.get("source_id") == eid
+                       and x.get("relation") == f.relation
+                       and x.get("target_id") == _entity_id(normalize_entity_name(f.object)))
+            kept = usable(rel)
+            if kept:         # a confirmed fact makes its subject usable too
+                ent["confidence"] = max(float(ent.get("confidence", 0.0)),
+                                        float(rel["confidence"]))
+        props = ent.setdefault("properties", {})
+        if defines and f.gloss and kept:
+            props[f.relation] = f.gloss[:120]
+    return e, r
 
 
 def _extract_definitional(g: Dict, text: str, source: str) -> Tuple[int, int]:
-    """
-    Capture concept entities from research/definitional text (no LLM):
-      - "[research] X: …" / "[read] X: …" / "Researched 'X'" → concept entity X
-      - "X is/are a/an Y"  (lowercase concept)               → concept X, X is_a Y
-    Every candidate still passes _validate_candidate (noise/stopword/conf gates).
-    """
-    e = r = 0
-    t = (text or "")[:1000]
-
-    m = _RESEARCH_TOPIC_RE.search(t) or _RESEARCHED_RE.search(t)
+    """The researched topic itself ("[research] X: …"), then every parsed fact."""
+    e = 0
+    t = strip_quarantine(text or "")
+    m = _RESEARCH_TOPIC_RE.search(t[:1000]) or _RESEARCHED_RE.search(t[:1000])
     if m:
         topic = m.group(1).strip().strip("'\"").strip()
         if topic and 2 <= len(topic) <= 60 and topic.lower() not in _STOPWORDS:
             ok, adj, _reason = _validate_candidate(topic, "concept", 0.62, "research")
             if ok:
-                _add_entity_inplace(g, topic, "concept", confidence=adj, source="research")
+                _add_entity_inplace(g, topic, "concept", confidence=adj, source=source)
                 e += 1
-
-    seen: Set[str] = set()
-    for dm in _DEFINITION_RE.finditer(t):
-        subj = dm.group(1).strip().lower()
-        obj = dm.group(2).strip().lower()
-        if subj in seen or subj in _STOPWORDS or len(subj.split()) > 4:
-            continue
-        seen.add(subj)
-        ok, adj, _reason = _validate_candidate(subj, "concept", 0.58, "definition")
-        if not ok:
-            continue
-        # Keep the definitional gloss as a property on the concept rather than
-        # spawning a long clause as its own entity node (that's graph noise).
-        _add_entity_inplace(g, subj, "concept", properties={"is_a": obj[:120]},
-                            confidence=adj, source="definition")
-        e += 1
-        # Only create a real is_a relation when the object is itself entity-like
-        # (short noun phrase), not a full definitional clause.
-        if obj and obj not in _STOPWORDS and 3 <= len(obj) and len(obj.split()) <= 3:
-            if _add_relation_inplace(g, subj, "is_a", obj, confidence=0.5, source="definition"):
-                r += 1
-    return e, r
+    e_facts, r_facts = _apply_facts(g, t, source)
+    return e + e_facts, r_facts
 
 
 def _extract_from_text_inplace(g: Dict, text: str, source: str) -> Tuple[int, int]:
     """
-    Extract entities + relations from text. Runs a concept/definitional pass
-    first (captures lowercase concepts research produces), then prefers spaCy NER
-    + dependency rule-matching, falling back to regex heuristics. All LLM-free.
+    Extract entities + relations from text (LLM-free). Facts come from the shared
+    parser (language/parse.py); names come from spaCy, or proper-noun patterns when
+    the model is missing. `source` is canonical: user:… / web:… / own_log.
     """
+    source = canonical_source(source)
     e_def, r_def = _extract_definitional(g, text, source)
+    text = clean_text(text, casual=is_user(source))
     if _spacy_available():
         try:
             e, r = _extract_with_spacy(g, text, source)
@@ -460,5 +379,3 @@ def _extract_from_text_inplace(g: Dict, text: str, source: str) -> Tuple[int, in
             _log.warning("[kg] spaCy extraction failed (%s) — regex fallback", exc)
     e, r = _extract_with_regex(g, text, source)
     return e_def + e, r_def + r
-
-

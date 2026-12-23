@@ -406,7 +406,7 @@ def research_topic(context: Dict[str, Any] = None, **_) -> str:
                          origin=ctx.pop("_topic_origin", None))
     try:
         from brain.cognition.knowledge_graph import observe as _kg_observe
-        _kg_observe(f"{topic} {result[:1200]}", source="web_research", context=ctx)
+        _kg_observe(f"{topic}.\n{result[:1200]}", source="web:web_research", context=ctx)
     except Exception as _e:
         record_failure("web_research.research_topic.knowledge_graph", _e)
     _last_research = now
@@ -512,7 +512,7 @@ def fetch_and_read(context: Dict[str, Any] = None, **_) -> str:
                          origin=ctx.pop("_url_origin", None))
     try:
         from brain.cognition.knowledge_graph import observe as _kg_observe
-        _kg_observe(f"{title} {text[:1600]}", source="fetch_and_read", context=ctx)
+        _kg_observe(f"{title}.\n{text[:1600]}", source=f"web:{url}", context=ctx)
     except Exception as _e:
         record_failure("web_research.fetch_and_read.knowledge_graph", _e)
     _last_fetch = now

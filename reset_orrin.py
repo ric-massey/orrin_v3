@@ -129,7 +129,7 @@ DEFAULTS: dict = {
     "emotion_function_map.json": {},
     "reflection_stats.json": {},
     # Previously "kept" but actually run-learned/contaminated — now always wiped:
-    "concepts.json":              [],   # was a seed lexicon; fills with stuckness tokens
+    "concepts.json":              {},   # was a seed lexicon; fills with stuckness tokens
     "attention_value_weights.json": {}, # learned salience per source
     # List-typed state files. These MUST reset to [] regardless of the shape currently
     # on disk — a prior corruption to a dict is exactly what tripped the boot

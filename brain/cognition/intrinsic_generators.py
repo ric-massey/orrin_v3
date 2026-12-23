@@ -26,7 +26,9 @@ from brain.cognition.intrinsic_helpers import (
 )
 from brain.cognition.intrinsic_objectives import objective_pressure, _serves_aspiration
 from brain.utils.felt_lexicon import felt_label
-from brain.utils.topic_clean import clean_topic, is_junk_topic, own_titles
+from brain.cognition.fact_trust import usable
+from brain.cognition.language.parse import topic_phrase
+from brain.utils.topic_clean import own_titles
 
 
 def _rounds_exhausted(title: str) -> bool:
@@ -58,12 +60,12 @@ def _concept_deepening_goals(limit: int = 4) -> List[Dict]:
         for e in (g.get("entities") or {}).values():
             if not isinstance(e, dict) or e.get("type") != "concept":
                 continue
-            if float(e.get("confidence", 0) or 0) < 0.45:
+            if not usable(e):       # unconfirmed: kept in the graph, not researched
                 continue
             name = _strip_goal_scaffold(str(e.get("name", "")))
             if len(name) <= 3 or not _acceptable_goal_subject(name):
                 continue
-            if is_junk_topic(name, own_titles()):   # B4: chrome / fragments / own titles
+            if topic_phrase(name) is None:   # B4: chrome / fragments / own titles
                 continue
             key = name.lower()
             if key in seen:
@@ -532,7 +534,7 @@ def _neighbour_topics(scan: int = _CLAIMS_SCAN) -> List[str]:
                 continue
             if str(r.get("predicate") or "").lower() not in _DEFINITIONAL_PREDICATES:
                 continue
-            name = clean_topic(str(r.get("subject") or ""), own, strict=True)
+            name = topic_phrase(r.get("subject"), own)
             if not name or len(name.split()) > _NEIGHBOUR_MAX_WORDS:
                 continue
             if asked and mentions(asked, name):

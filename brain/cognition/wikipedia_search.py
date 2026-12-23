@@ -70,8 +70,8 @@ def wikipedia_search(context: Dict[str, Any] = None) -> str:
     try:
         from brain.cognition.knowledge_graph import observe as _kg_observe
         _kg_observe(
-            f"{result['title']} {result['summary'][:1200]}",
-            source="wikipedia",
+            f"{result['title']}.\n{result['summary'][:1200]}",
+            source=f"web:wikipedia:{result['title']}",
             context=context,
         )
     except Exception as _e:

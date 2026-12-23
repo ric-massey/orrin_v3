@@ -35,6 +35,7 @@ _CHROME_TOPIC_RE = re.compile(
     r"\|"
     r"|\bsee more\b|\bsearch results\b|\bsuggestions\b|\bsign (?:in|up)\b|\blog in\b"
     r"|\bskip to\b|\bmain menu\b|\bcookie\b|\bsubscribe\b|\bnewsletter\b"
+    r"|\bsave article\b|\bread later\b|\bpreferred source\b"
     r"|\bfree encyclopedia\b|\bthis article\b|\bwikipedia\b",
     re.IGNORECASE)
 
@@ -66,6 +67,11 @@ def strip_chrome(sentence: str) -> str:
     """The prose after the last navigation marker; '' for infobox residue."""
     s = _CHROME_SPLIT_RE.split(str(sentence or ""))[-1].strip(" .,;:-")
     return "" if _INFOBOX_RE.search(s) else s
+
+
+def is_page_furniture(name: str) -> bool:
+    """Menu, button and banner text that reads like a name."""
+    return bool(_CHROME_TOPIC_RE.search(str(name or "")))
 
 
 def _norm(s: str) -> str:

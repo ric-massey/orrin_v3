@@ -21,12 +21,17 @@ _log = get_logger(__name__)
 
 from brain.paths import DATA_DIR
 from brain.utils.failure_counter import record_failure
+from brain.cognition.fact_trust import (
+    LOW_CONFIDENCE, OWN_LOG, USER_CONFIDENCE, canonical_source, usable,
+)
+from brain.cognition.language.parse import parse_facts
 _CONCEPTS_PATH = DATA_DIR / "concepts.json"
 _KB_PATH = DATA_DIR / "knowledge_base.json"
 _concepts_cache: Optional[Dict[str, Any]] = None
 _cache_mtime: float = 0.0
 _kb_cache: Optional[list] = None
 _kb_mtime: float = 0.0
+_MAX_UNEXPLAINED = 60
 
 _STOPWORDS = frozenset({
     "a", "an", "the", "is", "are", "was", "were", "be", "been", "being",
@@ -39,14 +44,21 @@ _STOPWORDS = frozenset({
 })
 
 
+def _read_store() -> Dict[str, Any]:
+    """concepts.json as a dict. Older lives wrote a bare word list to the same file;
+    those words carry no meaning, so they are dropped."""
+    raw = load_json(_CONCEPTS_PATH, default_type=dict)
+    return raw if isinstance(raw, dict) else {}
+
+
 def _load() -> Dict[str, Any]:
     global _concepts_cache, _cache_mtime
     try:
         mtime = _CONCEPTS_PATH.stat().st_mtime
         if _concepts_cache is not None and mtime == _cache_mtime:
             return _concepts_cache
-        raw = load_json(_CONCEPTS_PATH, default_type=dict) or {}
-        _concepts_cache = {k: v for k, v in raw.items() if not k.startswith("_")}
+        _concepts_cache = {k: v for k, v in _read_store().items()
+                           if not k.startswith("_") and isinstance(v, dict)}
         _cache_mtime = mtime
     except Exception:
         if _concepts_cache is None:
@@ -80,20 +92,21 @@ def lookup(word: str) -> Optional[Dict[str, Any]]:
     key = word.strip().lower()
     concepts = _load()
     entry = concepts.get(key)
-    if entry is None:
+    if entry is None or not usable(entry):
         return None
     return {"word": key, **entry}
 
 
 def _tokenize(text: str) -> List[str]:
-    tokens = re.findall(r"[a-z]+", text.lower())
+    tokens = re.findall(r"[a-z]+", str(text).lower())
     return [t for t in tokens if t not in _STOPWORDS and len(t) > 2]
 
 
 def _score(entry: Dict[str, Any], tokens: List[str], word: str) -> float:
     """Score a concept entry's relevance to the query tokens."""
     score = 0.0
-    if word in tokens:
+    parts = [w for w in word.split() if w not in _STOPWORDS]
+    if parts and all(w in tokens for w in parts):
         score += 3.0
     definition = (entry.get("definition") or "").lower()
     is_a = [x.lower() for x in (entry.get("is_a") or [])]
@@ -120,6 +133,8 @@ def query(text: str, limit: int = 5) -> List[Dict[str, Any]]:
     concepts = _load()
     scored = []
     for word, entry in concepts.items():
+        if not usable(entry):
+            continue
         s = _score(entry, tokens, word)
         if s > 0:
             scored.append((s, word, entry))
@@ -133,13 +148,17 @@ def learn(
     is_a: Optional[List[str]] = None,
     related: Optional[List[str]] = None,
     source: str = "conversation",
+    confidence: float = USER_CONFIDENCE,
 ) -> None:
-    """Persist a new or updated concept to concepts.json."""
+    """Persist a new or updated concept to concepts.json. A less trusted definition
+    never replaces a more trusted one."""
     if not word or not definition:
         return
     key = word.strip().lower()
     concepts = _load()
     existing = concepts.get(key) or {}
+    if existing.get("definition") and float(existing.get("confidence", 1.0)) > confidence:
+        return
     merged_is_a = list({*existing.get("is_a", []), *(is_a or [])})
     merged_related = list({*existing.get("related", []), *(related or [])})
     concepts[key] = {
@@ -147,9 +166,10 @@ def learn(
         "is_a": merged_is_a,
         "related": merged_related,
         "source": source,
+        "confidence": confidence,
     }
     try:
-        raw = load_json(_CONCEPTS_PATH, default_type=dict) or {}
+        raw = _read_store()
         raw[key] = concepts[key]
         save_json(_CONCEPTS_PATH, raw)
         _invalidate()
@@ -162,39 +182,46 @@ def learn(
         record_failure("concept_memory.learn", _e)
 
 
-_IS_A_PATTERNS = [
-    re.compile(r'\b(\w+)\s+is\s+a(?:n)?\s+([a-z][a-z\s]{1,30})', re.I),
-    re.compile(r'\b(\w+)\s+are\s+([a-z][a-z\s]{1,30})', re.I),
-    re.compile(r'\ba\s+(\w+)\s+is\s+([a-z][a-z\s]{1,40})', re.I),
-]
+def note_mentions(counts: Dict[str, int]) -> None:
+    """Record names met repeatedly but not yet explained. They carry no definition
+    and stay below the trust line, so they are never offered as knowledge."""
+    raw = _read_store()
+    for name, count in counts.items():
+        key = name.strip().lower()
+        if not key:
+            continue
+        entry = raw.setdefault(key, {"definition": "", "is_a": [], "related": [],
+                                     "source": OWN_LOG, "confidence": LOW_CONFIDENCE})
+        if isinstance(entry, dict):
+            entry["mentions"] = max(int(entry.get("mentions") or 0), int(count))
+    bare = [k for k, v in raw.items() if isinstance(v, dict) and not v.get("definition")
+            and not k.startswith("_")]
+    bare.sort(key=lambda k: raw[k].get("mentions", 0), reverse=True)
+    for k in bare[_MAX_UNEXPLAINED:]:
+        del raw[k]
+    save_json(_CONCEPTS_PATH, raw)
+    _invalidate()
 
 
-def learn_from_text(text: str, source: str = "conversation") -> None:
-    """
-    Extract definitional patterns ("X is a Y") from text and persist new concepts.
-    Only learns words not already in the store.
-    """
+def learn_from_text(text: str, source: str = "conversation", *, antecedent: str = "") -> List[str]:
+    """Persist the definitions ("X is a Y", "X means Y") stated in `text`. Returns
+    the words learned."""
     if not text:
-        return
-    if "[EXTERNAL" in text:
-        from brain.utils.content_quarantine import strip_quarantine
-        text = strip_quarantine(text)
-    concepts = _load()
-    for pattern in _IS_A_PATTERNS:
-        for m in pattern.finditer(text):
-            subject = m.group(1).strip().lower()
-            predicate = m.group(2).strip().lower().rstrip(".,;")
-            if (len(subject) < 3 or subject in _STOPWORDS
-                    or subject in concepts
-                    or len(predicate) < 3):
-                continue
-            category = predicate.split()[0] if predicate.split() else ""
-            learn(
-                word=subject,
-                definition=f"{subject.capitalize()} is a {predicate}.",
-                is_a=[category] if category and category not in _STOPWORDS else [],
-                source=source,
-            )
+        return []
+    learned: List[str] = []
+    for fact in parse_facts(text, canonical_source(source), antecedent=antecedent):
+        if fact.relation not in ("is_a", "means"):
+            continue
+        verb = "means" if fact.relation == "means" else "is"
+        learn(
+            word=fact.subject,
+            definition=f"{fact.subject[:1].upper()}{fact.subject[1:]} {verb} {fact.gloss or fact.object}.",
+            is_a=[fact.object.lower()] if fact.relation == "is_a" else [],
+            source=fact.source,
+            confidence=fact.confidence,
+        )
+        learned.append(fact.subject)
+    return learned
 
 
 def _kb_query(tokens: list, limit: int = 2) -> list:

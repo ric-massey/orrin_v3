@@ -79,6 +79,7 @@ class Records:
         self.completed = load("comp_goals.json", "completed_timestamp", "last_updated")
         self.failures = load("failures.jsonl", "ts")
         self.incidents = load("incidents.jsonl", "ts")
+        self.decisions = load("decision_record.jsonl", "ts")
         self.cycles = load("resource_history.jsonl", "ts")
 
     def span(self) -> Tuple[float, float]:
@@ -125,7 +126,8 @@ def write_hour(rec: Records, start: float, end: float) -> str:
     lines = [f"{t0:%a} {t0.day} {t0:%b}, {t0:%H:%M}–{t1:%H:%M}"]
     voice, cycles = within(rec.voice), within(rec.cycles)
     done, failed, broke = within(rec.completed), within(rec.failures), within(rec.incidents)
-    if not (voice or cycles or done or failed or broke):
+    choices = [(str(d.get("verdict")), str(d.get("text") or "")) for d in within(rec.decisions)]
+    if not (voice or cycles or done or failed or broke or choices):
         return lines[0] + "\n  No records.\n"
 
     def section(title: str, items: Iterable[str]) -> None:
@@ -137,6 +139,8 @@ def write_hour(rec: Records, start: float, end: float) -> str:
     alive_to = min(end, rec.span()[1])   # nothing is held after his last record
     goals = _held(rec.voice, "intent", start, alive_to)
     section("Working on", [f"“{_clip(t)}” ({max(1, round(s / 60))} min)" for t, s in goals if s >= 60][:4])
+    section("Chose", [_clip(t, 260) for v, t in choices if v == "chose"])
+    section("Declined or dropped", [_clip(t, 260) for v, t in choices if v != "chose"])
     section("Found out", [_clip(_subject(t[len("Answered:"):]), 260) for k, t in said if k == "closeout" and t.startswith("Answered:")])
     section("Couldn't answer", [_clip(_subject(t[len("Not answered:"):])) for k, t in said if k == "closeout" and t.startswith("Not answered:")])
     section("Said", [f"“{_clip(t)}”" for k, t in said if k in ("speech", "final")])

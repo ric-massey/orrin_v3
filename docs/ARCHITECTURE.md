@@ -250,8 +250,12 @@ Learning is spread across several mechanisms, each learning independently from t
 - **`thinking_depth`** — chooses shallow vs. deep chains for goal pursuit.
 - **Delayed-learning daemons** (`brain/eval/`) — credit can't always be scored at action time. The
   **evaluator** rewards a past decision when a memory it tagged is retrieved within ~50 cycles or
-  its goal closes within ~200. (How much each action relieves each demand is a fixed table in
-  `brain/motivation/substrate.py`, scaled by reward; it is not learned.)
+  its goal closes within ~200. (How much each action gives each demand is a fixed table in
+  `brain/motivation/substrate.py`, scaled by reward; how far the demand really fell is measured each
+  cycle and averaged in `brain/motivation/demand_expectations.py`, which topic choice uses.)
+- **Topic choice.** `brain/cognition/topic_worth.py` decides what to look into, or that nothing is
+  worth it. Reasons for and against are read from live state (`topic_reasons.py`), weighed by weights
+  learned from what earlier choices led to, and written in plain words to `decision_record.jsonl`.
 - **Self-shaping LLM (optional, OpenAI-only).** `brain/cognition/finetuning/finetune_pipeline.py`
   filters conversation traces with outcome ≥ 0.65, submits a fine-tune job, and on completion
   repoints `model_config.json` so generation drifts toward what has worked for *it*. Symbolic-only

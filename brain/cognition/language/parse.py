@@ -260,6 +260,10 @@ def _subjects(verb: Any, reader: _Reader, antecedent: str) -> Tuple[List[str], A
     if named is not None:
         return [str(named.text)], named[len(named) - 1], False
     subj = next((c for c in verb.children if c.dep_ in ("nsubj", "nsubjpass")), None)
+    if subj is None:
+        # "Holly is a plant": a proper noun opening the sentence, read as an adverb.
+        subj = next((c for c in verb.children if c.pos_ == "PROPN" and c.i == verb.i - 1
+                     and c.left_edge.is_sent_start and c.dep_ in ("advmod", "npadvmod")), None)
     if subj is None and verb.dep_ == "conj":
         subj = next((c for c in verb.head.children if c.dep_ in ("nsubj", "nsubjpass")), None)
     if subj is None:

@@ -17,7 +17,8 @@ import re
 import time
 import urllib.parse
 import urllib.request
-from typing import Any, Dict, Optional
+from datetime import datetime, timezone
+from typing import Any, Dict, List, Optional
 
 from brain.utils.log import log_activity
 from brain.cog_memory.long_memory import update_long_memory
@@ -35,6 +36,7 @@ from brain.cognition.web_fetch import (  # noqa: F401
 _log = get_logger(__name__)
 
 _RESEARCH_INTERVAL = 90.0     # at most once per 90 seconds
+_DECLINE_REST_S = 300.0       # with nothing worth looking into, look again after this
 _FETCH_INTERVAL    = 30.0     # URL fetching: at most once per 30 seconds
 _last_research: float = 0.0
 _last_fetch: float    = 0.0
@@ -101,21 +103,6 @@ def _write_research_memo(topic: str, body: str, ctx: Dict[str, Any],
 
 
 # ── Topic selection ─────────────────────────────────────────────────────────────
-
-_INTERESTING_FALLBACKS = [
-    "consciousness and subjective experience",
-    "quantum mechanics foundations",
-    "history of written language",
-    "emergence in complex systems",
-    "how memory works in the brain",
-    "philosophy of time",
-    "evolutionary biology and cooperation",
-    "general relativity explained",
-    "the nature of mathematics",
-    "stoic philosophy and daily life",
-]
-_fallback_idx = 0
-
 
 # Meta-research directives are instructions to research SOMETHING, not subjects
 # themselves ("Research a real topic and write what I find"). Using them as the
@@ -235,38 +222,52 @@ def _record_url_read(url: str) -> None:
             cache.pop(k, None)
 
 
-def _topic_from_knowledge_graph() -> str:
-    """
-    Pick a genuine subject from learned concepts: an under-explored concept entity
-    (few mentions) so research deepens what Orrin actually knows about rather than
-    echoing a goal title. Returns '' if no suitable concept exists yet.
-    """
+_KG_CANDIDATES = 8
+
+
+def _topics_from_knowledge_graph() -> List[str]:
+    """Concepts he has met and knows least about, for topic_worth to weigh: half the
+    least mentioned, half drawn from the rest so that ones that keep coming up are seen."""
     try:
+        from brain.cognition.fact_trust import usable
         from brain.cognition.knowledge_graph import _load_graph
         from brain.utils.topic_clean import is_junk_topic, own_titles
         own = own_titles()
-        g = _load_graph()
         concepts = [
-            e for e in (g.get("entities") or {}).values()
-            if e.get("type") == "concept"
-            and float(e.get("confidence", 0) or 0) >= 0.45
+            e for e in (_load_graph().get("entities") or {}).values()
+            if e.get("type") == "concept" and usable(e)
             and len(str(e.get("name", ""))) > 3
             and _is_concrete_topic(str(e.get("name", "")))
             and not is_junk_topic(str(e.get("name", "")), own)
         ]
-        if not concepts:
-            return ""
-        # Bias toward the least-explored: sample from the bottom decile by mentions.
+        random.shuffle(concepts)
         concepts.sort(key=lambda e: int(e.get("mentions", 1) or 1))
-        pool = concepts[: max(1, len(concepts) // 4)]
-        return str(random.choice(pool).get("name", "")).strip()[:100]
+        least, rest = concepts[: _KG_CANDIDATES // 2], concepts[_KG_CANDIDATES // 2:]
+        picked = least + random.sample(rest, min(len(rest), _KG_CANDIDATES // 2))
+        return [str(e.get("name", "")).strip()[:100] for e in picked]
     except Exception as _e:
-        record_failure("web_research._topic_from_knowledge_graph", _e)
-        return ""
+        record_failure("web_research._topics_from_knowledge_graph", _e)
+        return []
+
+
+def _topics_from_conversation() -> List[str]:
+    """Words he asked a person about, and things people named in the last day."""
+    from brain.cognition.fact_trust import user_source
+    from brain.cognition.language.parse import noun_phrases, topic_phrase
+    from brain.cognition.term_learning import curious_terms
+    from brain.paths import CHAT_LOG_FILE
+    from brain.utils.json_utils import load_json
+    names = curious_terms()[:5]
+    log: Any = load_json(CHAT_LOG_FILE, default_type=list)
+    since = datetime.fromtimestamp(time.time() - 86400.0, timezone.utc).isoformat()
+    for row in [r for r in log if isinstance(r, dict) and r.get("role") == "user"][-10:]:
+        if str(row.get("timestamp") or "") >= since[:19]:
+            names += noun_phrases(str(row.get("content") or ""), source=user_source(), names_only=True)
+    return [n for n in names if topic_phrase(n)]
 
 
 def _candidate_topics(context: Dict[str, Any]) -> list:
-    """Ordered (subject, origin) candidates. Every tier must pass BOTH gates:
+    """(subject, origin) candidates, in no particular order: topic_worth ranks them. Every tier must pass BOTH gates:
     concrete subject (not a 'research something' directive) AND external-safe (no
     internal goal titles, dates, wrappers — those produced the Daily Harvest
     loop). The origin tag is the R10-3 provenance: only "goal" content may file
@@ -280,10 +281,21 @@ def _candidate_topics(context: Dict[str, Any]) -> list:
         if title and len(title) > 5 and _is_concrete_topic(title) and _is_external_subject(title):
             cands.append((title[:100], "goal"))
 
-    # 2. A genuine, under-explored concept Orrin has actually learned about.
-    kg_topic = _topic_from_knowledge_graph()
-    if kg_topic and _is_concrete_topic(kg_topic) and _is_external_subject(kg_topic):
-        cands.append((kg_topic, "knowledge_graph"))
+    # 2. Concepts he has met, subjects his own research kept naming, and what people
+    # brought up.
+    def _more(origin: str, load: Any) -> None:
+        try:
+            cands.extend((t, origin) for t in load() if _is_concrete_topic(t) and _is_external_subject(t))
+        except Exception as _e:
+            record_failure(f"web_research._candidate_topics.{origin}", _e)
+
+    def _neighbours() -> List[str]:
+        from brain.cognition.intrinsic_generators import _neighbour_topics
+        return _neighbour_topics()[:6]
+
+    _more("knowledge_graph", _topics_from_knowledge_graph)
+    _more("neighbour", _neighbours)
+    _more("conversation", _topics_from_conversation)
 
     # 3. Active threads (concrete titles only)
     try:
@@ -310,26 +322,19 @@ def _candidate_topics(context: Dict[str, Any]) -> list:
     return cands
 
 
-def _pick_topic(context: Dict[str, Any]) -> str:
-    """First candidate not recently tried; rotating fallbacks otherwise.
-    Returns '' when everything was tried recently (caller should no-op).
-    Stashes the winning candidate's provenance in context["_topic_origin"]."""
-    global _fallback_idx
-
-    for cand, origin in _candidate_topics(context):
-        if not _topic_recently_tried(cand):
-            context["_topic_origin"] = origin
-            return cand
-
-    # Rotating fallback list of interesting topics
-    for _ in range(len(_INTERESTING_FALLBACKS)):
-        topic = _INTERESTING_FALLBACKS[_fallback_idx % len(_INTERESTING_FALLBACKS)]
-        _fallback_idx += 1
-        if not _topic_recently_tried(topic):
-            context["_topic_origin"] = "fallback"
-            return topic
-
-    return ""
+def _pick_topic(context: Dict[str, Any], action: str = "research_topic") -> str:
+    """The candidate worth looking into (cognition/topic_worth.py), or '' to decline.
+    Leaves its provenance in context["_topic_origin"] and, on a decline, the stated
+    reason in context["_topic_declined"]."""
+    from brain.cognition.topic_worth import choose
+    context.pop("_topic_declined", None)
+    fresh = [(t, origin) for t, origin in _candidate_topics(context) if not _topic_recently_tried(t)]
+    picked, line = choose(fresh, context, action)
+    if picked is None:
+        context["_topic_declined"] = line
+        return ""
+    context["_topic_origin"] = picked.origin
+    return picked.subject
 
 
 def research_resting() -> bool:
@@ -359,11 +364,14 @@ def research_topic(context: Dict[str, Any] = None, **_) -> str:
         return {"changed": False, "throttled": True,
                 "reason": f"research throttled — {secs}s remaining"}
 
+    from brain.cognition.findings import ANSWERED, findings_about
+    from brain.cognition.topic_worth import note_answer, withdraw
     ctx = context or {}
     topic = _pick_topic(ctx)
     if not topic:
-        _last_research = now
-        return {"changed": False, "reason": "no fresh topic — everything tried recently"}
+        _last_research = now + _DECLINE_REST_S - _RESEARCH_INTERVAL
+        return {"changed": False, "declined": True,
+                "reason": ctx.pop("_topic_declined", "") or "no topic worth looking into"}
     log_activity(f"[web_research] Researching topic: '{topic}'")
 
     # Try DuckDuckGo first (richer, faster)
@@ -383,12 +391,17 @@ def research_topic(context: Dict[str, Any] = None, **_) -> str:
     if not result and refused:
         # No negative cache: the topic was never looked up.
         _last_research = now
+        withdraw(topic, refused)
         return {"changed": False, "throttled": True, "reason": f"research refused — {refused}"}
 
     if not result:
         _last_research = now
         _record_topic_attempt(topic, success=False)
+        note_answer(topic, False, actions=("research_topic",))
         return {"changed": False, "reason": f"found nothing for '{topic}' — cached as negative, will not retry soon"}
+
+    learned, _facts = findings_about(topic, result, "web:web_research")   # before it is stored
+    note_answer(topic, learned >= ANSWERED, actions=("research_topic",))
 
     # Quarantine: this text comes from the open web (DDG/Wikipedia) and will
     # flow into prompts that drive goals and action selection (Finding 7).
@@ -421,7 +434,7 @@ def research_topic(context: Dict[str, Any] = None, **_) -> str:
     text = f"Researched '{topic}': {result[:300]}..."
     try:
         from brain.cognition.exploration_value import ReachOutcome, record_reach_outcome
-        gain = record_reach_outcome("research_topic", text, None, ctx)
+        gain = record_reach_outcome("research_topic", text, learned, ctx)
         ctx["_last_reach_outcome"] = ReachOutcome(
             "world", acted=True, is_external=True, info_gain=gain,
             created_memory=True, satisfied_curiosity=gain > 0.0,
@@ -521,6 +534,8 @@ def fetch_and_read(context: Dict[str, Any] = None, **_) -> str:
     _write_research_memo(title, f"{text}\n\n(read from: {url})", ctx,
                          source="fetch_and_read",
                          origin=ctx.pop("_url_origin", None))
+    from brain.cognition.findings import findings_about
+    learned, _facts = findings_about(title, text[:1600], f"web:{url}", title_only=True)
     try:
         from brain.cognition.knowledge_graph import observe as _kg_observe
         _kg_observe(f"{title}.\n{text[:1600]}", source=f"web:{url}", context=ctx)
@@ -531,7 +546,7 @@ def fetch_and_read(context: Dict[str, Any] = None, **_) -> str:
     result_text = f"Read '{title}': {text[:400]}..."
     try:
         from brain.cognition.exploration_value import ReachOutcome, record_reach_outcome
-        gain = record_reach_outcome("fetch_and_read", result_text, None, ctx)
+        gain = record_reach_outcome("fetch_and_read", result_text, learned, ctx)
         ctx["_last_reach_outcome"] = ReachOutcome(
             "world", acted=True, is_external=True, info_gain=gain,
             created_memory=True, satisfied_curiosity=gain > 0.0,

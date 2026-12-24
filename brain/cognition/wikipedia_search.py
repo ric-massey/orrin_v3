@@ -26,25 +26,31 @@ def wikipedia_resting() -> bool:
     return time.time() - _LAST_WIKI_TS < _MIN_INTERVAL_S
 
 
-def wikipedia_search(context: Dict[str, Any] = None) -> str:
+def wikipedia_search(context: Dict[str, Any] = None) -> Any:
     """Look up a Wikipedia article driven by current exploration_drive or active threads."""
     global _LAST_WIKI_TS
     now = time.time()
     if now - _LAST_WIKI_TS < _MIN_INTERVAL_S:
         return "Already searched Wikipedia recently — waiting before looking again."
 
+    from brain.cognition.findings import ANSWERED, findings_about
+    from brain.cognition.topic_worth import note_answer, withdraw
     context = context or {}
     query = _pick_query(context)
     _LAST_WIKI_TS = now   # a lookup that finds nothing rests too
     if not query:
-        return "No query formed for Wikipedia."
+        return {"changed": False, "declined": True,
+                "reason": context.pop("_topic_declined", "") or "no topic worth looking into"}
 
     try:
         result = _wiki_summary(query)
-    except WebRefused:
+    except WebRefused as exc:
+        withdraw(query, str(exc))
         return "Wikipedia is refusing requests right now — waiting before looking again."
     from brain.cognition.web_research import _record_topic_attempt
     _record_topic_attempt(query, success=bool(result))
+    learned, _facts = findings_about(query, result["summary"], "web:wikipedia") if result else (0.0, [])
+    note_answer(query, learned >= ANSWERED, actions=("wikipedia_search",))
     if not result:
         return f"Wikipedia had nothing for '{query}'."
 
@@ -74,7 +80,7 @@ def wikipedia_search(context: Dict[str, Any] = None) -> str:
     text = f"Wikipedia on '{result['title']}': {result['summary'][:200]}"
     try:
         from brain.cognition.exploration_value import ReachOutcome, record_reach_outcome
-        gain = record_reach_outcome("wikipedia_search", text, None, context)
+        gain = record_reach_outcome("wikipedia_search", text, learned, context)
         context["_last_reach_outcome"] = ReachOutcome(
             "world", acted=True, is_external=True, info_gain=gain,
             created_memory=True, satisfied_curiosity=gain > 0.0,
@@ -90,7 +96,7 @@ def _pick_query(context: Dict[str, Any]) -> str:
     to fall back to his first core value: Run 14 got the "Growth" article 31 times and
     955 failed lookups."""
     from brain.cognition.web_research import _pick_topic
-    return _pick_topic(dict(context))
+    return _pick_topic(context, "wikipedia_search")
 
 
 def _wiki_summary(query: str, timeout: int = 8) -> Optional[Dict]:

@@ -137,7 +137,7 @@ def test_the_conscious_lane_keeps_the_page_for_later(monkeypatch):
     ph.note_limited(url)
     assert web_research.fetch_and_read({})["throttled"]
     assert not web_research._url_recently_read(url)
-    monkeypatch.setattr(web_research, "_pick_topic", lambda ctx: "kombucha")
+    monkeypatch.setattr(web_research, "_pick_topic", lambda ctx, *a: "kombucha")
     assert "refusing" in wikipedia_search.wikipedia_search({})
 
 

@@ -28,7 +28,7 @@ from brain.cognition.intrinsic_objectives import objective_pressure, _serves_asp
 from brain.utils.felt_lexicon import felt_label
 from brain.cognition.fact_trust import usable
 from brain.cognition.language.parse import topic_phrase
-from brain.utils.topic_clean import own_titles
+from brain.utils.topic_clean import own_titles, world_subject
 
 
 def _rounds_exhausted(title: str) -> bool:
@@ -597,30 +597,53 @@ def _met_in_conversation_goals(limit: int = 1) -> List[Dict]:
     return out
 
 
-def _seed_topic_goals(limit: int = 2) -> List[Dict]:
-    """B6 bootstrap (smoke life 2026-10-08): a newborn life has no claims and an
-    almost empty knowledge graph, so neighbour/concept generators offer nothing
-    and the daemon lane sat silent for the whole 2,000-cycle smoke life. When the
-    pool holds no research candidate, propose research on the curated starter
-    topics (web_research's fallback list) directly, appetite-weighted — the
-    daemon gets work without waiting for research_topic to be picked."""
-    from brain.cognition.intrinsic_helpers import topic_appetite
-    from brain.cognition.web_research import _INTERESTING_FALLBACKS
-    scored = [(t, topic_appetite(f"Understand {t} more deeply")) for t in _INTERESTING_FALLBACKS]
-    out: List[Dict] = []
-    for topic in _weighted_sample(scored, limit):
-        out.append(_mk_goal(
-            f"Understand {topic} more deeply",
-            f"A starting topic: find out what is actually known about {topic} and "
-            f"write the sourced finding to long memory.",
-            driven_by="world_knowledge",
-            milestones=[f"{topic} was researched from outside sources.",
-                        f"A sourced finding about {topic} was written to long memory."],
-            kind="research", requires_artifact=True,
-            spec={"queries": [topic, f"{topic} explained"], "synth_kind": "memo"},
-            question=f"What actually is {topic}, beyond the mentions I keep seeing?",
-        ))
-    return out
+# ── Which research is worth doing ──────────────────────────────────────────────
+# The verdicts on the pool built last, by goal title, so a birth can state its reasons.
+_judged: Dict[str, Any] = {}
+
+
+def _research_subject(g: Dict) -> str:
+    """The topic a research goal would look up, or '' for a question that names none
+    ("Are these genuinely useful, or selected by inertia?")."""
+    query = str(((g.get("spec") or {}).get("queries") or [""])[0])
+    title = _strip_goal_scaffold(str(g.get("title", "")))
+    named = world_subject(query) or world_subject(title)
+    return named or ("" if "?" in query + title else query or title)
+
+
+def _worth_researching(pool: List[Dict], context: Dict[str, Any]) -> List[Dict]:
+    """The pool with its research goals weighed by cognition/topic_worth.py: the ones
+    worth doing, best first, ahead of the rest. When none is, that is recorded with its
+    reasons and the pool simply holds no research this time."""
+    from brain.cognition.topic_worth import choose, note_decline, rank
+    _judged.clear()
+    by_subject: Dict[str, Dict] = {}
+    for g in pool:
+        if str(g.get("kind", "")) == "research" and _research_subject(g):
+            by_subject.setdefault(_research_subject(g).lower(), g)
+    rest = [g for g in pool if str(g.get("kind", "")) != "research"]
+    if not by_subject:
+        choose([], context, "research_goal")      # states that nothing named a topic
+        return rest
+    ranked = rank([(_research_subject(g), "goal_pool") for g in by_subject.values()],
+                  context, "research_goal")
+    worth = [j for j in ranked if j.value > 0]
+    if not worth:
+        note_decline(ranked[0], "research_goal", ranked)
+        return rest
+    kept = []
+    for j in worth:
+        g = by_subject[j.subject.lower()]
+        _judged[str(g.get("title", ""))] = (j, ranked)
+        kept.append(g)
+    return kept + rest
+
+
+def _note_research_birth(g: Dict, context: Dict[str, Any]) -> None:
+    verdict = _judged.pop(str(g.get("title", "")), None)
+    if verdict is not None:
+        from brain.cognition.topic_worth import note_choice
+        g["why_chosen"] = note_choice(verdict[0], context, "research_goal", verdict[1])
 
 
 # ── Intake → output laddering (P5 / G2) ────────────────────────────────────────
@@ -1037,8 +1060,8 @@ def _build_symbolic_pool(context: Dict[str, Any], long_mem: list) -> List[Dict]:
     candidates += _tension_goals(context)
     candidates += _autobiographical_continuity_goals()
     candidates += _characterization_goals()
-    candidates += _neighbour_topic_goals()
-    candidates += _met_in_conversation_goals()
+    candidates += _neighbour_topic_goals(limit=6)
+    candidates += _met_in_conversation_goals(limit=3)
     # P5 — polyculture: making + contact generators so the pool can finally serve
     # ALL FOUR aspirations, not just intake/introspection. These emit artifact-gated
     # output_producing / genuine_contact goals (fail-able via P2).
@@ -1046,9 +1069,7 @@ def _build_symbolic_pool(context: Dict[str, Any], long_mem: list) -> List[Dict]:
     candidates += _contact_goals(context, long_mem)
 
     pool = _filter_pool(candidates, _active_goal_titles(), time.time())
-    if not any(str(g.get("kind", "")) == "research" for g in pool):
-        pool += _filter_pool(_seed_topic_goals(), _active_goal_titles(), time.time())
-    return pool
+    return _worth_researching(pool, context)
 
 
 def _pick_primary_from_pool(context: Dict[str, Any], pool: List[Dict]) -> Optional[Dict]:
@@ -1056,6 +1077,9 @@ def _pick_primary_from_pool(context: Dict[str, Any], pool: List[Dict]) -> Option
     over the birth-mix-quota'd pool. Returns None when the quotas empty the pool."""
     if not pool:
         return None
+    # Which research topic was settled by its worth: only the best one competes here.
+    research = [g for g in pool if str(g.get("kind", "")) == "research"]
+    pool = [g for g in pool if g not in research[1:]]
     # B4.2 — cap any single aspiration's share of the candidate pool at ~50% so
     # generation itself isn't a monoculture (before the birth-rate quota narrows it).
     pool = _cap_candidate_aspiration_share(pool)
@@ -1159,6 +1183,7 @@ def _varied_symbolic_goals(context: Dict[str, Any], long_mem: list,
 
     for g in batch:
         _record_birth(g)   # AR5 — the quota watches actual births
+        _note_research_birth(g, context)
     return batch
 
 
@@ -1173,4 +1198,5 @@ def _varied_symbolic_goal(context: Dict[str, Any], long_mem: list) -> Optional[D
     if chosen is None:
         return None
     _record_birth(chosen)
+    _note_research_birth(chosen, context)
     return chosen

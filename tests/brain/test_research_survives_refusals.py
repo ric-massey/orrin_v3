@@ -97,7 +97,7 @@ def test_research_topic_does_not_write_off_a_refused_topic(monkeypatch):
     _Web(monkeypatch, refusals=99)
     monkeypatch.setattr(wr, "_last_research", 0.0)
     monkeypatch.setattr(wr, "_topic_cache", {})
-    monkeypatch.setattr(wr, "_pick_topic", lambda ctx: "formal logic")
+    monkeypatch.setattr(wr, "_pick_topic", lambda ctx, *a: "formal logic")
     out = wr.research_topic({})
     assert out["throttled"] and "refused" in out["reason"]
     assert not wr._topic_recently_tried("formal logic")

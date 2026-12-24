@@ -376,6 +376,9 @@ def stamp_closeout(goal: Dict[str, Any]) -> Optional[bool]:
         goal["answered"] = bool(answered)
         if answer:
             goal["answer"] = answer
+        if goal.get("kind") == "research":
+            from brain.cognition.topic_worth import note_goal_closed
+            note_goal_closed(goal, bool(answered))
         # The transcript (voice.py): closing a question — answered or honestly not —
         # is him reporting on his own work, in the question's and the scorer's own
         # words. No phrasing is invented here beyond the verdict word.

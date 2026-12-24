@@ -151,5 +151,7 @@ def _note_decision(row: Dict[str, Any], changed: bool) -> None:
                     r["decisions_changed"] = int(r.get("decisions_changed", 0) or 0) + 1
                 break
         save_json(_FILE, rows[-_MAX_ROWS:])
+        from brain.cognition.topic_worth import note_informed
+        note_informed(str(row.get("question") or ""))
     except Exception as exc:
         record_failure("answer_use._note_decision", exc)

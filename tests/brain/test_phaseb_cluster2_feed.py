@@ -182,18 +182,20 @@ def test_direct_commit_never_picks_a_daemon_only_goal():
     assert _select_commit_proposal([char, other], {}) is other
 
 
-def test_newborn_pool_still_offers_research(monkeypatch, tmp_path):
-    """The smoke life's KG held 2 concepts and no claims: the pool offered no
-    research and the daemon lane was silent all life."""
+def test_pool_with_no_topic_says_so(monkeypatch, tmp_path):
+    """No concepts, claims or conversation: no research is invented from a topic list,
+    and the decline is on record."""
+    from brain.cognition import decision_record as dr
     from brain.cognition import intrinsic_generators as ig
     monkeypatch.setattr("brain.paths.GOALS_DIR", tmp_path)
+    monkeypatch.setattr(dr, "DECISION_RECORD_FILE", tmp_path / "decisions.jsonl")
+    monkeypatch.setattr(dr, "_recent", {})
     monkeypatch.setattr("brain.cognition.knowledge_graph._load_graph",
                         lambda: {"entities": {}, "relations": []})
+    monkeypatch.setattr("brain.cognition.term_learning.curious_terms", lambda: [])
     pool = ig._build_symbolic_pool({}, [])
-    research = [g for g in pool if g.get("kind") == "research"]
-    assert research
-    from brain.cognition.web_research import _INTERESTING_FALLBACKS
-    assert any(g["spec"]["queries"][0] in _INTERESTING_FALLBACKS for g in research)
+    assert not [g for g in pool if g.get("kind") == "research"]
+    assert "names a topic" in dr.recent_decisions()[-1]["text"]
 
 
 def test_throttle_is_flagged_not_a_noop(monkeypatch):
@@ -208,7 +210,7 @@ def test_noop_rule_spares_throttles():
     """B7 as fixed after smoke life 1: {"changed": False} is a no-op; a throttle
     is the action resting; anything else is a real result."""
     from brain.cognition.action_accounting import is_noop_result
-    assert is_noop_result({"changed": False, "reason": "no fresh topic — everything tried recently"})
+    assert is_noop_result({"changed": False, "reason": "found nothing for 'tides'"})
     assert is_noop_result({"changed": False, "reason": "No URL found to read right now."})
     assert not is_noop_result({"changed": False, "throttled": True, "reason": "research throttled"})
     assert not is_noop_result({"changed": True})

@@ -29,6 +29,7 @@ _log = get_logger(__name__)
 ASK_GAP_S = 300.0                  # between any two such questions
 ASK_AGAIN_S = 7 * 86400.0          # before asking about the same word again
 ANSWER_WINDOW_S = 30 * 60.0        # a later message is no longer an answer
+QUEUE_S = 86400.0                  # a question saved for the next message lapses after this
 ANSWER_TURNS = 2                   # messages to wait through ("one sec")
 CONTEXT_WINDOW_S = 15 * 60.0       # how long "it" can point at the previous message
 _MAX_ASKED = 200
@@ -207,6 +208,7 @@ def _run_turn(text: str, context: Dict[str, Any], turn: Dict[str, Any]) -> None:
                 if pending["turns"] >= ANSWER_TURNS:
                     pending = {}
         state["pending"] = pending
+        queued = _queued(state, now)
         named = noun_phrases(text, source=source)
         if named:
             facts_here = parse_facts(text, source, antecedent=antecedent)
@@ -214,9 +216,31 @@ def _run_turn(text: str, context: Dict[str, Any], turn: Dict[str, Any]) -> None:
             state["last_named"] = {"term": topic, "source": source, "ts": now}
     _store(statement, source, antecedent, context)
     turn["known"] = _known_definition(text, source)
+    if not unknown and queued and "?" not in text and not _GREETING_RE.match(text):
+        unknown = queued
     if unknown and not turn["confirm"] and not knows(unknown):
         turn["ask"] = unknown
         turn["quote"] = _quote_from_last_reply(unknown)
+
+
+def _queued(state: Dict[str, Any], now: float) -> str:
+    row = state.get("queued") or {}
+    return str(row.get("term") or "") if now - float(row.get("ts") or 0) < QUEUE_S else ""
+
+
+def can_ask(term: str) -> bool:
+    """Has this word not been asked about lately? (When to ask is may_ask's business.)"""
+    state: Any = load_json(TERM_QUESTIONS_FILE, default_type=dict)
+    rows = (state.get("asked") or []) if isinstance(state, dict) else []
+    return not any(r.get("term", "").lower() == term.lower()
+                   and time.time() - float(r.get("ts") or 0) < ASK_AGAIN_S for r in rows)
+
+
+def queue_ask(term: str) -> None:
+    """Ask about `term` at the next message that leaves room for it, instead of
+    looking it up (cognition/topic_worth.py)."""
+    with modify_json(TERM_QUESTIONS_FILE, default_type=dict) as state:
+        state["queued"] = {"term": term, "ts": time.time()}
 
 
 def may_ask(term: str) -> bool:
@@ -238,6 +262,8 @@ def note_asked(term: str, context: Dict[str, Any]) -> None:
     with modify_json(TERM_QUESTIONS_FILE, default_type=dict) as state:
         state["pending"] = {"term": term, "source": user_source(context), "ts": now, "turns": 0}
         state["asked"] = ([*(state.get("asked") or []), {"term": term, "ts": now}])[-_MAX_ASKED:]
+        if (state.get("queued") or {}).get("term", "").lower() == term.lower():
+            state["queued"] = {}
     note_curious(term)
     log_activity(f"[term_learning] asked about '{term}'")
 

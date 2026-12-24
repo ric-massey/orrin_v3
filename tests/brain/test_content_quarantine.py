@@ -100,7 +100,7 @@ def test_research_topic_quarantines_result(monkeypatch):
     monkeypatch.setattr(web_research, "update_long_memory", fake_update_long_memory)
     monkeypatch.setattr(web_research, "update_working_memory", fake_update_working_memory)
     monkeypatch.setattr(web_research, "_last_research", 0.0)
-    monkeypatch.setattr(web_research, "_pick_topic", lambda ctx: "black holes")
+    monkeypatch.setattr(web_research, "_pick_topic", lambda ctx, *a: "black holes")
     monkeypatch.setattr(web_research, "_ddg_search", lambda topic: INJECTION)
 
     result = web_research.research_topic({})

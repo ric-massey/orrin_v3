@@ -154,6 +154,8 @@ def finalize_cycle(context: Context, result: Any, reward: Any, affect_state: Any
     _ran = context.get("_step_outcome")
     if isinstance(_ran, dict) and _ran.get("fn") and _ran.get("cycle") == context.get("_cycle_index"):
         _cycle_fn = str(_ran["fn"])
+    if context.pop("_declined_this_cycle", False):
+        _cycle_fn = ""      # nothing ran: no plasticity, demand relief or outward credit
     # Expose the chosen function so finalize.py's outward reward scorer can read it.
     context["last_function_chosen"] = _cycle_fn
 
@@ -192,7 +194,10 @@ def finalize_cycle(context: Context, result: Any, reward: Any, affect_state: Any
         record_failure("ORRIN_loop.drive_satisfy", _dse)
     try:
         from brain.motivation import substrate as _motiv_mod
-        _motiv_mod.evaluate_cycle_satisfaction(_cycle_fn, reward)
+        _relief = _motiv_mod.evaluate_cycle_satisfaction(_cycle_fn, reward)
+        if _relief:
+            from brain.cognition.topic_worth import note_relief
+            note_relief(_cycle_fn, _relief)
     except Exception as _mse:
         record_failure("ORRIN_loop.motivation_satisfy", _mse)
     # Meta-controller threshold bandit: record outcome so UCB1 can adapt

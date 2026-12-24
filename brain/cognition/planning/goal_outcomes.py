@@ -448,6 +448,9 @@ def mark_goal_failed(goal: Dict[str, Any], reason: str = "", context: Optional[D
     except ImportError:
         pass
     goal["status"] = "failed"
+    if goal.get("kind") == "research":
+        from brain.cognition.topic_worth import note_goal_closed
+        note_goal_closed(goal, False)
     # G1 (Run 11 §3): a failed MAKING attempt resets the ladder streak (the
     # rung stands — one setback is not evidence the competence was fake).
     if goal.get("requires_artifact"):

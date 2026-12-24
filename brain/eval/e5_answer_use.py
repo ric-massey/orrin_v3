@@ -302,9 +302,9 @@ def orrin_selector_decider(p: Problem, answer, seed: int) -> str:
     # Import the selector BEFORE writing the candidate list: importing the
     # cognition registry persists the whole registry to that same file.
     from brain.think.think_utils.select_function import select_function
-    from brain.think.think_utils.selection.candidates import _load_action_defs
+    from brain.think.think_utils.selection.candidates import _is_dispatchable, _load_action_defs
     from brain.cognition import answer_citation, growth_ladder
-    import brain.registry.cognition_registry  # noqa: F401  (rewrites the list file on load; do it now)
+    _is_dispatchable(p.candidates[0])  # loads the registry, which rewrites the list file; do it now
 
     d = Path(DATA_DIR)
     if d.exists():

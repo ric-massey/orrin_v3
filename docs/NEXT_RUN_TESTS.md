@@ -34,6 +34,16 @@ Added to the rows below for the next life. Tests are built from Run 14's own fil
 | G1 | accuracy of `probe_code_world` on commands never run before, against chance | never ran | above chance by ≥ 0.10 |
 | W1 | research goals failed "no URLs to fetch" while a site was rate limiting | 13 failed on HTTP 429 | 0 |
 
+**Choosing what to look into (2026-12-24, `cognition/topic_worth.py`)**
+
+| # | Observable | Run 14 | Pass |
+|---|---|---|---|
+| D1 | research goals and lookups on the old fallback-list topics | 10 of the 10 topics had research goals | 0 unless he met the topic himself |
+| D2 | declines with stated reasons (`decision_record.jsonl`) | 0 | > 0, and none without a reason |
+| D3 | research choices citing a goal, thread, aspiration, value, demand, opinion or Ric | not measured | > 50 % |
+| D4 | share of finished research that answered its question, first half of the life against second | not measured | rises |
+| D5 | cycles before the first research choice in a new life | list-fed | read it: with no list he must meet a topic first |
+
 P6 needs someone to talk to him. Say a word he will not know, answer the question, and
 ask "what is X?" later.
 

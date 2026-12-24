@@ -368,15 +368,16 @@ def execute_cognition_function(
                 log_activity(f"Executed: {fn_name}")
             _push_event("function_executed", fn=fn_name, cycle=get_cycle_count())
             _fn_str = str(fn_result or "")
+            from brain.cognition.action_accounting import is_noop_result, note_if_declined
+            if note_if_declined(context, fn_name, fn_result):
+                return context, 0.0, False
             _is_failure = _dispatch_failed or (
                 _fn_str.startswith("❌") or
                 _fn_str.startswith("Failed") or
                 "ERROR" in _fn_str[:30]
             )
             _status_r = 0.1 if _is_failure else 0.5
-            # B7 (Run 13): an explicit no-op ({"changed": False}, not a throttle) earns no
-            # reward, isn't consequential, and its streak ends the breaker's exemption.
-            from brain.cognition.action_accounting import is_noop_result
+            # B7 (Run 13): a no-op ({"changed": False}) earns no reward and is not consequential.
             _noop = is_noop_result(fn_result)
             _noops = context.setdefault("_fn_noop_streak", {})
             _noops[fn_name] = int(_noops.get(fn_name, 0)) + 1 if _noop else 0

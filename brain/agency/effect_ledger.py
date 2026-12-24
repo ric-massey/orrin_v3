@@ -808,7 +808,10 @@ def mark_reused_path(path: Any, *, citing_goal_id: Optional[str] = None) -> Opti
         h = hash_for_path(path)
         if not h:
             return None
-        return mark_reused(h, path=_norm_path(path), citing_goal_id=citing_goal_id)
+        n = mark_reused(h, path=_norm_path(path), citing_goal_id=citing_goal_id)
+        from brain.cognition.topic_worth import note_reused_file
+        note_reused_file(path)
+        return n
     except Exception as exc:
         record_failure("effect_ledger.mark_reused_path", exc)
         return None

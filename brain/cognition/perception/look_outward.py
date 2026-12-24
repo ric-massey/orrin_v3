@@ -165,19 +165,19 @@ def ingest_outward_result(result_text: str, query: str, context: Dict[str, Any] 
         extra={"source": "outward", "query": query},
     )
     log_private(f"[look_outward:result] {result_text[:200]}")
-    # Feed knowledge graph — extract entities/relations from web result — and use the
-    # graph delta as the information-gain signal that updates look_outward's
-    # habituation (reach_value). A result that grows the graph keeps the outward drive
-    # live; one that adds nothing satiates it.
-    _kg_delta = None
+    # What the result says about the query's own subject is the information gain that
+    # updates look_outward's habituation (reach_value). Read it before it is stored.
+    from brain.cognition.findings import findings_about
+    from brain.utils.topic_clean import world_subject
+    _learned, _facts = findings_about(world_subject(query) or query, result_text[:600], "web:web_search")
     try:
         from brain.cognition.knowledge_graph import observe as _kg_observe
-        _kg_delta = _kg_observe(query + ".\n" + result_text[:600], source="web_search", context=context)
+        _kg_observe(query + ".\n" + result_text[:600], source="web_search", context=context)
     except Exception as _e:
         record_failure("look_outward.ingest_outward_result", _e)
     try:
         from brain.cognition.exploration_value import record_reach_outcome
-        record_reach_outcome("look_outward", result_text, _kg_delta, context)
+        record_reach_outcome("look_outward", result_text, _learned, context)
     except Exception as _e:
         record_failure("look_outward.record_reach_outcome", _e)
 

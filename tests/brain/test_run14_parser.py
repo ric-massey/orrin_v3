@@ -196,3 +196,11 @@ def test_without_the_model_he_finds_less_and_never_junk(stores, no_model):
     kg.consolidate_from_long_memory()
     for r in _world(stores)["relations"]:
         assert r["object"].split()[0] not in ("customarily", "quantum", "directly", "widely")
+
+
+def test_a_name_that_opens_the_sentence_is_its_subject():
+    """The tagger reads "Holly is a plant" as an adverb and a verb."""
+    from brain.cognition.language.parse import parse_facts
+    assert [(f.subject, f.object) for f in parse_facts("Holly is a genus of flowering plants.", "web:wikipedia")] \
+        == [("Holly", "genus of flowering plants")]
+    assert parse_facts("Here is a plant.", "web:wikipedia") == []

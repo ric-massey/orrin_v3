@@ -48,7 +48,24 @@ def is_noop_result(result: Any) -> bool:
     exemption. A throttle ({"throttled": True}) is the action resting, not a no-op
     (smoke life 2026-10-08: scoring throttles as no-ops starved research_topic)."""
     return (isinstance(result, dict) and result.get("changed") is False
-            and not result.get("throttled"))
+            and not result.get("throttled") and not result.get("declined"))
+
+
+def is_declined(result: Any) -> bool:
+    """The function weighed its options and none was worth doing. Not a failure and not
+    an action: no learner is told anything about it."""
+    return isinstance(result, dict) and result.get("declined") is True
+
+
+def note_if_declined(context: Dict[str, Any], fn_name: str, result: Any) -> bool:
+    """Mark the cycle as one in which nothing ran, when `result` is a decline."""
+    if not is_declined(result):
+        return False
+    from brain.utils.log import log_private
+    context["_declined_this_cycle"] = True
+    context["_reward_rate_updated_this_cycle"] = True
+    log_private(f"decision: {fn_name} — declined: {str(result.get('reason'))[:200]}")
+    return True
 
 
 def cycle_produced_goal_action(context: Dict[str, Any]) -> bool:

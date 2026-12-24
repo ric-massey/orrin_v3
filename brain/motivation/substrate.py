@@ -144,14 +144,16 @@ def inject_into_context(context: Dict[str, Any]) -> None:
         record_failure("substrate.inject_into_context", _e)
 
 
-def evaluate_cycle_satisfaction(fn_name: str, reward: float) -> None:
-    """Satisfy relevant drives based on which function fired and how well."""
-    if not ENABLE_MOTIVATIONAL_SUBSTRATE:
-        return
+def evaluate_cycle_satisfaction(fn_name: str, reward: float) -> Dict[str, float]:
+    """Satisfy relevant drives based on which function fired and how well. Returns how
+    far each one actually fell."""
+    if not ENABLE_MOTIVATIONAL_SUBSTRATE or not fn_name:
+        return {}
     try:
-        _get_engine().reward_satisfy(fn_name, reward)
+        return _get_engine().reward_satisfy(fn_name, reward)
     except Exception as _e:
         record_failure("substrate.evaluate_cycle_satisfaction", _e)
+        return {}
 
 
 def get_current_urges(n: int = 3) -> List[Dict[str, Any]]:
@@ -282,8 +284,10 @@ class _MotivationEngine:
             if drive in self._drives:
                 self._drives[drive] = self._relieved(drive, self._drives[drive], amount)
 
-    def reward_satisfy(self, fn_name: str, reward: float) -> None:
-        """Satisfy drives mapped to fn_name, scaled by reward."""
+    def reward_satisfy(self, fn_name: str, reward: float) -> Dict[str, float]:
+        """Satisfy drives mapped to fn_name, scaled by reward. Returns the measured drop
+        in each, which is less than the amount given when the drive was already low."""
+        relief: Dict[str, float] = {}
         mappings = _FN_SATISFIES.get(fn_name) or []
         if not mappings:
             # Partial match — substring search
@@ -292,15 +296,18 @@ class _MotivationEngine:
                     mappings = maps
                     break
         if not mappings:
-            return
+            return relief
         # Map reward [-1,1] → satisfaction scale [0.1, 1.0]
         scale = max(0.1, (float(reward) + 1.0) / 2.0)
         with self._lock:
             for demand_name, base_amount in mappings:
                 if demand_name in self._drives:
+                    before = self._drives[demand_name]
                     self._drives[demand_name] = self._relieved(
-                        demand_name, self._drives[demand_name], base_amount * scale
+                        demand_name, before, base_amount * scale
                     )
+                    relief[demand_name] = before - self._drives[demand_name]
+        return relief
 
     # ── Urge sampling ──────────────────────────────────────────────────────
 

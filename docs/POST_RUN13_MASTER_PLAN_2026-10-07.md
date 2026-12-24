@@ -158,7 +158,8 @@ Small, mostly independent fixes from the Run 13 live deep read
     time. In a 450-command trial it was right 89 % of the time against 51 % by chance. Its
     ledger credit is priced by its own prediction error, so an act that has stopped
     teaching stops paying.
-  - *`brain/eval/demand_expectations.py` deleted, not wired.* Relief is not measured: it is a
+  - *`brain/eval/demand_expectations.py` deleted, not wired* (back on 2026-12-24 with a
+    measured relief, see the next entry). Relief was not measured: it is a
     fixed table times the reward (`motivation/substrate.py`). Learning from it would
     re-learn that table and send the reward-prediction error into affect a second time.
     F6 in §6 needs a measured relief first.
@@ -180,6 +181,30 @@ Small, mostly independent fixes from the Run 13 live deep read
   - *Contact address (Ric, 2026-12-24).* Page requests name https://ricmassey.com as the
     contact, from one constant (`utils/polite_http.USER_AGENT`). It replaces an email
     address that `scrape_text` had been sending.
+- **Deciding what is worth looking into (2026-12-24, step 3b).** Gate rows D1–D5.
+  - *Built.* `cognition/topic_worth.py` ranks candidates for `research_topic`,
+    `wikipedia_search` and research goals, and declines when none beats the effort.
+    `cognition/topic_reasons.py` reads the reasons from live files. Every reason kind starts
+    at weight 1 and moves with outcomes: question answered, finding reused, decision
+    informed, demand relieved. Weights are in `topic_worth.json`. The fallback list and
+    `_seed_topic_goals` are gone.
+  - *Declining* tells no learner anything: no reward, no bandit update, no demand relief.
+    He looks again after five minutes.
+  - *Payoff.* `exploration_value._info_gain` counts checked facts about the question's own
+    subject, in the sense he was told, that he did not already have (`cognition/findings.py`).
+  - *Step 2 and step 4 were not in the repo.* Built the part 3b needs. Relief is now the
+    measured fall in a demand (`motivation/demand_expectations.py`; it feeds nothing into the
+    control signals). The shared record is `cognition/decision_record.py` →
+    `decision_record.jsonl`; the diary prints it. Step 4 should extend that file.
+  - *Merged in* `claude/gifted-volta-iq5mjr` for its value matcher and diary. Both branches had
+    fixed the Wikipedia refusals; one limiter is kept (`utils/polite_http.py`).
+  - *Set by hand:* the strength of each measurement, the effort (0.5) and the learning step
+    (0.15). Only the weights are learned.
+  - *"Understand the world" is no reason for any topic,* since every topic serves it.
+  - *For Ric.* A new life now starts with no topics at all and declines until reading,
+    headlines or a person give him one. With web feeds blocked, a 100-second trial life
+    found none. If D5 is too long in a real life, the fix is something to read at birth,
+    not a topic list.
 - **Before Run 14:** smoke lives 3 and 4 done 2026-11-02 (`NEXT_RUN_TESTS.md`). Still to do: hard
   reset + restore the two seeds, launch with the staged band (build brief §3).
 

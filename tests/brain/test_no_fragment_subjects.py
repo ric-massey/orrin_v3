@@ -73,8 +73,9 @@ def test_wikipedia_search_moves_on_and_rests(monkeypatch):
     monkeypatch.setattr(wr, "_candidate_topics", lambda ctx: [("ocean tides", "thread"), ("ant colonies", "thread")])
     monkeypatch.setattr(ws, "_wiki_summary", lambda q: asked.append(q))
     monkeypatch.setattr(ws, "_LAST_WIKI_TS", 0.0)
-    ws.wikipedia_search({"self_model": {"core_values": ["growth, without suppressing routine"]}})
+    ws.wikipedia_search({"affect_state": {"core_signals": {"exploration_drive": 0.9}},
+                         "self_model": {"core_values": ["growth, without suppressing routine"]}})
     assert ws.wikipedia_resting()
     monkeypatch.setattr(ws, "_LAST_WIKI_TS", 0.0)
-    ws.wikipedia_search({})
-    assert asked == ["ocean tides", "ant colonies"]
+    ws.wikipedia_search({"affect_state": {"core_signals": {"exploration_drive": 0.9}}})
+    assert sorted(asked) == ["ant colonies", "ocean tides"]

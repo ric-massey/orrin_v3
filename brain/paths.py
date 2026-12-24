@@ -318,6 +318,9 @@ MODEL_FAILURES_FILE = DATA_DIR / "model_failures.jsonl"
 INCIDENTS_FILE = DATA_DIR / "incidents.jsonl"
 TERM_QUESTIONS_FILE = DATA_DIR / "term_questions.json"   # words he asked people about, and any answer awaited
 GROUNDED_CONCEPT_FILE = DATA_DIR / "grounded_concept.json"   # learned by probe_code_world
+DECISION_RECORD_FILE = DATA_DIR / "decision_record.jsonl"   # what he chose or declined, and the stated reasons
+TOPIC_WORTH_FILE = DATA_DIR / "topic_worth.json"   # learned weight of each reason to research a topic
+DEMAND_EXPECTATIONS_FILE = DATA_DIR / "demand_expectations.json"   # measured relief per (action, demand)
 PARSER_STATUS_FILE = DATA_DIR / "parser_status.json"   # is the sentence model loaded? (boot check)
 
 # ===== Back-compat aliases (fixes callers with older names) =====

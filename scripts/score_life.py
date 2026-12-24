@@ -164,6 +164,32 @@ out["G1_grounding"] = {"last": (gc.get("history") or [None])[-1], "verdict": gc.
 out["W1_sites_asked_for_fewer_requests"] = act.count("asked for fewer requests; waiting")
 out["W1_goals_failed_no_urls"] = sum(1 for g in goals.values() if g.get("status") == "FAILED" and "no URLs to fetch" in str(g))
 
+# ── choosing what to look into (D1–D5) ───────────────────────────────────
+OLD_LIST = {"consciousness and subjective experience", "quantum mechanics foundations", "history of written language",
+            "emergence in complex systems", "how memory works in the brain", "philosophy of time",
+            "evolutionary biology and cooperation", "general relativity explained", "the nature of mathematics",
+            "stoic philosophy and daily life"}     # removed 2026-12-24; kept here to score its absence
+looked = re.findall(r"Researching topic: '([^']+)'", act)
+dp = D / "decision_record.jsonl"
+picks = [json.loads(l) for l in dp.read_text(errors="replace").splitlines() if l.strip()] if dp.exists() else []
+picks = [p for p in picks if p.get("kind") == "research_topic"]
+chose = [p for p in picks if p.get("verdict") == "chose"]
+declined = [p for p in picks if p.get("verdict") == "declined"]
+CARES = {"goal", "thread", "aspiration", "value", "drive", "opinion", "person"}
+out["D1_old_list_goals"] = sum(1 for t in topics if t.lower() in OLD_LIST)
+out["D1_old_list_lookups"] = sum(1 for t in looked if t.lower() in OLD_LIST)
+out["D2_declines"] = len(declined)
+out["D2_declines_without_reason"] = sum(1 for p in declined if ": " not in str(p.get("text", "")))
+out["D3_choices"] = len(chose)
+out["D3_share_citing_a_care"] = round(sum(1 for p in chose if any(
+    r.get("kind") in CARES for r in p.get("reasons") or [])) / max(1, len(chose)), 3)
+worth = j(D / "topic_worth.json", {}) or {}
+done = [bool(c["answered"]) for c in worth.get("choices") or [] if "answered" in c]
+half = len(done) // 2
+out["D4_answered_share_halves"] = [round(sum(h) / len(h), 3) if h else None for h in (done[:half], done[half:])]
+out["D4_weights"] = worth.get("weights")
+out["D5_first_choice"] = chose[0].get("text") if chose else None
+
 # ── crash / health ───────────────────────────────────────────────────────
 stdout = (L / "stdout.txt").read_text(errors="replace") if (L / "stdout.txt").exists() else ""
 out["tracebacks_stdout"] = stdout.count("Traceback")

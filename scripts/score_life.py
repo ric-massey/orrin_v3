@@ -17,7 +17,7 @@ from pathlib import Path
 
 L = Path(sys.argv[1])
 D, ST = L / "data", L / "state"
-repo = Path.home() / "orrin_v3"
+repo = Path(__file__).resolve().parents[1]
 
 
 def j(p, default=None):
@@ -111,6 +111,26 @@ out["F4_topic_recurrences"] = sum(int(r.get("topic_recurrences", 0) or 0) for r 
 out["A1_informed"] = sum(int(r.get("informed", 0) or 0) for r in aq)
 out["A1_decisions_changed"] = sum(int(r.get("decisions_changed", 0) or 0) for r in aq)
 out["A1_rows"] = [{k: r.get(k) for k in ("question", "answer", "informed", "decisions_changed")} for r in aq if r.get("informed")]
+
+# ── BUGS #8: knowledge -> action, every route ────────────────────────────
+try:
+    from brain.cognition.answer_topics import _reasks
+    from brain.eval.knowledge_decisions import read_decisions, route_counts
+    kd = read_decisions(D / "knowledge_decisions.jsonl")
+    out["K_routes"] = {r: c for r, c in route_counts(kd).items() if c["informed"]}
+    out["K_changed_all_routes"] = sum(1 for r in kd if r["changed"])
+    out["K_changed_to_audit"] = [{k: r.get(k) for k in ("route", "source", "pick_with", "pick_without", "outcome")}
+                                 for r in kd if r["changed"]][:40]
+    out["K_replies_using_an_answer"] = sum(1 for r in kd if r["route"] == "speech" and r["changed"])
+    again, asked = _reasks(j(D / "comp_goals.json", []) or [])
+    out["K_reasks_of_a_confirmed_answer"] = f"{again} of {asked}"
+except Exception as exc:
+    out["K_routes"] = f"unavailable: {exc}"
+gc = (j(D / "grounded_concepts.json", {}) or {}).get("command_succeeds") or {}
+out["K_probe"] = {"runs": gc.get("runs", 0), "share_of_picks": round((ds.get("probe_code_world") or {}).get("count", 0) / max(1, total), 3),
+                  "held_out": [{k: h.get(k) for k in ("run", "n", "accuracy", "chance")} for h in (gc.get("history") or [])[-3:]],
+                  "real_code_runs": gc.get("real_runs", 0), "real_predictions": gc.get("real_calls")}
+out["K_demand_expectation_rows"] = len(j(D / "drive_expectations.json", {}) or {})
 
 # ── B3: memory about his world ───────────────────────────────────────────
 ltm = j(D / "long_memory.json", []) or []

@@ -87,7 +87,7 @@ def _ask(text, context=None):
     return sp.build_response(text, ctx, {"core_signals": {}}), ctx
 
 
-@pytest.mark.parametrize("text", ["What is logic?", "what do you think about logic?", "Tell me about logic"])
+@pytest.mark.parametrize("text", ["What is logic?", "what do you think about logic?", "Tell me about logic", "do you know anything about logic"])
 def test_a_stored_answer_is_used_in_the_reply(text):
     ac.note_answered(LOGIC, ANSWER, None)
     reply, _ = _ask(text)

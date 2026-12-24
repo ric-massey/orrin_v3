@@ -13,7 +13,7 @@ from brain.utils.subject_terms import SCAFFOLD_STOP, asked_subject, matched_term
 
 # Words of asking. A question left with other content after its subject is about more
 # than the subject ("the logic behind this change"), and a definition would miss it.
-_ASKING = SCAFFOLD_STOP | frozenset("""orrin tell think thought view opinion heard mean means meaning define
+_ASKING = SCAFFOLD_STOP | frozenset("""orrin anything something much really tell think thought view opinion heard mean means meaning define
 definition describe description idea talk discuss please maybe give today currently work works far else
 interesting interested curious hey hello hi let me us ask want like read reading studied studying""".split())
 
@@ -22,7 +22,7 @@ def find_answer(user_input: str, comprehension: Dict[str, Any]) -> Optional[Dict
     """The stored row whose subject this question is about, or None."""
     text = str(user_input or "")
     if comprehension.get("intent") not in ("question", "opinion_request") and "?" not in text \
-            and not text.lower().lstrip().startswith(("tell me", "what", "explain", "describe")):
+            and not text.lower().lstrip().startswith(("tell me", "what", "explain", "describe", "do you", "have you")):
         return None
     from brain.cognition.answer_topics import _key, _reads_as, _stored
     from brain.utils.topic_clean import is_junk_topic

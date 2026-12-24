@@ -96,6 +96,12 @@ def dispatch(
         log_error(msg)
         return {"success": False, "output": msg, "tool": tool_name}
 
+    from brain.cognition.incident_review import tool_resting, tool_worked
+    resting = tool_resting(tool_name)
+    if resting:
+        return {"success": False, "tool": tool_name, "blocked": True,
+                "output": f"{tool_name} is resting after repeated errors: {resting}"}
+
     fn = registry[tool_name]
     try:
         if isinstance(args, dict):
@@ -104,6 +110,13 @@ def dispatch(
             result = fn(args)
         else:
             result = fn()
+
+        # A tool that catches its own error reports it in the result; that is a failure.
+        if isinstance(result, dict) and result.get("success") is False:
+            msg = str(result.get("error") or result.get("stderr") or "no reason given")[-1000:]
+            log_activity(f"Tool '{tool_name}' failed → {msg[:120]}")
+            return {"success": False, "output": msg, "tool": tool_name}
+        tool_worked(tool_name)
 
         output = str(result)[:1000]
         log_activity(f"Tool '{tool_name}' executed → {output[:120]}")
@@ -333,7 +346,7 @@ def _pick_tool_from_context(context: Dict[str, Any]) -> Optional[Dict[str, Any]]
 
     if any(c in combined for c in code_cues):
         topic = goal_text or "current task"
-        code = f"# Orrin auto-generated exploration\nprint('Exploring: {topic}')\n"
+        code = f"# Orrin auto-generated exploration\nprint('Exploring:', {topic!r})\n"
         return {"tool": "execute_python_code", "args": code}
 
     if any(c in combined for c in list_cues):
@@ -386,7 +399,7 @@ def decide_to_search(context: Dict[str, Any] = None, **_) -> None:
     result = dispatch("web_search", query)
     update_working_memory(f"Searched for '{query[:80]}': {result['output'][:300]}")
 
-def decide_to_run_code(context: Dict[str, Any] = None, **_) -> None:
+def decide_to_run_code(context: Dict[str, Any] = None, **_) -> Optional[Dict[str, Any]]:
     """Orrin writes and runs a small Python script to explore or compute something."""
     ctx = context or {}
     goal = bound_goal(ctx) or {}
@@ -399,7 +412,12 @@ def decide_to_run_code(context: Dict[str, Any] = None, **_) -> None:
         f"print('Working directory:', os.getcwd())\n"
     )
     result = dispatch("execute_python_code", code)
+    if not result["success"]:
+        update_working_memory(f"Tried to run code but it failed: {result['output'][:120]}")
+        return {"changed": False, "impossible": bool(result.get("blocked")),
+                "reason": result["output"][:120]}
     update_working_memory(f"Ran code exploring '{topic[:60]}': {result['output'][:200]}")
+    return None
 
 # Background thread
 

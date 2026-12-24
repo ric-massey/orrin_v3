@@ -24,7 +24,7 @@ from brain.utils.log import log_activity
 USER_AGENT = "Orrin/1.0 (+https://ricmassey.com; personal research agent)"
 
 MIN_GAP_S = 1.0             # between two requests to one host
-FIRST_WAIT_S = 60.0         # when the site gives no Retry-After; doubles on each repeat
+FIRST_WAIT_S = 5.0         # when the site gives no Retry-After; doubles on each repeat
 MAX_WAIT_S = 3600.0
 CALM_S = 600.0             # this long without a refusal clears a host's count
 
@@ -35,11 +35,12 @@ _strikes: Dict[str, int] = {}
 _last_refusal: Dict[str, float] = {}
 
 
-class RateLimited(Exception):
-    """The site asked for fewer requests. `retry_after_s` is how long is left to wait."""
+class WebRefused(Exception):
+    """The site is refusing requests for now (429/503). Not the same as finding nothing.
+    `retry_after_s` is how long is left to wait."""
 
     def __init__(self, host: str, retry_after_s: float) -> None:
-        super().__init__(f"{host} is rate limiting; retry in {int(retry_after_s)}s")
+        super().__init__(f"{host} is refusing requests, resting {int(retry_after_s)}s more")
         self.host = host
         self.retry_after_s = retry_after_s
 
@@ -86,29 +87,31 @@ def note_limited(url: str, headers: Any = None) -> float:
     return wait
 
 
-def take_turn(url: str) -> None:
-    """Wait for this host's gap. Raises RateLimited while the site wants to be left alone."""
+def take_turn(url: str, patience: float = 3.0) -> None:
+    """Wait for this host's next free slot; WebRefused if it is further off than `patience`."""
     host = _host(url)
     with _lock:
         now = time.time()
-        left = _until.get(host, 0.0) - now
-        if left > 0:
-            raise RateLimited(host, left)
-        turn = max(now, _next_ok.get(host, 0.0))
+        turn = max(now, _next_ok.get(host, 0.0), _until.get(host, 0.0))
+        if turn - now > patience:
+            raise WebRefused(host, turn - now)
         _next_ok[host] = turn + MIN_GAP_S
     if turn > now:
         time.sleep(turn - now)
 
 
-def fetch(url: str, *, timeout: float, context: ssl.SSLContext) -> bytes:
-    """GET `url`. Raises RateLimited on 429, or on a 503 that says when to come back."""
-    take_turn(url)
-    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-    try:
-        with urllib.request.urlopen(req, timeout=timeout, context=context) as resp:
-            body: bytes = resp.read()
-    except urllib.error.HTTPError as exc:
-        if exc.code == 429 or (exc.code == 503 and _retry_after(exc.headers) is not None):
-            raise RateLimited(_host(url), note_limited(url, exc.headers)) from exc
-        raise
-    return body
+def fetch(url: str, *, timeout: float, context: ssl.SSLContext, patience: float = 3.0) -> bytes:
+    """GET `url`, trying again after a refusal (429, or a 503 that says when to come back)
+    for as long as `patience` seconds allow. Raises WebRefused past that."""
+    deadline = time.time() + patience
+    while True:
+        take_turn(url, max(0.0, deadline - time.time()))
+        req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+        try:
+            with urllib.request.urlopen(req, timeout=timeout, context=context) as resp:
+                body: bytes = resp.read()
+            return body
+        except urllib.error.HTTPError as exc:
+            if exc.code != 429 and not (exc.code == 503 and _retry_after(exc.headers) is not None):
+                raise
+            note_limited(url, exc.headers)

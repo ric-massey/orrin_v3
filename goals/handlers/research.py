@@ -46,7 +46,7 @@ def _write_json(dirpath: Path, name: str, obj: Any) -> str:
 
 
 def _retry_after_s(exc: BaseException) -> float:
-    """Seconds a rate-limited web hook asked for (utils/polite_http.RateLimited), else 0."""
+    """Seconds a rate-limited web hook asked for (utils/polite_http.WebRefused), else 0."""
     return float(getattr(exc, "retry_after_s", 0.0) or 0.0)
 
 
@@ -226,7 +226,7 @@ class ResearchHandler(BaseGoalHandler):
         # Research is mostly I/O and LLM bound; no global locks by default.
         left = self._wait_until.get(goal.id, 0.0) - time.time()
         if left > 0:
-            return True, "waiting for a site that is rate limiting"
+            return True, "waiting for a site that is refusing requests"
         self._wait_until.pop(goal.id, None)
         return False, None
 
@@ -235,7 +235,7 @@ class ResearchHandler(BaseGoalHandler):
         self._wait_until[step.goal_id] = time.time() + max(1.0, left)
         step.status = Status.READY
         step.started_at = None
-        step.last_error = f"DEFERRED: site is rate limiting; retry in {int(left)}s"
+        step.last_error = f"DEFERRED: site is refusing requests; retry in {int(left)}s"
         return step
 
     # ---------- Execution ----------
@@ -276,16 +276,33 @@ class ResearchHandler(BaseGoalHandler):
                     raise RuntimeError("ctx.web_search hook not provided")
 
                 results: List[Dict[str, Any]] = []
+                unanswered: List[str] = []
+                why = ""
+                left = 0.0
                 for q in queries:
-                    rows = _ensure_list(search(q, per_k))
+                    try:
+                        rows = _ensure_list(search(q, per_k))
+                    except Exception as e:
+                        unanswered.append(q)
+                        left = max(left, _retry_after_s(e))
+                        why = f"{type(e).__name__}: {e}"
+                        continue
                     for r in rows:
                         r = dict(r or {})
                         r["query"] = q
                         results.append(r)
 
+                # An empty artifact would finish this step and doom the fetch step.
+                if unanswered and not results and left > 0:
+                    return self._wait_for_site(step, left)
+                if unanswered and not results:
+                    raise RuntimeError(f"search got no answer for {len(unanswered)} of "
+                                       f"{len(queries)} queries ({why})")
+
                 # Dedup by URL while preserving order
                 urls = _unique_preserve([r.get("url") for r in results if r.get("url")])
-                payload = {"queries": queries, "urls": urls, "results": results, "ts": UTCNOW().isoformat()}
+                payload = {"queries": queries, "urls": urls, "results": results,
+                           "unanswered": unanswered, "ts": UTCNOW().isoformat()}
                 _write_json(art_dir, f"{step.id}_search.json", payload)
                 return self._finish_ok(step, art_dir, f"urls={len(urls)} results={len(results)}")
 
@@ -428,8 +445,6 @@ class ResearchHandler(BaseGoalHandler):
             raise ValueError(f"unknown op: {op!r}")
 
         except Exception as e:
-            if op == "search" and _retry_after_s(e) > 0:
-                return self._wait_for_site(step, _retry_after_s(e))
             step.last_error = f"{type(e).__name__}: {e}"
             # R9-F4: never count past max_attempts (raced re-ticks each pushed a
             # private stale count — the Run 8 WAL shows 9/3).

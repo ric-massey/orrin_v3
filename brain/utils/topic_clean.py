@@ -20,6 +20,8 @@ import re
 from functools import lru_cache
 from typing import Iterable, Optional, Tuple
 
+from brain.utils.subject_terms import asked_subject
+
 # Navboxes end in "v t e" and portal/category links; Wikipedia's lead starts after
 # "the free encyclopedia". The sentence that matters follows the last marker.
 _CHROME_SPLIT_RE = re.compile(
@@ -59,6 +61,17 @@ _DETERMINERS = frozenset({
     "the", "a", "an", "one", "some", "many", "most", "other", "such", "each",
     "every", "another", "his", "her", "their", "our", "my", "your", "several"})
 
+# These open a clause unless the whole phrase is a title ("They Live").
+_LEAD_PRONOUN = frozenset({
+    "he", "she", "they", "we", "you", "i", "all", "both", "often", "below", "above"})
+
+# Alone, these name no subject to look up.
+_VAGUE = frozenset({
+    "work", "works", "theory", "theories", "structure", "structures", "world", "thing",
+    "things", "example", "examples", "case", "cases", "result", "results", "part", "parts",
+    "way", "ways", "term", "terms", "form", "forms", "people", "study", "studies", "talk",
+    "attempts", "products"})
+
 _MAX_WORDS = 6
 _MAX_CHARS = 60
 
@@ -92,6 +105,11 @@ def is_junk_topic(name: str, own: Iterable[str] = (), *, strict: bool = False) -
         return True
     if words[0] in _LEAD_FRAGMENT:
         return True
+    titled = len(words) > 1 and all(w[:1].isupper() for w in raw.split())
+    if words[0] in _LEAD_PRONOUN and not titled:
+        return True
+    if len(words) - (words[0] in _DETERMINERS) == 1 and words[-1] in _VAGUE:
+        return True
     if strict and words[0] in _DETERMINERS:
         rest = raw.split()[1:]
         if not rest or not all(w[:1].isupper() for w in rest):
@@ -113,6 +131,27 @@ def clean_topic(name: str, own: Iterable[str] = (), *, strict: bool = False) -> 
     s = strip_chrome(name).strip(" .,;:'\"-")
     s = " ".join(s.split())
     return None if is_junk_topic(s, own, strict=strict) else s
+
+
+_TASK_PREFIX_RE = re.compile(
+    r"^(?:answer:|open question:|understand|learn about|research|explore|study|investigate|"
+    r"think about|reflect on|write about|look into|find out about|discover)\s+", re.IGNORECASE)
+_TASK_SUFFIX_RE = re.compile(r"\s+—\s+round\s+\d+$|\s+more deeply$", re.IGNORECASE)
+# His own events and doings, not something an encyclopedia covers.
+_ABOUT_HIM_RE = re.compile(
+    r"\b[Gg]oal (?:failed|completed|closed)\b|\b(?:[Mm]y|myself)\b|\bI\b(?=\s+\w)")
+
+
+def world_subject(text: str) -> str:
+    """The subject to look up in one of his titles or thoughts, or '' when it names none.
+    Run 14 looked up "💔 Goal failed: Answer: What actually is they, beyond…"."""
+    s = " ".join(str(text or "").split())
+    for _ in range(3):   # "Answer: What …" and "… more deeply — round 2" nest
+        s = _TASK_SUFFIX_RE.sub("", _TASK_PREFIX_RE.sub("", s)).strip()
+    s = asked_subject(s) or s
+    if _ABOUT_HIM_RE.search(s):
+        return ""
+    return clean_topic(s, own_titles()) or ""
 
 
 @lru_cache(maxsize=1)

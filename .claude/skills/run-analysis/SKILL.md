@@ -34,6 +34,9 @@ even when the run "looks clean."
   `comp_goals.json`, `goals_mem.json`, `action_reward_ema.json`,
   `commitment_signals.json`, `production_loop.jsonl`, `production_funnel.json`,
   `aspiration_scoreboard.json`, `failures.jsonl`, `habituation.json`
+- `brain/data/diary.txt` and `incidents.jsonl`; start by reading the diary
+  (`scripts/read_diary.py --all --data <run>/data` makes it for older runs)
+- repo-root `outbox/notes.json` (the notes he left; proof for note goals)
 - `activity_log.txt` **plus all of `rotated/`** (the life usually spans 6–9
   rotated files; since B22 they are `*.txt.gz` — read with `zcat`/`gzip.open`)
 - **Promoted exemplars**: a life run in place writes them into
@@ -83,6 +86,22 @@ even when the run "looks clean."
 - **Reuse rows**: verify real `cycle` + `metadata.path`, subject-token
   overlap with the citing goal, and whether the citing goal succeeded (Run 8:
   reuse was time-locked ≤250 ms before failures — always check).
+
+- **Subtract what survived the reset** (Run 14). `reset_orrin.py` keeps some files between
+  lives (`ALWAYS_KEEP`, `SOFT_KEEP`), so their counters are all-lives totals. Compare with
+  the previous capture before calling one a per-cycle rate: B24 was scored red twice on
+  rule hits carried over since June.
+
+## Update the bug list (every run, before the verdict is done)
+
+- Go through every line of `docs/BUGS.md` §1–§3 and put this run's number on it. If it
+  wasn't measured, say so on the line.
+- Add each new finding as one line: what's wrong, first seen, status, the number that
+  proves it fixed. A finding that is only in the verdict will get lost: the stuck body
+  sense was noticed on 06-18 and was still open in Run 14.
+- Move a bug to **fixed** only when this run or a named test proves it. Building a fix
+  makes it **built**. If a fixed bug comes back, reopen the same line.
+- Re-rank §1, and correct any earlier verdict number that turns out wrong.
 
 ## Standing skeptic questions (ask on every pass, not just gate items)
 

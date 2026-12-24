@@ -178,6 +178,21 @@ def compute_conflicts(strengths: Dict[str, float]) -> List[Dict]:
     return conflicts
 
 
+def is_real_opposition(conflict: Dict[str, Any]) -> bool:
+    """True when both sides of a conflict still WANT something.
+
+    `stability`'s strength is the signal_stability level itself, so it is highest when
+    the drive is satisfied. Paired with high motivation, a settled, motivated cycle
+    scores as an intense "urgency vs. routine" (97 % of Run 14's cycles ≥ 0.75).
+    Stability only pulls against another drive by as much as it is missing."""
+    for drive, key in zip(conflict.get("drives") or (), ("a_strength", "b_strength")):
+        if drive == "stability":
+            missing = 1.0 - float(conflict.get(key, 1.0))
+            if missing < _CONFLICT_THRESHOLD:
+                return False
+    return True
+
+
 # Functions that advance the committed goal — the will's tie-breaker targets
 # (master plan 4.1: commitment strength as an input to goal competition).
 _COMMITTED_PURSUIT_FNS = frozenset({

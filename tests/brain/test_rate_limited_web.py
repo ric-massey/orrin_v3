@@ -48,9 +48,11 @@ def site():
 
 def test_a_429_stops_further_requests_until_the_wait_is_over(site, monkeypatch):
     site.replies.append((429, {"Retry-After": "120"}, b""))
-    assert web_fetch._get(site.url) is None
+    with pytest.raises(web_fetch.WebRefused):
+        web_fetch._get(site.url)
     assert 110 < ph.wait_s(site.url) <= 120
-    assert web_fetch._get(site.url) is None
+    with pytest.raises(web_fetch.WebRefused):
+        web_fetch._get(site.url)
     assert len(site.seen) == 1                      # the second call never went out
     now = ph.time.time()
     monkeypatch.setattr(ph.time, "time", lambda: now + 121)
@@ -59,10 +61,10 @@ def test_a_429_stops_further_requests_until_the_wait_is_over(site, monkeypatch):
 
 def test_the_wait_grows_when_the_site_gives_no_time(monkeypatch):
     waits = [ph.note_limited("https://a.org/") for _ in range(9)]
-    assert waits[:3] == [60, 120, 240] and waits[-1] == ph.MAX_WAIT_S
+    assert waits[:3] == [5, 10, 20] and waits[-1] == 320
     now = ph.time.time()
     monkeypatch.setattr(ph.time, "time", lambda: now + ph.CALM_S + 1)
-    assert ph.note_limited("https://a.org/") == 60
+    assert ph.note_limited("https://a.org/") == 5
 
 
 def test_a_site_that_keeps_saying_one_second_is_given_longer(monkeypatch):
@@ -83,7 +85,7 @@ def test_requests_to_one_site_are_spaced(site, monkeypatch):
     monkeypatch.setattr(ph, "MIN_GAP_S", 5.0)
     monkeypatch.setattr(ph.time, "sleep", slept.append)
     for _ in range(3):
-        web_fetch._get(site.url)
+        web_fetch._get(site.url, patience=30)
     assert len(slept) == 2 and slept[0] > 4 and slept[1] > 9
 
 
@@ -101,7 +103,7 @@ def _step(op):
 def test_a_rate_limited_search_waits_instead_of_failing(tmp_path, monkeypatch):
     from brain.behavior.tools import toolkit
     monkeypatch.setattr(toolkit, "web_search", lambda q: {})
-    ph.note_limited("https://en.wikipedia.org/", {"Retry-After": "30"})
+    ph.note_limited("https://en.wikipedia.org/", {"Retry-After": "90"})
     handler, goal, ctx = _research(tmp_path)
     step = _step("search")
     for _ in range(5):
@@ -109,18 +111,18 @@ def test_a_rate_limited_search_waits_instead_of_failing(tmp_path, monkeypatch):
     assert step.status == Status.READY and step.attempts == 0
     assert handler.is_blocked(goal, ctx)[0]
     now = ph.time.time()
-    monkeypatch.setattr(ph.time, "time", lambda: now + 40)
+    monkeypatch.setattr(ph.time, "time", lambda: now + 100)
     assert not handler.is_blocked(goal, ctx)[0]
 
 
 def test_a_rate_limited_fetch_waits_and_then_reads(tmp_path, site, monkeypatch):
     handler, goal, ctx = _research(tmp_path)
     goal.spec["urls"] = [site.url]
-    site.replies.append((429, {"Retry-After": "30"}, b""))
+    site.replies.append((429, {"Retry-After": "90"}, b""))
     step = handler.tick(goal, _step("fetch"), ctx)
     assert step.status == Status.READY and step.attempts == 0
     now = ph.time.time()
-    monkeypatch.setattr(ph.time, "time", lambda: now + 40)
+    monkeypatch.setattr(ph.time, "time", lambda: now + 100)
     site.replies.append((200, {}, b"<p>Kombucha is a fermented tea.</p>"))
     step = handler.tick(goal, step, ctx)
     assert step.status == Status.DONE, step.last_error
@@ -128,14 +130,15 @@ def test_a_rate_limited_fetch_waits_and_then_reads(tmp_path, site, monkeypatch):
 
 def test_the_conscious_lane_keeps_the_page_for_later(monkeypatch):
     url = "https://en.wikipedia.org/wiki/Kombucha"
-    marked = []
     monkeypatch.setattr(web_research, "_pick_url", lambda ctx: url)
-    monkeypatch.setattr(web_research, "_record_url_read", marked.append)
     monkeypatch.setattr(web_research, "_last_fetch", 0.0)
     monkeypatch.setattr(wikipedia_search, "_LAST_WIKI_TS", 0.0)
+    monkeypatch.setattr(web_research, "_url_cache", {})
     ph.note_limited(url)
-    assert web_research.fetch_and_read({})["throttled"] and marked == []
-    assert "fewer requests" in wikipedia_search.wikipedia_search({})
+    assert web_research.fetch_and_read({})["throttled"]
+    assert not web_research._url_recently_read(url)
+    monkeypatch.setattr(web_research, "_pick_topic", lambda ctx: "kombucha")
+    assert "refusing" in wikipedia_search.wikipedia_search({})
 
 
 def test_requests_name_the_site_and_no_email(site, monkeypatch):

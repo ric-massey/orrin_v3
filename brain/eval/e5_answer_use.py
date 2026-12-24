@@ -304,7 +304,7 @@ def orrin_selector_decider(p: Problem, answer, seed: int) -> str:
     from brain.think.think_utils.select_function import select_function
     from brain.think.think_utils.selection.candidates import _load_action_defs
     from brain.cognition import answer_citation, growth_ladder
-    _load_action_defs()  # loads the cognition registry, which rewrites the list file; do it now
+    import brain.registry.cognition_registry  # noqa: F401  (rewrites the list file on load; do it now)
 
     d = Path(DATA_DIR)
     if d.exists():

@@ -248,17 +248,6 @@ def _finalize_goal_completion(goal: Dict[str, Any], goal_title: str,
                     f"({_blocks + 1}/{_EPISTEMIC_BLOCK_MAX}) — its question is not "
                     f"answered yet: {str(goal.get('question') or '')[:80]}")
                 return
-        # completion_signal fires BEFORE mark_goal_completed so the achievement is
-        # attributed to THIS goal, not the next one spawned by the continuity hook
-        # inside mark_goal_completed (Berridge 1996 — liking at arrival).
-        try:
-            from brain.control_signals.reward_signals.reward_signals import release_reward_signal as _rrs
-            from brain.cognition.planning.goals import achievement_significance as _achv
-            _sig = _achv(goal)   # I17 — felt achievement ∝ significance, not flat
-            _rrs(context, signal_type="completion_signal", actual_reward=round(1.0 * _sig, 3),
-                 expected_reward=0.5, effort=0.8, mode="phasic", source="goal_completion")
-        except Exception as _ee:
-            log_activity(f"[pursue_goal] completion_signal release failed: {_ee}")
         # A satiety/tier close means the underlying need is sated — a legitimate
         # close reason for a directional goal, independent of the milestone gate
         # (T2.2). Pass it through so mark_goal_completed allows it for non-artifact
@@ -275,6 +264,16 @@ def _finalize_goal_completion(goal: Dict[str, Any], goal_title: str,
             log_activity(f"[pursue_goal] '{goal_title}': close ({reason}) blocked — "
                          f"objective not met; continuing to pursue.")
             return
+        # The achievement signal (Berridge 1996 — liking at arrival) comes after the
+        # refusal above: released before it, every refused close was still rewarded.
+        try:
+            from brain.control_signals.reward_signals.reward_signals import release_reward_signal as _rrs
+            from brain.cognition.planning.goals import achievement_significance as _achv
+            _sig = _achv(goal)   # I17 — felt achievement ∝ significance, not flat
+            _rrs(context, signal_type="completion_signal", actual_reward=round(1.0 * _sig, 3),
+                 expected_reward=0.5, effort=0.8, mode="phasic", source="goal_completion")
+        except Exception as _ee:
+            log_activity(f"[pursue_goal] completion_signal release failed: {_ee}")
         # F-LN4b, second arm: the goal is genuinely closed but its question is
         # not — hand the question to a follow-up goal so the gap survives.
         if answered is False:

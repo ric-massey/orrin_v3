@@ -15,7 +15,6 @@
 #   detect_rule_contradictions(self_model) → list
 #   rebalance_schedule(schedule, history) → dict
 #   analyze_conversation(history)         → str
-#   derive_core_value()                   → dict
 #   evaluate_cognition(wm, lm)           → dict
 from __future__ import annotations
 from brain.core.runtime_log import get_logger
@@ -26,7 +25,6 @@ from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional
 
-from brain.utils.log import log_activity
 from brain.paths import DATA_DIR
 from brain.utils.failure_counter import record_failure
 _log = get_logger(__name__)
@@ -506,54 +504,6 @@ def analyze_conversation(history: List[Any]) -> str:
     parts.append("Suggestion: ground responses in symbolic knowledge first.")
 
     return " ".join(parts)
-
-
-# ─── 9. Core value derivation — from causal chains, no LLM ───────────────────
-
-def derive_core_value() -> Dict:
-    """
-    Derive a core value from the strongest causal chain edges.
-    Returns {value: str, justification: str} or {} if insufficient data.
-    """
-    try:
-        from brain.symbolic.causal_graph import get_effects, get_all_edges
-        edges = get_all_edges()
-        if not edges:
-            # Fall back to get_effects on seed concepts
-            for seed in ("exploration_drive", "exploration", "learning", "prediction"):
-                effects = get_effects(seed)
-                if effects and float(effects[0].get("causal_score", 0)) >= 0.50:
-                    best = effects[0]
-                    cause  = best.get("cause", seed).replace("_", " ")
-                    effect = best.get("effect",  "").replace("_", " ")
-                    if effect:
-                        return {
-                            "value": f"{cause}-driven {effect}"[:50],
-                            "justification": (
-                                f"Strong causal link: '{cause}' → '{effect}' "
-                                f"(score={best.get('causal_score', 0):.2f})."
-                            ),
-                        }
-            return {}
-
-        best = max(edges, key=lambda e: float(e.get("causal_score", 0)), default=None)
-        if not best or float(best.get("causal_score", 0)) < 0.50:
-            return {}
-        cause  = best.get("cause",  "").replace("_", " ")
-        effect = best.get("effect", "").replace("_", " ")
-        if not cause or not effect:
-            return {}
-        return {
-            "value": f"{cause}-driven {effect}"[:50],
-            "justification": (
-                f"Derived from strongest causal link: '{cause}' → '{effect}' "
-                f"(score={float(best.get('causal_score', 0)):.2f}, "
-                f"evidence={best.get('evidence', 0)})."
-            ),
-        }
-    except Exception as e:
-        log_activity(f"[sym_cog] derive_core_value error: {e}")
-        return {}
 
 
 # ─── 10. Cognition evaluation — no LLM ───────────────────────────────────────

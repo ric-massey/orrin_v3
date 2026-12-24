@@ -26,7 +26,6 @@ from brain.paths import (
     TOOL_CATALOG_JSON,
     TOOL_REQUESTS_FILE,
     WORKING_MEMORY_FILE,
-    ROOT_DIR,                                            # cwd for sandbox so imports resolve
     ensure_files,
 )
 from brain.utils.timeutils import now_iso_z
@@ -151,8 +150,7 @@ def execute_python_code(code_string: str, *, timeout: float = 5.0, cwd: str | No
         "returncode": int
       }
     """
-    # run in repo root so absolute/relative imports like `from think...` work
-    res = run_python(code_string, timeout=timeout, cwd=cwd or str(ROOT_DIR))
+    res = run_python(code_string, timeout=timeout, cwd=cwd)
     ok = bool(res.get("ok"))
     out = {
         "success": ok,

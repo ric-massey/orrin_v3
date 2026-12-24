@@ -17,7 +17,7 @@ from typing import Optional
 from brain.core.runtime_log import get_logger
 from brain.utils.log import log_private
 from brain.utils.failure_counter import record_failure
-from brain.utils.polite_http import fetch
+from brain.utils.polite_http import WebRefused, fetch
 
 _log = get_logger(__name__)
 
@@ -53,9 +53,14 @@ def _html_to_text(html: str, max_chars: int = 4000) -> str:
 
 # ── HTTP helpers ───────────────────────────────────────────────────────────────
 
-def _get(url: str, timeout: int = 10) -> Optional[bytes]:
+def _get(url: str, timeout: int = 10, patience: float = 3.0) -> Optional[bytes]:
+    """GET `url`. None when the page can't be had; WebRefused when the site is still
+    refusing after `patience` seconds of waiting. The cognitive loop calls this on its own
+    thread, so the default is short; background work passes more."""
     try:
-        return fetch(url, timeout=timeout, context=_SSL_CTX)
+        return fetch(url, timeout=timeout, context=_SSL_CTX, patience=patience)
+    except WebRefused:
+        raise
     except Exception as e:
         log_private(f"[web_research] GET failed {url}: {e}")
         return None
@@ -180,6 +185,8 @@ def _wiki_opensearch(query: str) -> Optional[str]:
         snippet = _STRIP_TAGS.sub("", results[0].get("snippet", "")).strip()
         if snippet:
             return f"Wikipedia/{title}: {snippet[:400]}"
+    except WebRefused:
+        raise
     except Exception as _e:
         record_failure("web_research._wiki_opensearch", _e)
     return None

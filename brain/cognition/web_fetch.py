@@ -21,8 +21,6 @@ from brain.utils.polite_http import fetch
 
 _log = get_logger(__name__)
 
-_UA = "Mozilla/5.0 Orrin/1.0 (educational AI research agent)"
-
 # SSL context — some macOS setups have broken cert chains for system Python.
 # Prefer certifi's bundle; without it, keep full verification (fail closed).
 _SSL_CTX = ssl.create_default_context()
@@ -57,7 +55,7 @@ def _html_to_text(html: str, max_chars: int = 4000) -> str:
 
 def _get(url: str, timeout: int = 10) -> Optional[bytes]:
     try:
-        return fetch(url, user_agent=_UA, timeout=timeout, context=_SSL_CTX)
+        return fetch(url, timeout=timeout, context=_SSL_CTX)
     except Exception as e:
         log_private(f"[web_research] GET failed {url}: {e}")
         return None

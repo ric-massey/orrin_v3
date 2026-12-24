@@ -15,6 +15,7 @@ from brain.utils.json_utils import load_json, save_json
 from brain.utils.log import log_activity, log_private
 from brain.cog_memory.long_memory import update_long_memory
 from brain.utils.content_quarantine import quarantine_text, quarantine_extra
+from brain.utils.polite_http import USER_AGENT
 
 _LAST_RSS_TS: float = 0.0
 _MIN_INTERVAL_S: float = 1800.0  # at most every 30 minutes
@@ -102,7 +103,7 @@ def _fetch_feed(url: str, timeout: int = 12) -> List[Dict]:
     """Fetch and parse an RSS 2.0 or Atom feed."""
     try:
         req = urllib.request.Request(
-            url, headers={"User-Agent": "Mozilla/5.0 Orrin/1.0 RSS Reader"}
+            url, headers={"User-Agent": USER_AGENT}
         )
         with urllib.request.urlopen(req, timeout=timeout, context=_SSL_CTX) as resp:
             raw = resp.read()

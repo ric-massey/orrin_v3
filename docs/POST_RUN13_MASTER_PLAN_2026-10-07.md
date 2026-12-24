@@ -168,9 +168,9 @@ Small, mostly independent fixes from the Run 13 live deep read
     start the next life from a hard reset. (b) Titles that parse as ordinary words
     ("everything everywhere all at once") are only found once he knows them. (c) "What's X?"
     is limited to one per five minutes, a guess to check against real chats.
-  - *For Ric.* Wikipedia allows more traffic to clients that say how to reach their owner.
-    Orrin's User-Agent gives no contact. Adding the site or repo address would help, but it
-    publishes who runs him, so it was left alone.
+  - *Contact address (Ric, 2026-12-24).* Page requests name https://ricmassey.com as the
+    contact, from one constant (`utils/polite_http.USER_AGENT`). It replaces an email
+    address that `scrape_text` had been sending.
 - **Before Run 14:** smoke lives 3 and 4 done 2026-11-02 (`NEXT_RUN_TESTS.md`). Still to do: hard
   reset + restore the two seeds, launch with the staged band (build brief §3).
 

@@ -30,6 +30,7 @@ from brain.paths import (
     ensure_files,
 )
 from brain.utils.timeutils import now_iso_z
+from brain.utils.polite_http import USER_AGENT
 
 # Set once after the first web_search call finds no SERPER_API_KEY, so the
 # expected "key not set" state is noted a single time rather than per call.
@@ -256,7 +257,7 @@ def scrape_text(url: str) -> str:
     resp = _http_with_retries(
         "GET",
         url,
-        headers={"User-Agent": "OrrinBot/1.0 (ethical AGI; contact: ric.massey@gmail.com)"},
+        headers={"User-Agent": USER_AGENT},
         timeout=12,
     )
     resp.raise_for_status()

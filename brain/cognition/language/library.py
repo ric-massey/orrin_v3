@@ -21,8 +21,9 @@ from typing import List
 from brain.paths import DATA_DIR
 from brain.utils.failure_counter import record_failure
 from brain.utils.log import log_activity
+from brain.utils.polite_http import USER_AGENT
 
-_UA = {"User-Agent": "OrrinLanguageLearner/1.0 (personal research; contact: local)"}
+_UA = {"User-Agent": USER_AGENT}
 
 # Resolved through brain.paths (golden rule 3): the old __file__-relative path
 # bypassed ORRIN_DATA_DIR, so any test that read a book wrote book_reads.json into

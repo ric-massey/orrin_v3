@@ -22,7 +22,6 @@ _log = get_logger(__name__)
 _LAST_WIKI_TS: float = 0.0
 _MIN_INTERVAL_S: float = 300.0  # at most every 5 minutes
 _STRIP_TAGS = re.compile(r'<[^>]+>')
-_UA = "Orrin/1.0 (educational AI; https://github.com)"
 
 # Prefer certifi's bundle (macOS Python often lacks system root certs —
 # DATA_FILE_AUDIT 2026-06-11 §7: every _wiki_opensearch call failed with
@@ -137,7 +136,7 @@ def _wiki_summary(query: str, timeout: int = 8) -> Optional[Dict]:
     slug = urllib.parse.quote(query.replace(" ", "_"))
     url = f"https://en.wikipedia.org/api/rest_v1/page/summary/{slug}"
     try:
-        data = json.loads(fetch(url, user_agent=_UA, timeout=timeout, context=_SSL_CTX))
+        data = json.loads(fetch(url, timeout=timeout, context=_SSL_CTX))
         extract = data.get("extract", "")
         if extract:
             return {"title": data.get("title", query), "summary": extract[:600]}
@@ -157,7 +156,7 @@ def _wiki_opensearch(query: str, timeout: int = 8) -> Optional[Dict]:
             f"https://en.wikipedia.org/w/api.php"
             f"?action=query&list=search&srsearch={q}&format=json&srlimit=1"
         )
-        data = json.loads(fetch(url, user_agent=_UA, timeout=timeout, context=_SSL_CTX))
+        data = json.loads(fetch(url, timeout=timeout, context=_SSL_CTX))
         results = data.get("query", {}).get("search", [])
         if not results:
             return None

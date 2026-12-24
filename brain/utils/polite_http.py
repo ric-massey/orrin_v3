@@ -19,6 +19,10 @@ from typing import Any, Dict, Optional
 
 from brain.utils.log import log_activity
 
+# Sent with every page request. The site is the contact address (Ric, 2026-12-24);
+# never put an email or a name here.
+USER_AGENT = "Orrin/1.0 (+https://ricmassey.com; personal research agent)"
+
 MIN_GAP_S = 1.0             # between two requests to one host
 FIRST_WAIT_S = 60.0         # when the site gives no Retry-After; doubles on each repeat
 MAX_WAIT_S = 3600.0
@@ -96,10 +100,10 @@ def take_turn(url: str) -> None:
         time.sleep(turn - now)
 
 
-def fetch(url: str, *, user_agent: str, timeout: float, context: ssl.SSLContext) -> bytes:
+def fetch(url: str, *, timeout: float, context: ssl.SSLContext) -> bytes:
     """GET `url`. Raises RateLimited on 429, or on a 503 that says when to come back."""
     take_turn(url)
-    req = urllib.request.Request(url, headers={"User-Agent": user_agent})
+    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
     try:
         with urllib.request.urlopen(req, timeout=timeout, context=context) as resp:
             body: bytes = resp.read()

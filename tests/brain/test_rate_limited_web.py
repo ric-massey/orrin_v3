@@ -2,6 +2,7 @@
 # empty, and the research goals failed with "no URLs to fetch".
 import threading
 from http.server import BaseHTTPRequestHandler, HTTPServer
+from pathlib import Path
 
 import pytest
 
@@ -135,3 +136,17 @@ def test_the_conscious_lane_keeps_the_page_for_later(monkeypatch):
     ph.note_limited(url)
     assert web_research.fetch_and_read({})["throttled"] and marked == []
     assert "fewer requests" in wikipedia_search.wikipedia_search({})
+
+
+def test_requests_name_the_site_and_no_email(site, monkeypatch):
+    sent = []
+    real = ph.urllib.request.urlopen
+    monkeypatch.setattr(ph.urllib.request, "urlopen",
+                        lambda req, **k: (sent.append(req.get_header("User-agent")), real(req, **k))[1])
+    web_fetch._get(site.url)
+    assert "https://ricmassey.com" in sent[0] and "@" not in sent[0]
+    root = Path(web_fetch.__file__).resolve().parents[1]
+    for path in root.rglob("*.py"):
+        for line in path.read_text(encoding="utf-8").splitlines():
+            if "User-Agent" in line:
+                assert "@" not in line, path

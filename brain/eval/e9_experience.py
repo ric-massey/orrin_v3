@@ -21,7 +21,8 @@ Five arms run Orrin's own code (`_consult`, `_prediction_for`) on the same situa
 
 Pass rule, fixed before held-out was scored, for each family: learned beats pre, frozen
 and removed by >= 10 points, and restart beats pre by >= 10 points, each with a paired
-95 % bootstrap interval above zero. The unit is the program (all its versions) or the
+95 % bootstrap interval above zero. In the reading family the right answer must also beat
+an answer about some other subject by the same margin. The unit is the program (all its versions) or the
 article. E9 passes only if both families do; one alone is reported as PARTIAL, not a pass.
 
 E6 comes out of the code family: he is handed a program's versions in random order and
@@ -103,8 +104,8 @@ def _learning_off() -> Iterator[None]:
 
 
 def _birth(sit: Dict[str, Any]) -> None:
-    """His state before the experience: no concept, no answers, but the same twenty
-    unrelated readings in every arm, so 'without experience' still has a base rate."""
+    """His state before the experience: no concept, no answers, but the same background
+    readings in every arm, so 'without experience' still has a base rate to guess from."""
     from brain.cognition.answer_predictions import _note_reading
     _clear(_data_dir())
     for r in sit["warmup"]:
@@ -151,6 +152,19 @@ def score(sit: Dict[str, Any], seed: int) -> Scores:
             body = _without_sentence(r["text"], r["answer"])
             reading[f"{r['id']} > {r['topic']}"] = len(matched_terms(words, body)) / WORDS
     return {"code": {k: sum(v) / len(v) for k, v in right.items()}, "reading": reading}
+
+
+def other_answer_scores(sit: Dict[str, Any]) -> Dict[str, float]:
+    """The reading family predicted from an answer about some other subject: what any
+    answer of this kind would score, whether or not it bears on the article."""
+    from brain.cognition.answer_predictions import _answer_terms, _without_sentence
+    from brain.utils.subject_terms import matched_terms
+    rows, out = sit["topics"], {}
+    for r in rows:
+        others = [o for o in rows if o["topic"] != r["topic"] and o["id"].lower() != r["topic"].lower()]
+        hits = [len(matched_terms(_answer_terms(o, r["topic"]), _without_sentence(r["text"], r["answer"]))) for o in others]
+        out[f"{r['id']} > {r['topic']}"] = sum(hits) / len(hits) / WORDS
+    return out
 
 
 def _score_in_new_process(split: str, seed: int) -> Scores:
@@ -206,13 +220,15 @@ def _mean(runs: List[Dict[str, float]]) -> Dict[str, float]:
     return {k: sum(r[k] for r in runs) / len(runs) for k in runs[0]}
 
 
-def judge(arms: Dict[str, Scores]) -> Dict[str, Any]:
-    """The pass rule, on {arm: {family: {situation: score}}}."""
+def judge(arms: Dict[str, Scores], other: Dict[str, float]) -> Dict[str, Any]:
+    """The pass rule, on {arm: {family: {situation: score}}} and the other-answer scores."""
     rng, out = random.Random(9), {}
     for fam in FAMILIES:
         ids = sorted(arms["pre"][fam])
         gains = {f"{a} - {b}": _paired_ci([arms[a][fam][i] - arms[b][fam][i] for i in ids], rng)
                  for a, b in (("learned", "pre"), ("learned", "frozen"), ("restart", "pre"), ("learned", "removed"))}
+        if fam == "reading":
+            gains["learned - other answer"] = _paired_ci([arms["learned"][fam][i] - other[i] for i in ids], rng)
         out[fam] = {"units": len(ids), "score": {a: round(sum(arms[a][fam].values()) / max(1, len(ids)), 4) for a in ARMS},
                     "gains": gains, "passed": all(g["mean"] >= MIN_GAIN and g["lo"] > 0 for g in gains.values())}
     won = [f for f in FAMILIES if out[f]["passed"]]
@@ -256,14 +272,14 @@ def run(split: str = "heldout", seeds: int = 5, probes: int = PROBES) -> Dict[st
             Path(f).unlink(missing_ok=True)
         got["removed"].append(score(sit, seed))
     arms: Dict[str, Scores] = {a: {f: _mean([s[f] for s in runs]) for f in FAMILIES} for a, runs in got.items()}
-    return {"split": split, "seeds": seeds, "probes": probes, **judge(arms), "e6": judge_e6(costs, _mean(accs)), "arms": arms}
+    return {"split": split, "seeds": seeds, "probes": probes, **judge(arms, other_answer_scores(sit)), "e6": judge_e6(costs, _mean(accs)), "arms": arms}
 
 
 def summary(r: Dict[str, Any]) -> str:
     lines = [f"E9 experience: split {r['split']}, {r['seeds']} seeds, {r['probes']} probes each"]
     for fam, f in r["families"].items():
         lines.append(f"  {fam} ({f['units']} units)  " + "  ".join(f"{a} {s:.3f}" for a, s in f["score"].items()))
-        lines += [f"    {k:18s} {g['mean']:+.3f} [{g['lo']:+.3f}, {g['hi']:+.3f}]" for k, g in f["gains"].items()]
+        lines += [f"    {k:24s} {g['mean']:+.3f} [{g['lo']:+.3f}, {g['hi']:+.3f}]" for k, g in f["gains"].items()]
         lines.append(f"    {'PASS' if f['passed'] else 'FAIL'}")
     e6 = r["e6"]
     lines += [f"  E9 VERDICT: {r['verdict']}",

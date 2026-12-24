@@ -28,10 +28,18 @@ _MAX_PENDING = 3
 _EXPIRE_H = 48.0
 _MAX_TERMS = 3000
 _KEEP = 150
+_COMMON = frozenset("""other such like many most some more than very also including include based related different same
+often important part parts well make made over them these those because however first among while when especially
+special studies called examines covers deals""".split())
 
 
 def _content(text: str) -> List[str]:
-    return [w for w in subject_terms(text) if len(w) > 3 and not w.isdigit()]
+    """The words that say something about a subject. Function words and the furniture of
+    a definition ("branch", "type", "concerned") turn up in any text, so predicting one
+    predicts nothing; they are left out with and without an answer alike."""
+    from brain.cognition.answer_topics import _BREAK, _HEADS
+    return [w for w in subject_terms(re.sub(r"\([^)]*\)", " ", text))
+            if len(w) > 3 and not w.isdigit() and w not in _BREAK and w not in _HEADS and w not in _COMMON]
 
 
 def _about(topic: str) -> set:
@@ -64,19 +72,27 @@ def _bearing_row(topic: str) -> Optional[Dict[str, Any]]:
     return None
 
 
+def _answer_terms(row: Dict[str, Any], topic: str) -> List[str]:
+    """The words this answer says a text on `topic` will use: of what it says, the words
+    his readings use most, since a rare word seldom comes up whatever the subject."""
+    from brain.cognition.answer_topics import _plain
+    from brain.utils.subject_terms import asked_subject
+    own = _about(topic)
+    said = _content(f"{asked_subject(str(row['question']))} {_plain(str(row['answer']))}")
+    seen = _readings()["in"]
+    return sorted((w for w in said if w not in own), key=lambda w: -int(seen.get(w, 0)))[:_K]
+
+
 def _prediction_for(topic: str) -> Optional[Dict[str, Any]]:
     """A pending prediction for the next reading on `topic`, or None when no answer
     bears on it or there is no base rate yet."""
     from brain.cognition.answer_topics import _plain
-    from brain.utils.subject_terms import asked_subject
     row = _bearing_row(topic) if topic else None
     if row is None or int(_readings()["n"]) < _MIN_READINGS:
         return None
-    own = _about(topic)
-    said = _content(f"{asked_subject(str(row['question']))} {_plain(str(row['answer']))}")
-    terms = [w for w in said if w not in own][:_K]
+    terms = _answer_terms(row, topic)
     usual = _usual_terms(topic)[:len(terms)]
-    if len(terms) < 2 or len(usual) < len(terms):
+    if not terms or len(usual) < len(terms):
         return None
     from brain.cognition.prediction import _make_pred
     from brain.utils.knowledge_decisions import record_decision

@@ -14,6 +14,10 @@ def _arms(**by_arm):
     return {a: {f: {f"u{i}": by_arm.get(a, 0.3) for i in range(12)} for f in e9.FAMILIES} for a in e9.ARMS}
 
 
+def _judge(arms, other=0.3):
+    return e9.judge(arms, dict.fromkeys(arms["pre"]["reading"], other))
+
+
 @pytest.fixture
 def small():
     sit = e9.situations("dev")
@@ -21,15 +25,16 @@ def small():
 
 
 def test_the_pass_rule():
-    assert e9.judge(_arms(learned=0.9, restart=0.9))["verdict"] == "PASS"
-    assert e9.judge(_arms())["verdict"] == "FAIL"
-    assert e9.judge(_arms(learned=0.9, restart=0.9, frozen=0.9))["verdict"] == "FAIL"   # practice alone did it
-    assert e9.judge(_arms(learned=0.9))["verdict"] == "FAIL"                            # lost at the restart
-    assert e9.judge(_arms(learned=0.9, restart=0.9, removed=0.9))["verdict"] == "FAIL"  # not in the learned state
+    assert _judge(_arms(learned=0.9, restart=0.9))["verdict"] == "PASS"
+    assert _judge(_arms())["verdict"] == "FAIL"
+    assert _judge(_arms(learned=0.9, restart=0.9, frozen=0.9))["verdict"] == "FAIL"   # practice alone did it
+    assert _judge(_arms(learned=0.9))["verdict"] == "FAIL"                            # lost at the restart
+    assert _judge(_arms(learned=0.9, restart=0.9, removed=0.9))["verdict"] == "FAIL"  # not in the learned state
+    assert _judge(_arms(learned=0.9, restart=0.9), other=0.9)["verdict"] == "PARTIAL"  # any answer would do
     one = _arms(learned=0.9, restart=0.9)
     for a in e9.ARMS:
         one[a]["reading"] = dict.fromkeys(one[a]["reading"], 0.3)
-    assert e9.judge(one)["verdict"] == "PARTIAL"
+    assert _judge(one)["verdict"] == "PARTIAL"
 
 
 def test_e6_needs_the_cost_cut_and_equal_correctness():

@@ -30,6 +30,14 @@ OUT = REPO / "brain" / "eval" / "e9_situations.json"
 WARMUP = """Volcano, Jazz, Bicycle, Honey, Lighthouse, Chess, Glacier, Saffron, Printing press, Marathon,
 Octopus, Ceramic, Submarine, Origami, Desert, Violin, Vaccine, Cathedral, Telescope, Tea""".replace("\n", " ").split(", ")
 
+# The same kind of article the reading situations are about, so that guessing from the
+# words his readings use most is a real competitor and not a floor.
+SCIENCE = """Chemistry, Earth science, Quantum mechanics, Molecule, Atom, Cell (biology), Evolution, Virus,
+Bacteria, Protein, DNA, Ecosystem, Climate, Engineering, Computer science, Algorithm, Logic, Number theory, Medicine,
+Psychology, Anthropology, Economics, Political science, Literature, Poetry, Grammar, History, Archaeology, Painting,
+Music theory, Relativity, Electromagnetism, Fluid dynamics, Oceanography, Meteorology, Pharmacology, Physiology,
+Anatomy, Neuroscience, Mineral""".replace("\n", " ").split(", ")
+
 SUBJECTS = """Allopurinol, Photosynthesis, Entropy, Thermodynamics, Sonnet, Inflation, Meiosis, Democracy,
 Algebra, Syntax, Erosion, Aspirin, Plate tectonics, Osmosis, Phonology, Geometry, Mitochondrion, Quicksort,
 Ethics, Glucose, Supernova, Haiku, Calculus, Insulin, Epistemology, Cryptography, Enzyme, Impressionism, Topology,
@@ -187,11 +195,14 @@ def programs(split: str, rng: random.Random) -> list:
 
 def main() -> None:
     rng = random.Random(9)
+    found = topics()
+    scored = {r["topic"].lower() for r in found}
+    background = {t: s for t, s in intros(WARMUP + SCIENCE).items() if t.split(" (")[0].lower() not in scored}
     data = {
         "source": "Wikipedia summaries, CC BY-SA 4.0; Python standard library docstring examples, PSF licence",
         "built": time.strftime("%Y-%m-%d"), "python": sys.version.split()[0],
-        "warmup": [{"topic": t, "text": s} for t, s in intros(WARMUP).items()],
-        "topics": topics(),
+        "warmup": [{"topic": t, "text": s} for t, s in background.items()],
+        "topics": found,
         "programs": programs("dev", rng) + programs("heldout", rng),
     }
     OUT.write_text(json.dumps(data, indent=1, ensure_ascii=False) + "\n")

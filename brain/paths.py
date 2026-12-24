@@ -41,6 +41,9 @@ MEDIA_DIR = STATE_DIR / "media"
 # ORRIN_LANGUAGE_DIR at it. Defaults to DATA_DIR/language (same place as before).
 _env_lang = os.environ.get("ORRIN_LANGUAGE_DIR")
 LANGUAGE_DIR = Path(_env_lang).resolve() if _env_lang else DATA_DIR / "language"
+# What carries from one life to the next on purpose; reset keeps this folder.
+CARRIED_DIR = DATA_DIR / "carried"
+PAST_READING_FILE = CARRIED_DIR / "past_reading.jsonl"   # cognition/past_reading.py
 SELF_CODE_DIR = DATA_DIR / "self_code"
 SELF_COGNITION_DIR = SELF_CODE_DIR / "custom_cognition"
 SELF_SKILLS_DIR = SELF_CODE_DIR / "skills"

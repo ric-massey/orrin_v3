@@ -12,7 +12,7 @@ from typing import Any, Dict, List, Set, Tuple
 
 from brain.cognition.knowledge_graph_core import (
     ENTITY_TYPES, _KG_NOISE, _STOPWORDS, _CREATED_RE, _WORKS_RE, _USES_RE, _CARES_RE, _PROPER_RE,
-    _infer_type, _add_entity_inplace, _add_relation_inplace, _entity_id, normalize_entity_name,
+    _infer_type, _add_entity_inplace, _add_relation_inplace, _entity_id,
 )
 from brain.cognition.fact_trust import USABLE, canonical_source, is_user, usable
 from brain.cognition.language.parse import clean_text, parse_facts
@@ -333,11 +333,13 @@ def _apply_facts(g: Dict, text: str, source: str, antecedent: str = "") -> Tuple
                                          confidence=f.confidence, source=source):
                 continue
             r += 1
-            rel = next(x for x in g["relations"] if x.get("source_id") == eid
-                       and x.get("relation") == f.relation
-                       and x.get("target_id") == _entity_id(normalize_entity_name(f.object)))
-            kept = usable(rel)
-            if kept:         # a confirmed fact makes its subject usable too
+            # Filed under the names as given ("the Moon" is not normalized there).
+            rel = next((x for x in reversed(g["relations"])
+                        if x.get("source_id") == _entity_id(f.subject)
+                        and x.get("relation") == f.relation
+                        and x.get("target_id") == _entity_id(f.object)), None)
+            kept = rel is not None and usable(rel)
+            if kept and rel is not None:   # a confirmed fact makes its subject usable too
                 ent["confidence"] = max(float(ent.get("confidence", 0.0)),
                                         float(rel["confidence"]))
         props = ent.setdefault("properties", {})

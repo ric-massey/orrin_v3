@@ -427,8 +427,10 @@ def _add_entity_inplace(
             record_failure("knowledge_graph_core.add_entity.mirror", exc)
         # Evict oldest low-confidence entities if at cap
         if len(g["entities"]) > _ENTITY_CAP:
+            # Never the one just added: its caller is about to use it (a full graph
+            # evicted new weak facts at once, and the page's other facts with them).
             candidates = sorted(
-                [(k, v) for k, v in g["entities"].items() if not v.get("never_decay")],
+                [(k, v) for k, v in g["entities"].items() if not v.get("never_decay") and k != eid],
                 key=lambda kv: float(kv[1].get("confidence", 0)) * _recency_weight(kv[1].get("last_updated", "")),
             )
             for k, _ in candidates[:20]:

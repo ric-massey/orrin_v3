@@ -36,6 +36,7 @@ What this KEEPS regardless (config/knowledge + trained artifacts):
       brain/data/language/native_lm.pt (+ .bak, archived native_lm.*.pt),
       tokenizer.json, library/, narration_pairs.jsonl (the practice set),
     brain/data/self_code/**/__init__.py (package scaffolding the loader needs)
+    brain/data/carried/ (what he read, re-read at birth: scripts/save_past_reading.py)
 
 UNRECOGNIZED-FILE GUARD:
     After clearing, the script scans the data trees for any file it does NOT have an
@@ -363,6 +364,8 @@ def _is_recognized(path: Path, hard: bool) -> bool:
         return True                       # transient locks: ignored on purpose
     if "_archive" in parts:
         return True                       # our own snapshots
+    if path.parent == DATA_DIR / "carried":
+        return True                       # carried between lives on purpose (kept)
     if name in KEEP_ARTIFACT_NAMES:
         return True                       # native_lm.pt etc.
     if name.startswith("native_lm.") and name.endswith(".pt"):

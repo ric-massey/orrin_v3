@@ -236,6 +236,13 @@ try:
 except Exception as _e:
     _log.warning("silent except: %s", _e)
 
+# Pages read in earlier lives go back through the parser once, in the background.
+try:
+    from brain.cognition.past_reading import reread_in_background as _reread_past
+    _reread_past()
+except Exception as _e:
+    _log.warning("silent except: %s", _e)
+
 # Bound provider for UIs & brain
 get_memory_health = build_memory_health_provider(daemon, store, memory_snapshot)
 

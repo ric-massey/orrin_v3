@@ -509,7 +509,7 @@ def persist_and_periodic(context: Context, _goals_api: Any, _mem_daemon: Any, _e
         _lang_user = bool((context.get("latest_user_input") or "").strip())
         if (not _lang_user) and get_cycle_count() % 100 == 0:
             from brain.cognition.language.acquisition import consolidate_language as _cl
-            _cl(steps=12)
+            _cl(steps=24)
 
         # Roll completed short-term goals up into the long-term aspirations
         # they serve, and protect those aspirations from being lost or

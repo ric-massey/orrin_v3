@@ -35,6 +35,12 @@ MEDIA_DIR = STATE_DIR / "media"
 # in agency/self_code.py creates them, marks them as packages, and wires them onto
 # the import path. Creation/markers live in that loader (not the mkdir loop below)
 # so import-order and namespace wiring stay in one place.
+# The native language organ's home: tokenizer, checkpoint, library. Kept apart
+# from a life's state so the organ carries over between lives — a reset or a
+# newborn wipe keeps it, and isolated lives can share one by pointing
+# ORRIN_LANGUAGE_DIR at it. Defaults to DATA_DIR/language (same place as before).
+_env_lang = os.environ.get("ORRIN_LANGUAGE_DIR")
+LANGUAGE_DIR = Path(_env_lang).resolve() if _env_lang else DATA_DIR / "language"
 SELF_CODE_DIR = DATA_DIR / "self_code"
 SELF_COGNITION_DIR = SELF_CODE_DIR / "custom_cognition"
 SELF_SKILLS_DIR = SELF_CODE_DIR / "skills"

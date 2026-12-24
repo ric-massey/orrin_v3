@@ -110,6 +110,7 @@ def is_internal_identifier(text: str) -> bool:
 _SCAFFOLD_INTENTS = (
     "express_state", "narrate_experience", "report_blocker", "share_finding",
     "check_in", "ask_question", "reflect", "express", "speak",
+    "diary", "share_diary", "ask_user", "answer", "uncertainty", "acknowledge",
 )
 _SCAFFOLD_BRACKET_RE = re.compile(r"<\s*say\b[^>]*>", re.IGNORECASE)
 _SCAFFOLD_BARE_RE = re.compile(

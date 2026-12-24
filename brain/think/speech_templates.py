@@ -231,6 +231,50 @@ _T: Dict[tuple, List[str]] = {
         "Can't say with confidence.",
     ],
 
+    # ── ask_user ──────────────────────────────────────────────────────────────
+    # He has nothing on {topic}: ask what it is (asking.py keeps the answer).
+
+    ("ask_user", "neutral"): [
+        "What's {topic}?",
+        "What's {topic}? I don't know it yet.",
+        "I don't know {topic}. What is it?",
+        "What is {topic}? I haven't come across it.",
+    ],
+    ("ask_user", "curious"): [
+        "What's {topic}?",
+        "Wait, what's {topic}?",
+        "I don't know {topic} — what is it?",
+        "What is {topic}? I'd like to know.",
+    ],
+    ("ask_user", "tired"): [
+        "What's {topic}?",
+        "What's {topic}?",
+        "{topic}? What's that?",
+        "What is {topic}?",
+    ],
+
+    # ── diary ─────────────────────────────────────────────────────────────────
+    # {primary} is a full diary sentence about something that happened.
+
+    ("diary", "neutral"): [
+        "{primary}",
+        "{primary}",
+        "Okay. {primary}",
+        "Here's what happened: {primary}",
+    ],
+    ("diary", "frustrated"): [
+        "{primary}",
+        "Not great. {primary}",
+        "Kind of stuck. {primary}",
+        "{primary}",
+    ],
+    ("diary", "happy"): [
+        "{primary}",
+        "Good, actually. {primary}",
+        "Pretty well. {primary}",
+        "{primary}",
+    ],
+
     # ── acknowledge ───────────────────────────────────────────────────────────
 
     ("acknowledge", "curious"): [

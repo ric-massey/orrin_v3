@@ -15,9 +15,9 @@ What this clears (so a fresh run starts as a true newborn):
       private_thoughts, activity_log, run_log, …) — truncated to empty
     • brain/data/*.corrupt*.json salvage artifacts — deleted
     • brain/data/rotated/ + sandbox_tmp/ — emptied
-    • brain/data/language/felt_experience.txt + narration_pairs.jsonl + book_reads.json
-      — the native-LM experiential corpus, thought→narration pairs, and reading
-      history (kept native_lm.pt — the trained model)
+    • brain/data/language/felt_experience.txt + diary_log.jsonl + book_reads.json
+      — this life's experiential corpus, diary events and reading history (the
+      organ itself is kept, see below)
     • concepts.json + attention_value_weights.json — these LOOK like config but are
       actually run-learned/contaminated, so they are wiped, not kept
     • identity_state.json — stripped back to its seed (directive/identity/values/traits/
@@ -32,7 +32,9 @@ What this KEEPS regardless (config/knowledge + trained artifacts):
     knowledge_base.json, model_config.json, cognitive_functions.json,
     behavioral_functions_list.json, capability_descriptions.json, meta_rules.json,
     symbolic_rules.json, vocabulary.json, vocab_weights.json, emotion/affect_model.json,
-    brain/data/language/native_lm.pt (trained from-scratch LM),
+    the native language organ, so it carries over between lives:
+      brain/data/language/native_lm.pt (+ .bak, archived native_lm.*.pt),
+      tokenizer.json, library/, narration_pairs.jsonl (the practice set),
     brain/data/self_code/**/__init__.py (package scaffolding the loader needs)
 
 UNRECOGNIZED-FILE GUARD:
@@ -89,9 +91,12 @@ SOFT_KEEP = {
 }
 
 # Trained/binary artifacts and package scaffolding: preserved as-is, never flagged.
-# native_lm.pt = trained model; tokenizer.json = its paired vocab (wiping one without
-# the other would mismatch), so both are kept together.
-KEEP_ARTIFACT_NAMES = {"native_lm.pt", "tokenizer.json"}
+# The native language organ carries over between lives: native_lm.pt = trained
+# model (+ its .bak and any archived native_lm.*.pt); tokenizer.json = its paired
+# vocab (wiping one without the other would mismatch); the library it reads and
+# the practice set (narration_pairs.jsonl) it learns to speak from.
+KEEP_ARTIFACT_NAMES = {"native_lm.pt", "native_lm.pt.bak", "tokenizer.json",
+                       "narration_pairs.jsonl", "library_grow.json"}
 
 # self_model.json gets a structured strip rather than a blanket wipe:
 # keep the seed identity, reset everything the run accumulated.
@@ -141,12 +146,13 @@ DEFAULTS: dict = {
     "chat_log.json":        [],
 }
 
-# brain/data/language: native_lm.pt + tokenizer.json are kept (trained model + vocab);
-# the rest is run-accumulated corpus/state and gets cleared.
+# brain/data/language: the organ (KEEP_ARTIFACT_NAMES + library/) is kept; the
+# rest is this life's corpus/diary state and gets cleared.
 LANGUAGE_EMPTY_FILE = {"felt_experience.txt", "replay_corpus.txt",
-                       "narration_pairs.jsonl"}  # truncate to ""
-LANGUAGE_DEFAULTS = {"book_reads.json": {}}      # reading history -> {}
-LANGUAGE_CLEAR_DIRS = ("library",)               # downloaded reading material (recreated on demand)
+                       "diary_log.jsonl", "diary_pages.jsonl"}  # truncate to ""
+LANGUAGE_DEFAULTS = {"book_reads.json": {}, "diary_cursor.json": {},
+                     "asked_pending.json": {}}   # reading history / diary cursors -> {}
+LANGUAGE_CLEAR_DIRS: tuple = ()                  # library/ is kept: the shelf outlives a life
 
 
 def _write_json(path: Path, value, dry: bool) -> None:
@@ -254,7 +260,7 @@ def reset(hard: bool = False, dry_run: bool = False) -> list:
     # ── 4. brain/data/language: keep native_lm.pt, clear corpus + reads ───────
     lang = DATA_DIR / "language"
     if lang.exists():
-        print(f"[4] {tag} language run state (keep native_lm.pt)...")
+        print(f"[4] {tag} language run state (keep the organ: model, tokenizer, library, practice)...")
         for name in LANGUAGE_EMPTY_FILE:
             p = lang / name
             if p.exists():
@@ -359,6 +365,10 @@ def _is_recognized(path: Path, hard: bool) -> bool:
         return True                       # our own snapshots
     if name in KEEP_ARTIFACT_NAMES:
         return True                       # native_lm.pt etc.
+    if name.startswith("native_lm.") and name.endswith(".pt"):
+        return True                       # archived checkpoints (kept)
+    if path.parent == DATA_DIR / "language" / "library":
+        return True                       # the shelf (kept)
     if name == "__init__.py" and "self_code" in parts:
         return True                       # package scaffolding (kept)
 

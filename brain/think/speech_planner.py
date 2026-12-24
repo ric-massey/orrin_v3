@@ -148,6 +148,11 @@ def _sym_dict_lookup(topics: List[str]) -> str:
     try:
         from brain.symbolic.symbolic_dictionary import define
         for topic in topics:
+            phrase = topic.lower().strip()
+            if " " in phrase:               # a taught multi-word topic is filed whole
+                defn = define(phrase)
+                if defn:
+                    return defn[:200]
             for token in topic.lower().split():
                 if len(token) > 3:
                     defn = define(token)
@@ -156,6 +161,29 @@ def _sym_dict_lookup(topics: List[str]) -> str:
     except (ImportError, OSError, KeyError, TypeError):  # best-effort symbolic-dictionary lookup
         pass
     return ""
+
+
+def _ask_what(topics: List[str], tone: str) -> Optional[Dict[str, Any]]:
+    """Plan for asking the person what a topic is, or None when there is no real
+    topic to ask about (then the honest-uncertainty reply stands)."""
+    try:
+        from brain.cognition.language.asking import askable_topic
+        topic = askable_topic(topics)
+    except ImportError:
+        topic = ""
+    if not topic:
+        return None
+    return {
+        "response_type": "ask_user",
+        "primary":   topic,
+        "secondary": "",
+        "ask_back":  None,
+        "tone":      tone,
+        "length":    "brief",
+        "source":    "asking",
+        "epistemic": "hedged",
+        "ask_topic": topic,
+    }
 
 
 # ── Affect helpers ────────────────────────────────────────────────────────────
@@ -326,6 +354,24 @@ def _plan_core(
                 "length":    length,
                 "source":    "goal",
             }
+        # "How are you" → say what actually happened since he was last asked.
+        if not about_goal:
+            try:
+                from brain.cognition.language.diary import next_entry
+                entry = next_entry("status")
+            except Exception:  # intentional: diary is optional colour — fall through
+                entry = None
+            if entry:
+                return {
+                    "response_type": "diary",
+                    "diary_event": entry["event"],
+                    "primary":   str(entry["line"]),
+                    "secondary": "",
+                    "ask_back":  None,
+                    "tone":      tone,
+                    "length":    "medium",
+                    "source":    "diary",
+                }
         # Asked what he's been doing/learning and he has a relevant finding →
         # lead with the actual finding (what he learned), with his inner state as
         # supporting colour. This is how "what have you been up to?" gets a real
@@ -396,6 +442,11 @@ def _plan_core(
                 "source":    "long_memory",
                 "epistemic": epistemic,
             }
+        # Nothing on it at all: ask what it is (Run 14: "inception?" got "Don't
+        # have a strong view on inception yet"). The answer is kept — asking.py.
+        ask = _ask_what(topics, tone)
+        if ask:
+            return ask
         # Brown & Levinson (1987) face restoration: "I don't know" is a face-threatening
         # act. Adding "What do you think?" mitigates it and restores affiliative frame.
         return {
@@ -413,6 +464,9 @@ def _plan_core(
     if intent == "question" and not has_mem:
         topic_str = " ".join(topics[:2]) if topics else ""
         sym_def   = _sym_dict_lookup(topics)
+        if sym_def and topic_str and sym_def.lower().startswith(("a ", "an ", "the ")):
+            # A taught definition ("a movie where …") reads as "Inception is a movie …".
+            sym_def = f"{topic_str[0].upper()}{topic_str[1:]} is {sym_def}"
         if sym_def:
             return {
                 "response_type": "answer",
@@ -424,6 +478,9 @@ def _plan_core(
                 "source":    "symbolic_dictionary",
                 "epistemic": "evidential",
             }
+        ask = _ask_what(topics, tone)
+        if ask:
+            return ask
         # Brown & Levinson: mitigate the face-threat of uncertainty with a
         # secondary affiliative element — signals exploration_drive not just ignorance.
         # Honest unavailability beats deflection: say plainly that no grounded

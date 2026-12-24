@@ -12,13 +12,15 @@
 # plain language first (how children acquire it) before dense prose.
 from __future__ import annotations
 
+import hashlib
 import json
+import os
 import re
 import time
 from pathlib import Path
 from typing import List
 
-from brain.paths import DATA_DIR
+from brain.paths import LANGUAGE_DIR
 from brain.utils.failure_counter import record_failure
 from brain.utils.log import log_activity
 
@@ -27,7 +29,9 @@ _UA = {"User-Agent": "OrrinLanguageLearner/1.0 (personal research; contact: loca
 # Resolved through brain.paths (golden rule 3): the old __file__-relative path
 # bypassed ORRIN_DATA_DIR, so any test that read a book wrote book_reads.json into
 # the live tree. Same location in a normal run (DATA_DIR = brain/data).
-_LIB = DATA_DIR / "language" / "library"
+# Under the organ's home (LANGUAGE_DIR) so the shelf survives between lives with
+# the model that has read it.
+_LIB = LANGUAGE_DIR / "library"
 
 # Public-domain Project Gutenberg IDs, ordered simple → rich (curriculum).
 _CURRICULUM = [
@@ -260,26 +264,114 @@ def size_chars() -> int:
     return sum(f.stat().st_size for f in _LIB.glob("*.txt"))
 
 
-def read_text(max_chars: int = 40000) -> str:
-    """Return a chunk of library text for a learning bout, preferring earlier
-    (simpler) books — a gentle curriculum. Walks book-by-book in order."""
+# ── Held-out shelf ───────────────────────────────────────────────────────────
+# Perplexity measured on text he trains on measures memorisation: Run 14 trained
+# on a 179 KB shelf to loss ~0.6 (perplexity ~1.8), which would have passed the
+# voice gate without his speaking a word of new English. One file in ten (by a
+# stable hash of its name) is never read for training once the shelf has enough
+# files; the gate measures on those.
+_HOLDOUT_MIN_FILES = 10
+
+
+def _is_held_out(f: Path) -> bool:
+    return int(hashlib.sha1(f.name.encode()).hexdigest(), 16) % 10 == 0
+
+
+def _shelf(train: bool = True) -> List[Path]:
+    """Training files (train=True) or held-out files (train=False)."""
     if not _LIB.exists():
-        return ""
-    import random
+        return []
     files = sorted(_LIB.glob("*.txt"))
+    if len(files) < _HOLDOUT_MIN_FILES:
+        return files if train else []
+    return [f for f in files if _is_held_out(f) != train]
+
+
+def _slice(f: Path, max_chars: int) -> str:
+    import random
+    txt = f.read_text(encoding="utf-8", errors="ignore")
+    if len(txt) <= max_chars:
+        return txt
+    start = random.randint(0, len(txt) - max_chars)
+    return txt[start:start + max_chars]
+
+
+def read_text(max_chars: int = 40000) -> str:
+    """Return a chunk of library text for a learning bout, from anywhere on the
+    training shelf (the held-out books are never read here)."""
+    import random
+    files = _shelf(train=True)
     if not files:
         return ""
-    # Bias toward the simpler (curriculum-early) books, but include variety.
-    f = random.choice(files[: max(1, len(files) // 2 + 1)])
     try:
-        txt = f.read_text(encoding="utf-8", errors="ignore")
-        if len(txt) <= max_chars:
-            return txt
-        start = random.randint(0, len(txt) - max_chars)
-        return txt[start:start + max_chars]
+        return _slice(random.choice(files), max_chars)
     except Exception as exc:  # book read failed — record, skip this bout
         record_failure("library.read_text", exc)
         return ""
+
+
+def held_out_text(max_chars: int = 40000) -> str:
+    """Text from the held-out books, for measuring real perplexity. '' until
+    the shelf has enough files to hold some out."""
+    import random
+    files = _shelf(train=False)
+    if not files:
+        return ""
+    rng = random.Random(len(files))            # stable sample between calls
+    f = rng.choice(files)
+    try:
+        txt = f.read_text(encoding="utf-8", errors="ignore")
+        return txt[:max_chars]
+    except Exception as exc:
+        record_failure("library.held_out_text", exc)
+        return ""
+
+
+# ── Growing the shelf ────────────────────────────────────────────────────────
+# Nothing in the live loop ever stocked the library: Run 14 read the same 179 KB
+# for a whole life. grow() adds a few books and articles at a time (during
+# sleep), until the shelf reaches its cap. Network-optional; a failed fetch just
+# adds nothing. ORRIN_LIBRARY_GROW=0 turns it off.
+_GROW_STATE = LANGUAGE_DIR / "library_grow.json"
+_GROW_INTERVAL_S = 3 * 3600.0
+_SHELF_CAP_CHARS = int(float(os.environ.get("ORRIN_LIBRARY_CAP_MB", "150")) * 1_000_000)
+
+
+def grow(books: int = 3, articles: int = 20, force: bool = False) -> dict:
+    """Add the next few unread books from the packs plus some Wikipedia
+    articles. Throttled to once per _GROW_INTERVAL_S unless force."""
+    if os.environ.get("ORRIN_LIBRARY_GROW", "1").strip().lower() in ("0", "false", "no"):
+        return {"skipped": "disabled"}
+    now = time.time()
+    state: dict = {}
+    try:
+        if _GROW_STATE.exists():
+            state = json.loads(_GROW_STATE.read_text(encoding="utf-8")) or {}
+    except (OSError, ValueError):
+        state = {}
+    if not force and now - float(state.get("ts", 0)) < _GROW_INTERVAL_S:
+        return {"skipped": "too soon"}
+    if size_chars() >= _SHELF_CAP_CHARS:
+        return {"skipped": "shelf full", "library_kb": size_chars() // 1024}
+    have = {f.name for f in _LIB.glob("*.txt")} if _LIB.exists() else set()
+    todo = [b for b in _CURRICULUM + _NURSERY + _SCIENCE + _CLASSICS
+            if f"pg{b}.txt" not in have and b not in set(state.get("failed", []))]
+    todo = list(dict.fromkeys(todo))[:books]
+    got = fetch_books(todo) if todo else 0
+    if todo and got < len(todo):
+        now_have = {f.name for f in _LIB.glob("*.txt")}
+        state["failed"] = sorted(set(state.get("failed", [])) |
+                                 {b for b in todo if f"pg{b}.txt" not in now_have})[-200:]
+    wiki = fetch_wikipedia(articles) if articles else 0
+    state["ts"] = now
+    try:
+        _GROW_STATE.parent.mkdir(parents=True, exist_ok=True)
+        _GROW_STATE.write_text(json.dumps(state), encoding="utf-8")
+    except OSError as exc:
+        record_failure("library.grow", exc)
+    out = {"books_fetched": got, "wiki_fetched": wiki, "library_kb": size_chars() // 1024}
+    log_activity(f"[library] grew: {out}")
+    return out
 
 
 # ── Browsing the shelves: picking and reading a PARTICULAR book ──────────────
@@ -367,7 +459,7 @@ def pick_book(topics: List[str] | None = None, prefer_novel: bool = True) -> Pat
     if not _LIB.exists():
         return None
     import random
-    files = sorted(_LIB.glob("*.txt"))
+    files = _shelf(train=True)          # held-out books are for measuring, not reading
     if not files:
         return None
     reads = _load_reads()

@@ -28,6 +28,22 @@ from brain.utils.failure_counter import record_failure
 _log = get_logger(__name__)
 
 
+# Replies whose words follow from their thought (a diary event, the topic asked
+# about). Other replies carry content the thought object doesn't hold, so as
+# practice they would only teach noise and blur the gate's measurement.
+_PRACTISED_REPLIES = ("diary", "ask_user")
+
+
+def _practise(plan: Dict[str, Any], comprehension: Dict[str, Any], reply: str) -> None:
+    if plan.get("response_type") not in _PRACTISED_REPLIES:
+        return
+    try:
+        from brain.cognition.language.practice import record, thought_from_plan
+        record(thought_from_plan(plan, comprehension), reply)
+    except Exception as _pe:
+        record_failure("speech_generator.practise", _pe)
+
+
 def generate_speech(
     user_input:    str,
     inner:         str,
@@ -52,6 +68,23 @@ def generate_speech(
     Returns a reply string.  Returns "" on failure so the caller can fall back.
     """
     try:
+        # ── Stage 0: an answer to a question he asked ("What's inception?") ───
+        # The answer is filed (dictionary + diary) and he says it back.
+        try:
+            from brain.cognition.language.asking import take_answer, thanks_line
+            taught = take_answer(user_input) if user_input else None
+        except Exception as _ae:
+            record_failure("speech_generator.take_answer", _ae)
+            taught = None
+        if taught:
+            reply = thanks_line(*taught)
+            plan0 = {"response_type": "acknowledge", "tone": "neutral",
+                     "source": "taught", "ask_topic": taught[0]}
+            comp0 = {"intent": "statement", "topics": [taught[0]]}
+            context["_last_speech_plan"] = plan0
+            context["_last_speech_comprehension"] = comp0
+            return reply        # the narrator practises it as a 'taught' diary line
+
         # ── Stage 1: Comprehension ────────────────────────────────────────────
         if comprehension is None:
             from brain.think.speech_comprehension import parse_input
@@ -107,13 +140,36 @@ def generate_speech(
         # Gated on maturity + a symbolic coherence check (see voice.lm_draft). A
         # no-op until schooling makes the organ fluent; then he speaks in his own
         # learned voice, with the template reply as the safe fallback.
-        try:
-            from brain.cognition.language.voice import lm_draft
-            own = lm_draft(context, plan, comprehension)
-            if own:
-                reply = own
-        except Exception as _ve:
-            record_failure("speech_generator.generate_speech.2", _ve)
+        own = ""
+        if isinstance(plan.get("diary_event"), dict):
+            # A diary reply in his own words once the organ's gate is open.
+            try:
+                from brain.cognition.language.diary import in_his_words
+                said = in_his_words(plan["diary_event"], reply)
+                if said["voice"] == "own":
+                    own = reply = said["line"]
+            except Exception as _de:
+                record_failure("speech_generator.diary_own_words", _de)
+        if not own and plan.get("response_type") != "ask_user":    # a question is asked as is
+            try:
+                from brain.cognition.language.voice import lm_draft
+                own = lm_draft(context, plan, comprehension)
+                if own:
+                    reply = own
+            except Exception as _ve:
+                record_failure("speech_generator.generate_speech.2", _ve)
+
+        if plan.get("response_type") == "ask_user" and plan.get("ask_topic"):
+            try:
+                from brain.cognition.language.asking import note_asked
+                note_asked(str(plan["ask_topic"]))
+            except Exception as _ne:
+                record_failure("speech_generator.note_asked", _ne)
+
+        # Practice: what he said (from the templates) becomes a sentence the
+        # native organ learns to say from the same thought.
+        if not own:
+            _practise(plan, comprehension, reply)
 
         # Stash plan + comprehension on context so speak_text can log them
         context["_last_speech_plan"]          = plan

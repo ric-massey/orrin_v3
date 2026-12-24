@@ -115,7 +115,7 @@ out["A1_rows"] = [{k: r.get(k) for k in ("question", "answer", "informed", "deci
 # ── BUGS #8: knowledge -> action, every route ────────────────────────────
 try:
     from brain.cognition.answer_topics import _reasks
-    from brain.eval.knowledge_decisions import read_decisions, route_counts
+    from brain.utils.knowledge_decisions import read_decisions, route_counts
     kd = read_decisions(D / "knowledge_decisions.jsonl")
     out["K_routes"] = {r: c for r, c in route_counts(kd).items() if c["informed"]}
     out["K_changed_all_routes"] = sum(1 for r in kd if r["changed"])

@@ -10,7 +10,7 @@ from brain.cognition import answer_citation as ac
 from brain.cognition import answer_predictions as ap
 from brain.cognition import prediction as pm
 from brain.cognition import web_research as wr
-from brain.eval import knowledge_decisions as kd
+from brain.utils import knowledge_decisions as kd
 from brain.utils.json_utils import load_json
 
 LOGIC = "What actually is Logic, beyond the mentions I keep seeing?"

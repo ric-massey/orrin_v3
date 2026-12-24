@@ -169,7 +169,7 @@ def _consult(code: str) -> Dict[str, Any]:
             st["confident"] = int(st.get("confident", 0)) + 1
             untested_repeat = key in st["skipped"] and key not in st["verdicts"]
             audit = untested_repeat or st["confident"] % _AUDIT_EVERY == 0
-            from brain.eval.knowledge_decisions import record_decision, record_outcome
+            from brain.utils.knowledge_decisions import record_decision, record_outcome
             why = f"P(clean exit) {p:.2f} from {', '.join(signs)}"
             did = record_decision("code_run", f"concept:{_CONCEPT}", "run" if audit else "skip", "run", why)
             advice["informed"] = True
@@ -197,7 +197,7 @@ def _learn_from_run(code: str, result: Dict[str, Any], advice: Dict[str, Any]) -
             st["concept"].update(extract_features(code), ok)
             key = _digest(code)
             if key in st["skipped"] and key not in st["verdicts"]:
-                from brain.eval.knowledge_decisions import record_outcome
+                from brain.utils.knowledge_decisions import record_outcome
                 record_outcome(st["skipped"][key], not ok, f"the same code later exited {rc}")
             st["verdicts"][key] = ok
             st["real_runs"] = int(st.get("real_runs", 0)) + 1

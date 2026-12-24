@@ -8,7 +8,7 @@ from types import SimpleNamespace
 import pytest
 
 from brain.eval import demand_expectations as de
-from brain.eval import knowledge_decisions as kd
+from brain.utils import knowledge_decisions as kd
 from brain.motivation import substrate as sub
 from brain.think.think_utils.selection import knowledge_terms as kt
 

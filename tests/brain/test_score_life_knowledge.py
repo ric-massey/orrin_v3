@@ -6,7 +6,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from brain.eval import knowledge_decisions as kd
+from brain.utils import knowledge_decisions as kd
 
 REPO = Path(__file__).resolve().parents[2]
 

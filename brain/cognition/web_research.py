@@ -334,7 +334,7 @@ def _pick_topic(context: Dict[str, Any]) -> str:
         without = next((c for c, _o in plain if not _topic_recently_tried(c)), "")
         pick = fresh[0] if fresh else ""
         if without or pick:
-            from brain.eval.knowledge_decisions import record_decision
+            from brain.utils.knowledge_decisions import record_decision
             did = record_decision("research_topic", f"answer:{source}", pick, without, "lookup")
             context["_topic_decision"] = {"id": did, "changed": pick != without,
                                           "without_answered": answered(without)}
@@ -370,7 +370,7 @@ def _settle_topic(context: Dict[str, Any], gain: float) -> None:
     other pick was a subject he could already define. Otherwise not comparable."""
     dec = context.pop("_topic_decision", None)
     if dec and dec.get("changed"):
-        from brain.eval.knowledge_decisions import record_outcome
+        from brain.utils.knowledge_decisions import record_outcome
         better = (gain > 0.0) if dec.get("without_answered") else None
         record_outcome(dec.get("id"), better, f"info gain {gain:.3f}")
 

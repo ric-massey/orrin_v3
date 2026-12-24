@@ -6,7 +6,7 @@ import pytest
 
 from brain.cognition import action_labels as al
 from brain.cognition import answer_use as au
-from brain.eval import knowledge_decisions as kd
+from brain.utils import knowledge_decisions as kd
 from brain.think.think_utils import select_function as sf
 
 STUCK = {"affect_state": {"core_signals": {"impasse_signal": 0.7}}}

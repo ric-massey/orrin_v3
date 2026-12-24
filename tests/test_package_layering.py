@@ -115,6 +115,10 @@ BASELINE_EDGES = {
     ('think', 'utils'),
     ('utils', 'control_signals'), ('utils', 'cognition'), ('utils', 'core'),
     ('utils', 'registry'), ('utils', 'symbolic'),
+    # BUGS #2/#8: brain/eval/demand_expectations.py (what each action's OUTCOME relieved)
+    # had no caller. motivation records into it, and the selector (think) reads it. It
+    # imports only control_signals.arbiter, core, paths and utils; no cycle.
+    ('motivation', 'eval'), ('think', 'eval'),
 }
 
 # The only brain files allowed to import the top-level v1 packages

@@ -61,7 +61,7 @@ def record_reply(row: Dict[str, Any], reply: str, comprehension: Dict[str, Any],
     """Record the plan he spoke from next to the plan without the answer."""
     try:
         from brain.cognition.global_workspace import bound_goal
-        from brain.eval.knowledge_decisions import record_decision
+        from brain.utils.knowledge_decisions import record_decision
         from brain.think import speech_planner as sp
         used_templates = dict(sp._template_last_used)
         try:
@@ -87,7 +87,7 @@ def settle_reply(context: Dict[str, Any], quality: Optional[float]) -> None:
     pending = context.pop("_answer_reply", None)
     if not pending or quality is None:
         return
-    from brain.eval.knowledge_decisions import record_outcome
+    from brain.utils.knowledge_decisions import record_outcome
     from brain.paths import SPEECH_LOG_FILE
     from brain.utils.json_utils import load_json
     log = load_json(SPEECH_LOG_FILE, default_type=list) or []

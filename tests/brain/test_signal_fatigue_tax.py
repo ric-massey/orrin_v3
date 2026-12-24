@@ -8,6 +8,7 @@ import json
 from datetime import datetime, timezone
 
 import brain.control_signals.update_signal_state as uas
+from brain.control_signals.appraisal import drain_appraisal_events
 import brain.cog_memory.working_memory as wm
 
 
@@ -29,6 +30,7 @@ def _seed(path, core_overrides, resource_deficit, extra=None):
 
 
 def _isolate(monkeypatch, tmp_path, core_overrides, resource_deficit, extra=None):
+    drain_appraisal_events()   # an event another test left queued would land in the first run only
     affect_file = tmp_path / "control_signals_state.json"
     wm_file = tmp_path / "working_memory.json"
     wm_file.write_text("[]")

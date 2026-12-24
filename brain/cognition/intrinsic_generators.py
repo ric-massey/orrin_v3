@@ -622,7 +622,7 @@ def _record_research_choice(context: Dict[str, Any], batch: List[Dict]) -> None:
     first = next((g for g in batch if g.get("kind") == "research"), None)
     if was is None or first is None:
         return
-    from brain.eval.knowledge_decisions import record_decision
+    from brain.utils.knowledge_decisions import record_decision
     asked = str(first.get("question") or first.get("title") or "")
     record_decision("research_topic", f"answer:{first.get('followup_of') or was['source']}",
                     asked, was["question"], "research goal")

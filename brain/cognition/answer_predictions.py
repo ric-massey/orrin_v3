@@ -79,7 +79,7 @@ def _prediction_for(topic: str) -> Optional[Dict[str, Any]]:
     if len(terms) < 2 or len(usual) < len(terms):
         return None
     from brain.cognition.prediction import _make_pred
-    from brain.eval.knowledge_decisions import record_decision
+    from brain.utils.knowledge_decisions import record_decision
     did = record_decision("prediction", f"answer:{row['question']}", ", ".join(terms), ", ".join(usual),
                           f"words of the next text on {topic}")
     return _make_pred(f"{_BASIS}:{topic.lower()}", f"The next text on {topic} will mention {', '.join(terms)}",
@@ -156,7 +156,7 @@ def _verdict(pred: Dict[str, Any]) -> Optional[tuple]:
         if time.time() - float(sd.get("at") or 0.0) > _EXPIRE_H * 3600:
             pred["status"] = "expired"
         return None
-    from brain.eval.knowledge_decisions import record_outcome
+    from brain.utils.knowledge_decisions import record_outcome
     hits, usual, of = int(seen["hits"]), int(seen["usual_hits"]), max(1, int(seen["of"]))
     record_outcome(sd.get("decision"), None if hits == usual else hits > usual,
                    f"{hits} of {of} words came up; {usual} of {of} without the answer")

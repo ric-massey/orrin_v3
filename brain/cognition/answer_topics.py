@@ -202,7 +202,7 @@ def _settle_research(question: str, answered: bool) -> None:
     he already had, so an answer now is better and none is not; any other pair of
     questions is not comparable."""
     try:
-        from brain.eval.knowledge_decisions import read_decisions, record_outcome
+        from brain.utils.knowledge_decisions import read_decisions, record_outcome
         mine = next((r for r in reversed(read_decisions())
                      if r["route"] == "research_topic" and r["pick_with"] == question
                      and r["changed"] and r["outcome"] is None), None)

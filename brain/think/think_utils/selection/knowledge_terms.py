@@ -3,7 +3,7 @@
 A route is a small signed boost map (ScoreInputs.knowledge[route] = {action: term}).
 After scoring, `counterfactuals` scores the same decision again without each route;
 `record` writes what was really chosen next to what would have been, in the shared
-record (brain/eval/knowledge_decisions.py), and `settle` adds the outcome once the
+record (brain/utils/knowledge_decisions.py), and `settle` adds the outcome once the
 chosen function has run.
 """
 from __future__ import annotations
@@ -13,7 +13,7 @@ from statistics import mean
 from typing import Any, Dict, List, Optional
 
 from brain.control_signals.reward_signals.action_reward_ema import get_expected
-from brain.eval.knowledge_decisions import record_decision, record_outcome
+from brain.utils.knowledge_decisions import record_decision, record_outcome
 from brain.think.think_utils.selection.score_actions import ScoreInputs, score_candidates
 from brain.utils.failure_counter import record_failure
 

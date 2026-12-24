@@ -9,7 +9,7 @@ import pytest
 
 from brain.behavior.tools.toolkit import execute_python_code
 from brain.cognition.grounding import code_world as cw
-from brain.eval import knowledge_decisions as kd
+from brain.utils import knowledge_decisions as kd
 from brain.loop.cognition_reward import learned_or_shaped
 
 

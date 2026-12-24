@@ -155,7 +155,7 @@ files = [
     "brain/think/think_utils/selection/pick.py",
     "brain/think/think_utils/selection/knowledge_terms.py",
     "brain/motivation/outcome_relief.py",
-    "brain/eval/knowledge_decisions.py",
+    "brain/utils/knowledge_decisions.py",
     # The selector entry point itself — typed once its whole callee tree
     # (selection/) was strict-clean (Phase 5.1).
     "brain/think/think_utils/select_function.py",

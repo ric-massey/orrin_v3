@@ -11,7 +11,7 @@ from brain.cognition import answer_citation as ac
 from brain.cognition import answer_topics as at
 from brain.cognition import intrinsic_generators as ig
 from brain.cognition import web_research as wr
-from brain.eval import knowledge_decisions as kd
+from brain.utils import knowledge_decisions as kd
 
 FIX = Path(__file__).resolve().parents[1] / "fixtures" / "run13" / "answered_questions.json"
 LOGIC = "What actually is Logic, beyond the mentions I keep seeing?"

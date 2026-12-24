@@ -33,7 +33,9 @@ def _perplexity() -> Optional[float]:
     now = time.time()
     if _ppl_cache["val"] is not None and now - _ppl_cache["t"] < _PPL_CACHE_S:
         return _ppl_cache["val"]
-    sample = library.read_text(40000)
+    # Held-out books only: perplexity on text he trains on measures memorising
+    # (Run 14: loss ~0.6 on its 179 KB shelf). No held-out shelf yet → no gate.
+    sample = library.held_out_text(40000)
     val = native_lm.evaluate(sample) if sample else None
     _ppl_cache.update(t=now, val=val)
     return val

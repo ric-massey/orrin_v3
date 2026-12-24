@@ -46,6 +46,9 @@ Orrin reads many `ORRIN_*` variables; the full set is discoverable with
 | `ORRIN_METRICS` / `ORRIN_METRICS_PORT` | `0` / _(OS-assigned)_ | Set `ORRIN_METRICS=1` to start the Prometheus exporter (off by default). Port is OS-assigned unless pinned (the Docker stack pins `9100`). |
 | `ORRIN_CONTROL_TOKEN` | _(unset)_ | Require this token on the control endpoints (`/api/control/*`, e.g. the UI Stop button). The frontend reads `VITE_CONTROL_TOKEN`. Set it before exposing control beyond localhost. |
 | `ORRIN_DATA_DIR`, `ORRIN_GOALS_DIR`, `ORRIN_LOGS_DIR`, `ORRIN_REPO_ROOT`, `ORRIN_WORLD_ROOT` | _(repo-relative)_ | Relocate state trees — relevant to Docker volumes. |
+| `ORRIN_LANGUAGE_DIR` | `<ORRIN_DATA_DIR>/language` | Home of the native language organ: `native_lm.pt` (+ `.bak`, archived `native_lm.*.pt`), `tokenizer.json`, `library/`, and the practice set `narration_pairs.jsonl`. Kept by `reset_orrin.py` and the newborn wipe so the organ carries over between lives; point isolated lives at one shared dir to keep training the same organ. |
+| `ORRIN_LIBRARY_GROW` / `ORRIN_LIBRARY_CAP_MB` | `1` / `150` | Sleep adds a few Gutenberg books and Wikipedia articles to the library every 3 h until the shelf reaches the cap. `0` turns it off (the test suite does). |
+| `ORRIN_RENDER_MAX_PPL` / `ORRIN_RENDER_MIN_PASS` | `6.0` / `0.6` | The native-voice gate: held-out practice perplexity at or below the first, **and** at least this share of its renderings of held-out thoughts passing the faithfulness checks. Until both hold, his templates speak. |
 | `ORRIN_EXEMPLARS_DIR` | _(see note)_ | Where promoted quality exemplars are written. Default: the committed set (`tests/fixtures/quality_golden/exemplars/`) for a life run in place; `<ORRIN_DATA_DIR>/promoted_exemplars` when `ORRIN_DATA_DIR` is set, so an isolated life never edits the committed standard. Readers see both (`paths.exemplar_dirs()`). |
 
 ---

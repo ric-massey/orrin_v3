@@ -239,6 +239,28 @@ _T: Dict[tuple, List[str]] = {
         "Can't say with confidence.",
     ],
 
+    # ── diary ─────────────────────────────────────────────────────────────────
+    # {primary} is a full diary sentence about something that happened.
+
+    ("diary", "neutral"): [
+        "{primary}",
+        "{primary}",
+        "Okay. {primary}",
+        "Here's what happened: {primary}",
+    ],
+    ("diary", "frustrated"): [
+        "{primary}",
+        "Not great. {primary}",
+        "Kind of stuck. {primary}",
+        "{primary}",
+    ],
+    ("diary", "happy"): [
+        "{primary}",
+        "Good, actually. {primary}",
+        "Pretty well. {primary}",
+        "{primary}",
+    ],
+
     # ── acknowledge ───────────────────────────────────────────────────────────
 
     ("acknowledge", "curious"): [

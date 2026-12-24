@@ -78,6 +78,39 @@ Small, mostly independent fixes from the Run 13 live deep read
 **Result: NOT PASSED.** Rows in `NEXT_RUN_TESTS.md` ("Run 14 result"); corrections to B24 and B26 in
 `BUGS.md` §5. ✅ BUILT in the table means the code is in, not that the bug is gone.
 
+**Voice build (2026-12).** Orrin's voice, in the order Ric set:
+1. *Templates say real things.* `brain/cognition/language/diary.py` turns events into
+   diary lines ("I tried to write code 16 times, it wouldn't let me"; "I looked up
+   Allopurinol: …"). The narrator writes those instead of "something present but hard to
+   name" (129 of 129 Run 14 narrations); "how are you" and self-initiated speech tell the
+   latest one. "What's inception?" is asked by `term_learning.py` (this branch's own
+   `asking.py` did the same and was dropped at the merge); question and answer both go in
+   the diary, and the answer in the symbolic dictionary.
+2. *Practice pairs.* Every clean thing he says is kept as a (thought → sentence) pair
+   (`practice.py` keeps Run 14's junk out) in `narration_pairs.jsonl`.
+3. *The transformer.* Pairs train through `native_lm.train_pairs` with the loss on the
+   sentence only (the scaffold carries no target, the sentence ends in `<eos>`) — the fix
+   for the 2026-06-30 contamination that kept them out. Tokenizer fixed (above). The
+   organ lives in `LANGUAGE_DIR` and carries over between lives: atomic saves with a
+   `.bak`, saved at exit, a checkpoint from another tokenizer archived rather than
+   overwritten, and both resets keep it. The library grows during sleep (Run 14 read the
+   same 179 KB all life) and one book in ten is held out.
+4. *The gate.* Measured on held-out thoughts: practice perplexity ≤ 6 **and** ≥ 60 % of
+   its renderings faithful (topic/act kept whole, count kept, no invented numbers, its own
+   event's wording, no cause other than the thought's). Two fixes found by simulating a
+   life of practice: digits are single tokens (a count is copied, not memorised), and
+   renders run without the repetition penalty (it counted the prompt and pushed the organ
+   away from copying the count: 13/37 faithful with it, 31/37 without). In the simulation
+   (592 diary pairs, 8 practice steps per idle bout) the gate stayed shut through the first
+   life (pass rate 0.1 → 0.5 by 1,200 steps), the organ resumed from its checkpoint, and
+   the gate opened on its own at ~1,600 steps; it then said 28/38 held-out thoughts in its
+   own words, all faithful. Diary lines are then rendered by the organ; each page in
+   `diary_pages.jsonl` records `voice: own|template`. Free-generation (`voice.lm_ready`)
+   now measures perplexity on held-out books, not training text.
+Next-run observables: 0 "hard to name" narrations; diary pages per hour; pairs recorded;
+`organ_fluent` perplexity and `render_pass` (in `_fluent_cache`); `voice: own` share;
+`native_lm.status()` steps/lives carried over from the previous life.
+
 **Phase B build notes (2026-10-08).** Observables with Run 13 baselines are in the
 "Run 14 gate" section of `NEXT_RUN_TESTS.md`. Found while building, not yet acted on:
 - **Two committed golden exemplars are verbatim `source: research_topic` memos**
@@ -86,7 +119,11 @@ Small, mostly independent fixes from the Run 13 live deep read
   golden set is Ric's call.
 - **The native LM's tokenizer drops characters** (capital W/Q/G/T, `q`, `z`: "hat",
   "uestion", "oal", "magaine") and emits U+FFFD. B16 gates its drafts; the organ itself
-  needs a vocabulary fix + retrain (Phase D/F).
+  needs a vocabulary fix + retrain (Phase D/F). **Fixed 2026-12 (voice build):** the BPE
+  trainer had no initial alphabet, so any byte its corpus lacked was dropped. It now
+  carries all 256 bytes with no `<unk>`; `tokenizer.sound()` round-trips a probe of every
+  letter and mark, and an unsound saved vocabulary is retrained once the library can
+  (the old checkpoint is archived, never overwritten). See "Voice build" below.
 - **B26:** `allostatic_load` is wired; it arms only above fatigue 0.60 and Run 13 peaked
   at 0.21. Whether that line is right is a decision with evidence, not a bug.
 - **B12 remainder (CT-A A.2):** deliberation-gate, knowledge-formation and trigger-7
@@ -221,7 +258,7 @@ Small, mostly independent fixes from the Run 13 live deep read
     parser is a few patterns, with a TODO for `claude/parser-meaning`.
   - *For Ric to decide:* `reset_orrin.py` wipes `grounded_concepts.json`, `action_labels.json` and
     `answered_questions.json`, so each life starts without them. Keep any across lives?
-- **The three branches merged (2026-12-24).** Two of them had built the same things, so one of each is kept:
+- **The branches merged (2026-12-24).** Several had built the same things, so one of each is kept:
   - *`probe_code_world`:* the `knowledge-to-action` one (`grounding/code_world.py`), because
     `execute_python_code` asks it and E9 was scored on it. `grounding/live_probe.py` is gone, and with
     it the rule that stops the probe after a spent budget without beating chance.

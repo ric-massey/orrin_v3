@@ -1,8 +1,10 @@
 # Run 14: Wikipedia answered HTTP 429 and nothing read the code. The search came back
 # empty, and the research goals failed with "no URLs to fetch".
 import threading
+import time
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -83,7 +85,8 @@ def test_other_errors_and_other_sites_are_not_held_up(site):
 def test_requests_to_one_site_are_spaced(site, monkeypatch):
     slept = []
     monkeypatch.setattr(ph, "MIN_GAP_S", 5.0)
-    monkeypatch.setattr(ph.time, "sleep", slept.append)
+    # Only this module's clock: other tests' threads sleep on the real one.
+    monkeypatch.setattr(ph, "time", SimpleNamespace(time=time.time, sleep=slept.append))
     for _ in range(3):
         web_fetch._get(site.url, patience=30)
     assert len(slept) == 2 and slept[0] > 4 and slept[1] > 9

@@ -28,22 +28,29 @@ it is membrane-clean, non-degenerate, and reconstruction-consistent.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
-from typing import Dict, List, Optional
+import re
+from typing import Dict, List, Optional, Tuple
 
-from brain.paths import DATA_DIR
+from brain.paths import LANGUAGE_DIR
 from brain.utils.failure_counter import record_failure
 from brain.utils.felt_lexicon import is_internal_identifier, strip_scaffold, has_scaffold
 
 # Same sidecar the narrator writes (Phase 2B).
-_PAIRS_FILE = DATA_DIR / "language" / "narration_pairs.jsonl"
+_PAIRS_FILE = LANGUAGE_DIR / "narration_pairs.jsonl"
 
-# Fluency gate: held-out perplexity on the pair format must drop below this before
-# the organ is trusted to render. exp(per-token cross-entropy); ~vocab at random,
-# falling as it learns the conditioning format. Conservative + env-tunable so the
-# flip is deliberate; the per-output reconstruction check is the real safety net.
-_FLUENCY_MAX_PERPLEXITY = float(os.environ.get("ORRIN_RENDER_MAX_PPL", "3.0"))
+# Fluency gate: perplexity on the SENTENCE tokens of HELD-OUT pairs (pairs the
+# organ never practised), given their thought prefix, must drop below this
+# before the organ is trusted to render. Measured that way it can't be gamed by
+# predicting the scaffold or by memorising practised lines (the 2026-06-30
+# failure). ~vocab at random, falling as it learns. Env-tunable; the per-output
+# reconstruction check is the real safety net.
+_FLUENCY_MAX_PERPLEXITY = float(os.environ.get("ORRIN_RENDER_MAX_PPL", "6.0"))
+_MIN_HELD_OUT = 12          # held-out pairs needed before the gate can open
+_RENDER_TRIALS = 16         # held-out thoughts rendered at each gate check
+_MIN_RENDER_PASS = float(os.environ.get("ORRIN_RENDER_MIN_PASS", "0.6"))
 _MIN_RENDER_WORDS = 3       # below this is degenerate, not speech
 
 
@@ -71,6 +78,13 @@ def serialize_thought(thought: Dict) -> str:
         parts.append(feel)
     if handles:
         parts.append(" ".join(handles[:3]))
+    # Diary facts (the event kind, a count, an outcome): the specifics a
+    # faithful rendering must keep.
+    facts = thought.get("facts") or {}
+    if isinstance(facts, dict):
+        vals = [str(facts[k]) for k in ("event", "tries", "outcome", "why") if facts.get(k)]
+        if vals:
+            parts.append(" ".join(vals)[:40])
     return "<say " + " | ".join(parts) + ">"
 
 
@@ -115,6 +129,31 @@ def narration_pairs_corpus(max_chars: int = 50000) -> str:
     return ("\n".join(diversity_cap_lines(examples)))[-max_chars:]
 
 
+def _held_out(sentence: str) -> bool:
+    """One pair in eight (stable hash of the sentence) is never practised; the
+    fluency gate measures on those."""
+    return int(hashlib.sha1(sentence.strip().lower().encode()).hexdigest(), 16) % 8 == 0
+
+
+def practice_pairs(held_out: bool = False, limit: int = 4000) -> List[Tuple[str, str]]:
+    """(thought prefix, sentence) pairs from the practice set — the training
+    split, or the held-out split the gate measures on. Read-side diversity
+    capped (F20) so a repeated line still trains at bounded weight."""
+    from brain.cognition.language.acquisition_noise import _diversity_key
+    out: List[Tuple[str, str]] = []
+    seen: Dict[str, int] = {}
+    for rec in _read_pairs(limit):
+        sentence = str(rec.get("narration") or "").strip()
+        if not sentence or has_scaffold(sentence) or _held_out(sentence) != held_out:
+            continue
+        k = _diversity_key(sentence)
+        seen[k] = seen.get(k, 0) + 1
+        if seen[k] > 4:
+            continue
+        out.append((serialize_thought(rec.get("thought") or {}), sentence))
+    return out
+
+
 # ── Validation (the bright line, spec §4) ────────────────────────────────────
 
 def _non_degenerate(text: str) -> bool:
@@ -149,22 +188,114 @@ def _reconstruction_ok(thought: Dict, text: str) -> bool:
             for token in str(r["handle"]).replace("_", " ").split():
                 if len(token) > 3:
                     anchors.append(token)
+    # A count in the thought ("16 tries") must survive word for word, and no
+    # number may appear that the thought doesn't hold.
+    facts = thought.get("facts") or {}
+    if isinstance(facts, dict) and facts:
+        allowed = {str(int(v)) for v in facts.values() if isinstance(v, int)}
+        for k in ("tries",):
+            if facts.get(k) and not re.search(rf"\b{int(facts[k])}\b", text):
+                return False
+        if any(n not in allowed for n in re.findall(r"\b\d+\b", text)):
+            return False
+        if not _event_cues_ok(str(facts.get("event") or ""), low):
+            return False
+        if not _cause_ok(str(facts.get("why") or ""), low):
+            return False
+        # A diary thought's topic/act must survive whole ("the hierarchy of
+        # needs", not "the hierarchy of time").
+        for r in (thought.get("concept_refs") or []):
+            h = str(r.get("handle") or "").lower() if isinstance(r, dict) else ""
+            if h and h not in low:
+                return False
+            if facts.get("event") in ("asked", "taught") and h and not re.search(
+                    rf"what {re.escape(h)} (?:is|was)\b", low):
+                return False                       # "I asked what emergence." is not a sentence
     if not anchors:
         return True   # nothing to anchor to (rare) — don't block on it
     return any(a in low for a in anchors)
 
 
+# Diary events: a rendering must carry a cue of its own event, and none of the
+# cues that belong only to another ("I didn't know what memory was, so I tried to
+# run code 211" — an 'asked' thought said as a refusal — got through on the
+# topic word alone in the first simulated life).
+_EVENT_CUES: Dict[str, Tuple[str, ...]] = {
+    "blocked": ("let me", "refus", "wouldn't", "couldn't", "blocked", "tries", "tried"),
+    "answered": ("looked", "read", "found", "learned", "know"),
+    "asked": ("ask",),
+    "taught": ("told", "ask", "learned"),
+    "read": ("read", "sat with"),
+}
+_EXCLUSIVE_CUES: Dict[str, Tuple[str, ...]] = {
+    "blocked": ("let me", "tries", "tried to", "refus"),
+    "asked": ("so i asked", "i asked"),
+}
+
+
+# A refusal's cause, as it may be said. A rendering may name no cause, or the
+# one its thought holds — never another ("the tool it needs wasn't there" for a
+# refusal that was really "no language model").
+_CAUSE_CUES: Dict[str, Tuple[str, ...]] = {
+    "nomodel": ("language model", "llm"),
+    "offline": ("network", "offline", "internet"),
+    "notool": ("tool",),
+}
+
+
+def _cause_ok(why: str, low: str) -> bool:
+    return not any(any(c in low for c in cues)
+                   for kind, cues in _CAUSE_CUES.items() if kind != why)
+
+
+def _event_cues_ok(event: str, low: str) -> bool:
+    cues = _EVENT_CUES.get(event)
+    if cues is None:
+        return True
+    if not any(c in low for c in cues):
+        return False
+    for other, excl in _EXCLUSIVE_CUES.items():
+        if other == event or (event == "taught" and other == "asked"):   # told after asking
+            continue
+        if any(c in low for c in excl):
+            return False
+    return True
+
+
 # The fluency check runs a torch forward pass — cache it so it isn't recomputed
 # on every single utterance (compose_from_motive is called often).
 _fluent_cache: Dict[str, float] = {"ts": 0.0, "value": 0.0}
-_FLUENT_TTL_S = 120.0
+_FLUENT_TTL_S = 300.0       # the gate renders _RENDER_TRIALS thoughts; re-check every 5 min
+
+
+def _held_out_thoughts(n: int) -> List[Dict]:
+    """Up to n distinct held-out thoughts (never practised) to try rendering."""
+    out: List[Dict] = []
+    seen: set = set()
+    for rec in reversed(_read_pairs(4000)):
+        sentence = str(rec.get("narration") or "")
+        thought = rec.get("thought")
+        if not isinstance(thought, dict) or not _held_out(sentence):
+            continue
+        key = serialize_thought(thought)
+        if key in seen or not thought.get("concept_refs"):
+            continue
+        seen.add(key)
+        out.append(thought)
+        if len(out) >= n:
+            break
+    return out
 
 
 def organ_fluent() -> bool:
-    """The fluency gate: the organ must predict the PAIR FORMAT well (held-out
-    perplexity below threshold) before it is trusted to render. Today, before any
-    conditional-pair training, this is False — so callers keep their templates.
-    Result is cached for _FLUENT_TTL_S (the gate moves only across training bouts)."""
+    """The gate, opened by the organ itself once it is good enough. Two tests,
+    both on HELD-OUT thoughts it never practised:
+      1. perplexity of their sentences, given the thought, ≤ _FLUENCY_MAX_PERPLEXITY;
+      2. at least _MIN_RENDER_PASS of its renderings of them pass the bright
+         line (faithful, facts kept, membrane-clean, non-degenerate).
+    Perplexity alone opened it too early in a simulated life: at ~3.6 only 4 of
+    40 renderings were faithful. Cached for _FLUENT_TTL_S (the gate only moves
+    across training bouts); the last measurements sit in _fluent_cache."""
     import time
     now = time.time()
     if now - _fluent_cache["ts"] < _FLUENT_TTL_S:
@@ -173,10 +304,16 @@ def organ_fluent() -> bool:
     try:
         from brain.cognition.language import native_lm
         if native_lm.available():
-            corpus = narration_pairs_corpus()
-            if len(corpus) >= 2000:        # enough conditioning data
-                ppl = native_lm.evaluate(corpus)
-                result = ppl is not None and ppl <= _FLUENCY_MAX_PERPLEXITY
+            held = practice_pairs(held_out=True)
+            if len(held) >= _MIN_HELD_OUT:        # enough unseen thoughts to judge by
+                ppl = native_lm.evaluate_pairs(held)
+                _fluent_cache["ppl"] = float(ppl) if ppl is not None else -1.0
+                if ppl is not None and ppl <= _FLUENCY_MAX_PERPLEXITY:
+                    trials = _held_out_thoughts(_RENDER_TRIALS)
+                    passed = sum(1 for t in trials if _render(t, attempts=1))
+                    rate = passed / len(trials) if trials else 0.0
+                    _fluent_cache["render_pass"] = round(rate, 3)
+                    result = len(trials) >= _RENDER_TRIALS // 2 and rate >= _MIN_RENDER_PASS
     except Exception as exc:
         record_failure("conditional_render.organ_fluent", exc)
         result = False
@@ -185,37 +322,41 @@ def organ_fluent() -> bool:
     return result
 
 
+def _render(thought: Dict, *, length: int = 60, temperature: float = 0.6,
+            attempts: int = 3) -> Optional[str]:
+    """Render a thought through the organ, ungated: the first of `attempts`
+    samples that passes the bright line, else None."""
+    from brain.cognition.language import native_lm
+    prefix = serialize_thought(thought)
+    for _ in range(max(1, attempts)):
+        try:
+            # No repetition penalty: it counts the prompt, so it pushed the organ
+            # AWAY from copying the count and topic it was given (a simulated
+            # life passed 13/37 held-out thoughts with it, 31/37 without).
+            # _non_degenerate still rejects loops.
+            raw = native_lm.generate(prompt=prefix, length=length, temperature=temperature,
+                                     repetition_penalty=1.0, stop_at_eos=True,
+                                     continuation_only=True) or ""
+        except Exception as exc:
+            record_failure("conditional_render._render", exc)
+            return None
+        # Strip the scaffold robustly in case any survived (it is never a target
+        # in practice, but an older checkpoint may emit it).
+        text = raw[len(prefix):] if raw.startswith(prefix) else raw
+        text = strip_scaffold(text).strip().split("\n", 1)[0].strip()
+        if not text or has_scaffold(text):
+            continue
+        if _non_degenerate(text) and _membrane_clean(text) and _reconstruction_ok(thought, text):
+            return text
+    return None
+
+
 def render_from_thought(thought: Dict, *, length: int = 60,
-                        temperature: float = 0.8) -> Optional[str]:
+                        temperature: float = 0.6) -> Optional[str]:
     """2D: render a thought object into words via the native organ, GATED. Returns
     the rendered utterance only if the organ is fluent AND the output passes the
     bright line (membrane-clean, non-degenerate, reconstruction-consistent);
     otherwise None, and the caller uses its template. Fail-safe."""
-    if not isinstance(thought, dict):
+    if not isinstance(thought, dict) or not organ_fluent():
         return None
-    if not organ_fluent():
-        return None
-    try:
-        from brain.cognition.language import native_lm
-        prefix = serialize_thought(thought)
-        raw = native_lm.generate(prompt=prefix, length=length, temperature=temperature) or ""
-    except Exception as exc:
-        record_failure("conditional_render.render_from_thought", exc)
-        return None
-    # generate() returns prefix+continuation. The exact prefix rarely survives the
-    # tokenizer intact, so don't rely on startswith — strip the scaffold robustly
-    # (handles the degraded "say {intent} … :" form too).
-    text = raw[len(prefix):] if raw.startswith(prefix) else raw
-    text = strip_scaffold(text)
-    # The organ may run on past a natural stop; keep the first sentence-ish span.
-    text = text.strip().split("\n", 1)[0].strip()
-    if not text:
-        return None
-    # The bright line (spec §4) — reject anything that isn't a faithful rendering,
-    # and reject outright if any conditioning scaffold still leaked through.
-    if has_scaffold(text):
-        return None
-    if not (_non_degenerate(text) and _membrane_clean(text)
-            and _reconstruction_ok(thought, text)):
-        return None
-    return text
+    return _render(thought, length=length, temperature=temperature)

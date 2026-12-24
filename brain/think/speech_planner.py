@@ -150,6 +150,11 @@ def _sym_dict_lookup(topics: List[str]) -> str:
     try:
         from brain.symbolic.symbolic_dictionary import define
         for topic in topics:
+            phrase = topic.lower().strip()
+            if " " in phrase:               # a taught multi-word topic is filed whole
+                defn = define(phrase)
+                if defn:
+                    return defn[:200]
             for token in topic.lower().split():
                 if len(token) > 3:
                     defn = define(token)
@@ -299,7 +304,8 @@ def _term_plan(comprehension: Dict[str, Any], memories: List[Dict], tone: str) -
     if not kind:
         return None
     return {"response_type": kind, "primary": primary, "secondary": "", "ask_back": None,
-            "tone": tone, "length": "full", "source": "term_learning", "epistemic": "certain"}
+            "tone": tone, "length": "full", "source": "term_learning", "epistemic": "certain",
+            "ask_topic": term if kind == "ask_term" else ""}
 
 
 # ── Public entry ──────────────────────────────────────────────────────────────
@@ -357,6 +363,24 @@ def _plan_core(
                 "length":    length,
                 "source":    "goal",
             }
+        # "How are you" → say what actually happened since he was last asked.
+        if not about_goal:
+            try:
+                from brain.cognition.language.diary import next_entry
+                entry = next_entry("status")
+            except Exception:  # intentional: diary is optional colour — fall through
+                entry = None
+            if entry:
+                return {
+                    "response_type": "diary",
+                    "diary_event": entry["event"],
+                    "primary":   str(entry["line"]),
+                    "secondary": "",
+                    "ask_back":  None,
+                    "tone":      tone,
+                    "length":    "medium",
+                    "source":    "diary",
+                }
         # Asked what he's been doing/learning and he has a relevant finding →
         # lead with the actual finding (what he learned), with his inner state as
         # supporting colour. This is how "what have you been up to?" gets a real
@@ -444,6 +468,9 @@ def _plan_core(
     if intent == "question" and not has_mem:
         topic_str = " ".join(topics[:2]) if topics else ""
         sym_def   = _sym_dict_lookup(topics)
+        if sym_def and topic_str and sym_def.lower().startswith(("a ", "an ", "the ")):
+            # A taught definition ("a movie where …") reads as "Inception is a movie …".
+            sym_def = f"{topic_str[0].upper()}{topic_str[1:]} is {sym_def}"
         if sym_def:
             return {
                 "response_type": "answer",

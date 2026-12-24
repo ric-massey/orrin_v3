@@ -350,7 +350,9 @@ def sanitize_speech(text: str) -> str:
     s = _SANITIZE_TAG.sub("", s)
     s = _SANITIZE_KV.sub("", s)
     s = re.sub(r"\(\s*\)", "", s)                 # leftover empty parens
-    s = re.sub(r"\s{2,}", " ", s).strip(" -—:;,.")
+    # A sentence keeps its final period ("…it wouldn't let me."); only dangling
+    # separators left behind by the stripping above are trimmed.
+    s = re.sub(r"\s{2,}", " ", s).strip(" -—:;,").lstrip(".").strip()
     return s
 
 
@@ -388,7 +390,7 @@ def build_reply(
     secondary = _clean(str(plan.get("secondary", "") or ""), max_len=max_secondary)
     ask_back  = (plan.get("ask_back") or "").strip()
     topics    = comprehension.get("topics", [])
-    topic     = " ".join(topics[:2]) if topics else "that"
+    topic     = str(plan.get("ask_topic") or "") or (" ".join(topics[:2]) if topics else "that")
 
     # Du Bois epistemic: for answer responses, override tone to match confidence
     effective_tone = tone
@@ -402,7 +404,7 @@ def build_reply(
     # "consciousness" in "From what I found — {content}" is incoherent.
     # Exclude acknowledge/invite: they are meta-communicative, not content replies.
     base = ""
-    _CG_EXCLUDED = ("acknowledge", "invite", "uncertainty", "ask_term", "confirm_fact")
+    _CG_EXCLUDED = ("acknowledge", "invite", "uncertainty", "ask_term", "confirm_fact", "diary")
     if exemplars and primary and response_type not in _CG_EXCLUDED:
         base = build_from_exemplars(exemplars, plan, comprehension)
 
@@ -458,8 +460,9 @@ def build_reply(
     if len(reply) < 2:
         reply = "Still putting words to that — say a bit more?"
 
-    # Ensure first word is not "I" (Orrin's voice rule)
+    # Ensure first word is not "I" (Orrin's voice rule). "I" stays capitalised:
+    # this used to emit "Honestly, i tried …".
     if reply.startswith("I ") or reply.startswith("I'"):
-        reply = "Honestly, " + reply[0].lower() + reply[1:]
+        reply = "Honestly, " + reply
 
     return reply

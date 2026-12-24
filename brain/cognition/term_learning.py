@@ -148,6 +148,21 @@ def _store(text: str, source: str, antecedent: str, context: Dict[str, Any]) -> 
             record_failure(f"term_learning.store.{label}", exc)
 
 
+def _tell(term: str, meaning: str = "", said: str = "") -> None:
+    """Put the question, or the answer it got, in the diary he speaks and practises from;
+    an answer also goes in the symbolic dictionary."""
+    try:
+        from brain.cognition.language.diary import note_event
+        if not meaning:
+            note_event("asked", topic=term)
+            return
+        note_event("taught", topic=term, answer=meaning)
+        from brain.symbolic.symbolic_dictionary import add_word
+        add_word(term, meaning, examples=[said[:200]], source="user_taught")
+    except Exception as exc:  # the fact itself is already stored
+        record_failure("term_learning.tell", exc)
+
+
 # ── One message ───────────────────────────────────────────────────────────────
 
 def prepare_turn(text: str, context: Dict[str, Any]) -> Dict[str, Any]:
@@ -197,7 +212,9 @@ def _run_turn(text: str, context: Dict[str, Any], turn: Dict[str, Any]) -> None:
                 facts = [f for f in parse_facts(answer, source, antecedent=term)
                          if f.subject.lower() == term.lower()]
                 verb = "means" if facts[0].relation == "means" else "is"
-                turn["confirm"] = f"{term} {verb} {facts[0].gloss or facts[0].object}"
+                meaning = str(facts[0].gloss or facts[0].object)
+                turn["confirm"] = f"{term} {verb} {meaning}"
+                _tell(term, meaning, text)
                 for row in state.get("asked") or []:
                     if row.get("term", "").lower() == term.lower():
                         row["answered"] = now
@@ -265,6 +282,7 @@ def note_asked(term: str, context: Dict[str, Any]) -> None:
         if (state.get("queued") or {}).get("term", "").lower() == term.lower():
             state["queued"] = {}
     note_curious(term)
+    _tell(term)
     log_activity(f"[term_learning] asked about '{term}'")
 
 

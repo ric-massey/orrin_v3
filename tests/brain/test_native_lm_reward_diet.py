@@ -80,7 +80,9 @@ def _isolated_lm(monkeypatch, tmp_path):
     swap _meta for a copy — otherwise these tests train junk into (and _save()
     to) the live brain/data/language/native_lm.pt, an isolation breach the
     session tripwire rightly flags."""
+    monkeypatch.setattr(nlm, "_DIR", tmp_path)
     monkeypatch.setattr(nlm, "_CKPT", tmp_path / "native_lm.pt")
+    monkeypatch.setattr(nlm, "_BAK", tmp_path / "native_lm.pt.bak")
     monkeypatch.setattr(nlm, "_model", None)
     monkeypatch.setattr(nlm, "_opt", None)
     monkeypatch.setattr(nlm, "_meta", dict(nlm._meta))

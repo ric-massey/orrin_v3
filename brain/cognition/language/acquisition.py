@@ -18,13 +18,13 @@ import random
 import re
 import time
 from pathlib import Path
-from typing import Dict, List
+from typing import Dict, List, Optional
 
 from brain.utils.json_utils import load_json
 from brain.utils.failure_counter import record_failure
 from brain.utils.log import log_activity
 from brain.paths import (
-    DATA_DIR as _DATA_DIR,
+    DATA_DIR as _DATA_DIR, LANGUAGE_DIR as _LANGUAGE_DIR,
     PRIVATE_THOUGHTS_FILE, LONG_MEMORY_FILE, CHAT_LOG_FILE, BODY_SENSE_FILE,
     PREDICTIONS_FILE, SPEECH_LOG_FILE, KNOWLEDGE_GRAPH_FILE, COGNITION_HISTORY_FILE,
 )
@@ -56,7 +56,9 @@ _NARRATE_MIN_INTERVAL_S = 90.0    # 90 seconds minimum between narrations — th
 # conditioned on the thought object instead of a template. Machine-facing training
 # data (NOT a perceivable store) — so the thought object may carry the raw signal
 # key as conditioning input; only the rendered OUTPUT is membrane-sealed.
-_NARRATION_PAIRS_FILE = _DATA_DIR / "language" / "narration_pairs.jsonl"
+# The practice set lives with the organ (LANGUAGE_DIR) and carries over between
+# lives, like the checkpoint that learned from it.
+_NARRATION_PAIRS_FILE = _LANGUAGE_DIR / "narration_pairs.jsonl"
 _NARRATION_PAIRS_KEEP = 5000      # cap the conditioning-pair set (lines, JSONL)
 _last_narrate = 0.0
 
@@ -479,6 +481,12 @@ def narrate_experience(context) -> str:
     now = time.time()
     if now - _last_narrate < _NARRATE_MIN_INTERVAL_S:
         return ""
+    # Something that actually happened comes first: a diary line ("I tried to
+    # write code 16 times, it wouldn't let me") beats a feeling with no referent.
+    entry = _diary_entry()
+    if entry:
+        _last_narrate = now
+        return entry
     # His ASSUMPTION of his state — the PERCEIVED affect, not ground truth.
     perceived = context.get("perceived_affect_state") or {}
     if not perceived:
@@ -489,8 +497,10 @@ def narrate_experience(context) -> str:
     except Exception:
         feel = ""
     if not feel or feel.startswith("quiet") or "no strong pull" in feel \
-            or "nothing pulling" in feel:
-        return ""   # nothing felt strongly enough to be worth narrating
+            or "nothing pulling" in feel or "hard to name" in feel:
+        # Nothing nameable: Run 14 wrote "something present but hard to name"
+        # 129 times out of 129. Saying nothing is better than that.
+        return ""
     # Only narrate a recognised lived act — never a bare function name.
     ld = context.get("last_decision") or {}
     picked = str(ld.get("picked") or "") if isinstance(ld, dict) else ""
@@ -511,6 +521,35 @@ def narrate_experience(context) -> str:
     # template is the teacher; the structured input is what the native organ will
     # one day render from instead. Best-effort — never blocks narration.
     _append_narration_pair(_build_thought_object(context, feel, picked), line)
+    return line
+
+
+def _diary_entry() -> str:
+    """Tell the next untold event as a diary line, recorded as a practice pair
+    (thought -> sentence) for the organ. '' when nothing new happened."""
+    try:
+        from brain.cognition.language import diary
+        entry = diary.next_entry("narrator")
+    except Exception as exc:
+        record_failure("acquisition._diary_entry", exc)
+        return ""
+    if not entry:
+        return ""
+    line = str(entry["line"])
+    from brain.cognition.language.practice import fit_to_practise, record
+    if not fit_to_practise(line):
+        return ""
+    said = diary.in_his_words(entry["event"], line)
+    diary.write_page(said["line"], said["voice"], str(entry["event"].get("kind") or ""))
+    if said["voice"] == "own":
+        # His own rendering is not fed back as practice (no training on itself).
+        return said["line"]
+    try:
+        _append_felt(line)
+    except Exception as exc:  # external I/O: record a corpus append failure
+        record_failure("acquisition._diary_entry.append", exc)
+        return ""
+    record(diary.thought_for(entry["event"]), line)
     return line
 
 
@@ -596,6 +635,11 @@ def read_a_book(context=None, steps: int = 45) -> str:
     block = (text + "\n" + replay) if replay else text
     loss = native_lm.train_on(block, steps=steps)
     why = " (it spoke to what I've been turning over)" if topics else ""
+    try:
+        from brain.cognition.language.diary import note_event
+        note_event("read", title=title)
+    except Exception as exc:
+        record_failure("acquisition.read_a_book.diary", exc)
     line = f"I was restless, so I picked up “{title}” and read for a while{why}."
     try:
         st = native_lm.status()
@@ -629,7 +673,7 @@ def _recent_reward_weight() -> float:
         return 1.0
 
 
-def consolidate_language(steps: int = 60) -> Dict:
+def consolidate_language(steps: int = 60, grow_library: bool = False) -> Dict:
     """One developmental bout: gather experience (library-led), interleave replay,
     train on a REWARD-FILTERED diet. Fail-safe; no-op if torch unavailable.
 
@@ -640,6 +684,13 @@ def consolidate_language(steps: int = 60) -> Dict:
     native LM's sampler eats grounded experience more often than book prose."""
     if not native_lm.available():
         return {"available": False}
+    if grow_library:
+        # More to read: a few books/articles onto the shelf (throttled, network-
+        # optional, capped). Run 14 read the same 179 KB for its whole life.
+        try:
+            library.grow()
+        except Exception as exc:
+            record_failure("acquisition.consolidate_language.grow", exc)
 
     rw = _recent_reward_weight()             # how grounded/rewarding recent life was
     blocks: List = []                        # (text, weight) — the reward-filtered diet
@@ -670,16 +721,11 @@ def consolidate_language(steps: int = 60) -> Dict:
     vocab = _learned_words()                 # symbolic knowledge → his language (word-meaning)
     if vocab:
         blocks.append((vocab, 1.0))
-    # NOTE (Phase 2 bug fix, 2026-06-30): the (thought_object -> narration) pairs are
-    # deliberately NOT folded into this free-generation corpus. Doing so taught the
-    # organ the serialization scaffold ("<say {intent} | {felt} | …>") as ordinary
-    # next-token text, so it regurgitated "say express_state curiosity …" into
-    # perceivable speech — and gave it artificially low perplexity on the pair
-    # format, gaming the render fluency gate. A contamination-free CONDITIONAL
-    # training path (masked-loss on the prefix, or a learned conditioning embedding
-    # rather than an inline string) is the real Phase-2C work; until it exists the
-    # pairs (still logged by narrate_experience) only accumulate. The native LM is
-    # the MOUTH of his own thoughts, never trained to emit the plumbing.
+    # The (thought -> sentence) practice pairs are NOT folded into this free-
+    # generation corpus: as plain text they taught the organ the scaffold
+    # ("<say {intent} | …>") and it said "say express_state curiosity …" aloud
+    # (2026-06-30). They train below through native_lm.train_pairs, with the loss
+    # on the sentence only — the organ learns to say the thought, never the plumbing.
 
     total_chars = sum(len(t) for t, _ in blocks)
     if not blocks or total_chars < 2000:
@@ -693,11 +739,31 @@ def consolidate_language(steps: int = 60) -> Dict:
         blocks.append((replay, 1.0))
 
     loss = native_lm.train_on(blocks, steps=steps)
+    practice = practise_sentences(steps=max(4, steps // 3))
     st = native_lm.status()
     if loss is not None:
         log_activity(
             f"[language] consolidated: loss={loss:.3f} "
+            f"practice_loss={practice if practice is None else round(practice, 3)} "
             f"steps={st.get('train_steps')} tokens_seen={st.get('tokens_seen')} "
             f"library={library.size_chars()//1024}KB"
         )
-    return {"available": True, "loss": loss, **st}
+    return {"available": True, "loss": loss, "practice_loss": practice, **st}
+
+
+_MIN_PRACTICE_PAIRS = 8
+
+
+def practise_sentences(steps: int = 20) -> Optional[float]:
+    """Practise saying recorded thoughts: train on the practice split of the
+    (thought -> sentence) pairs, loss on the sentence only. None until there are
+    enough pairs."""
+    try:
+        from brain.cognition.language.conditional_render import practice_pairs
+        pairs = practice_pairs(held_out=False)
+    except Exception as exc:
+        record_failure("acquisition.practise_sentences", exc)
+        return None
+    if len(pairs) < _MIN_PRACTICE_PAIRS:
+        return None
+    return native_lm.train_pairs(pairs, steps=steps)

@@ -38,6 +38,11 @@ os.environ["ORRIN_LOGS_DIR"] = str(_SESSION_STATE / "logs")
 # trees, not just brain/data + brain/logs.
 os.environ["ORRIN_THINK_DIR"] = str(_SESSION_STATE / "think")
 os.environ["ORRIN_STATE_DIR"] = str(_SESSION_STATE / "state")
+# The language organ's home follows ORRIN_DATA_DIR unless set; a developer's
+# shared organ dir must never be trained by the suite.
+os.environ.pop("ORRIN_LANGUAGE_DIR", None)
+# The suite never fetches books or articles (library.grow).
+os.environ["ORRIN_LIBRARY_GROW"] = "0"
 # Never touch the developer's real OS keychain from the test suite — force the
 # in-memory secrets backend (utils.secrets) for the whole session.
 os.environ["ORRIN_KEYRING"] = "0"

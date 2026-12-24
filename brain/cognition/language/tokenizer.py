@@ -13,11 +13,20 @@ from __future__ import annotations
 
 from typing import Iterable
 
-from brain.paths import DATA_DIR
+from brain.paths import LANGUAGE_DIR
 from brain.utils.failure_counter import record_failure
 
-_PATH = DATA_DIR / "language" / "tokenizer.json"
+# The organ's home (LANGUAGE_DIR) outlives a life: tokenizer, checkpoint and
+# library are kept together because the model's vocabulary is tied to this file.
+_PATH = LANGUAGE_DIR / "tokenizer.json"
 _VOCAB_SIZE = 8192
+EOS = "<eos>"
+
+# Every letter, digit and common mark must survive encode→decode. The tokenizer
+# trained before 2026-12 had no initial alphabet, so any byte its corpus lacked
+# was silently dropped ("hat", "uestion", "oal", "magaine" — Run 13).
+_PROBE = ("ABCDEFGHIJKLMNOPQRSTUVWXYZ abcdefghijklmnopqrstuvwxyz 0123456789 "
+          ".,;:!?'\"()-—–“”‘’…/&%$#@*+=<>[]{}_|~`^")
 
 _tok = None
 
@@ -60,12 +69,22 @@ def train(text_iter: Iterable[str], vocab_size: int = _VOCAB_SIZE) -> bool:
         return False
     Tokenizer, models, trainers, pre_tokenizers, decoders = imp
     try:
-        tok = Tokenizer(models.BPE(unk_token="<unk>"))
-        tok.pre_tokenizer = pre_tokenizers.ByteLevel(add_prefix_space=True)
+        # Byte-level with the full 256-byte initial alphabet and no <unk>: every
+        # input is representable, so nothing is ever dropped. Digits are single
+        # tokens: a count ("16 times") is then copied digit by digit from the
+        # thought instead of being one rare merged token the organ must memorise
+        # (in a simulated life it got the count wrong in most renderings). No
+        # prefix space — ByteLevel would add one to every digit piece.
+        tok = Tokenizer(models.BPE())
+        tok.pre_tokenizer = pre_tokenizers.Sequence([
+            pre_tokenizers.Digits(individual_digits=True),
+            pre_tokenizers.ByteLevel(add_prefix_space=False),
+        ])
         tok.decoder = decoders.ByteLevel()
         trainer = trainers.BpeTrainer(
             vocab_size=vocab_size,
-            special_tokens=["<pad>", "<unk>", "<eos>"],
+            special_tokens=["<pad>", "<unk>", EOS],
+            initial_alphabet=pre_tokenizers.ByteLevel.alphabet(),
             min_frequency=2,
         )
         tok.train_from_iterator(text_iter, trainer)
@@ -92,3 +111,33 @@ def encode(text: str):
 def decode(ids) -> str:
     t = get()
     return t.decode(list(ids)) if t is not None else ""
+
+
+def eos_id() -> int:
+    t = get()
+    if t is None:
+        return -1
+    i = t.token_to_id(EOS)
+    return int(i) if i is not None else -1
+
+
+def sound() -> bool:
+    """True if the saved tokenizer round-trips every letter, digit and common
+    mark exactly, and keeps digits as single tokens. False for the old
+    alphabet-less vocabulary (or none at all)."""
+    t = get()
+    if t is None:
+        return False
+    try:
+        if t.decode(t.encode(_PROBE).ids) != _PROBE:
+            return False
+        return len(t.encode("1234567890").ids) == 10
+    except Exception as exc:  # a tokenizer that can't round-trip is not sound
+        record_failure("tokenizer.sound", exc)
+        return False
+
+
+def reset() -> None:
+    """Forget the loaded tokenizer (after a retrain, or in tests)."""
+    global _tok
+    _tok = None

@@ -255,6 +255,7 @@ RESOURCE_HISTORY_FILE = DATA_DIR / "resource_history.jsonl"
 
 # ===== Predictions / surprise =====
 PREDICTIONS_FILE  = DATA_DIR / "predictions.json"
+READING_TERMS_FILE = DATA_DIR / "reading_terms.json"   # how many readings used each word
 
 # ===== World perception =====
 WORLD_PERCEPTION_FILE = DATA_DIR / "world_perception.json"

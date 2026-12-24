@@ -56,7 +56,9 @@ def note_answered(question: str, answer: str, goal_id: Optional[str]) -> None:
         rows = _rows()
         for r in rows:
             if r.get("question") == q:
-                r["answer"] = str(answer or "")[:280]
+                from brain.cognition.answer_topics import _confirmed
+                if not _confirmed(r) or _confirmed({"question": q, "answer": answer}):
+                    r["answer"] = str(answer or "")[:280]   # never trade a real answer for a fragment
                 r["ts"] = round(time.time(), 1)
                 break
         else:

@@ -166,7 +166,8 @@ def handle_user_input(
         # Score the previous reply using this new message as the feedback signal
         try:
             from brain.think.speech_evaluator import evaluate_last_reply as _eval_reply
-            _eval_reply(user_input, context)
+            from brain.behavior.answer_reply import settle_reply
+            settle_reply(context, _eval_reply(user_input, context))
         except Exception as _e:
             record_failure("user_input.handle_user_input", _e)
 

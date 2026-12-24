@@ -43,7 +43,7 @@ def wikipedia_search(context: Dict[str, Any] = None) -> str:
         result = _wiki_summary(query)
     except WebRefused:
         return "Wikipedia is refusing requests right now — waiting before looking again."
-    from brain.cognition.web_research import _record_topic_attempt
+    from brain.cognition.web_research import _record_topic_attempt, _settle_topic
     _record_topic_attempt(query, success=bool(result))
     if not result:
         return f"Wikipedia had nothing for '{query}'."
@@ -75,6 +75,9 @@ def wikipedia_search(context: Dict[str, Any] = None) -> str:
     try:
         from brain.cognition.exploration_value import ReachOutcome, record_reach_outcome
         gain = record_reach_outcome("wikipedia_search", text, None, context)
+        _settle_topic(context, gain)
+        from brain.cognition.answer_predictions import _note_reading
+        _note_reading(query, str(result["summary"]))
         context["_last_reach_outcome"] = ReachOutcome(
             "world", acted=True, is_external=True, info_gain=gain,
             created_memory=True, satisfied_curiosity=gain > 0.0,
@@ -90,7 +93,10 @@ def _pick_query(context: Dict[str, Any]) -> str:
     to fall back to his first core value: Run 14 got the "Growth" article 31 times and
     955 failed lookups."""
     from brain.cognition.web_research import _pick_topic
-    return _pick_topic(dict(context))
+    own = dict(context)
+    topic = _pick_topic(own)
+    context["_topic_decision"] = own.get("_topic_decision")
+    return topic
 
 
 def _wiki_summary(query: str, timeout: int = 8) -> Optional[Dict]:

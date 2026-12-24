@@ -35,7 +35,7 @@ from brain.paths import (
 
 from brain.loop.telemetry import _push_event, _ui_memory, _bridge
 from brain.loop.invoke import _invoke_cognition
-from brain.loop.cognition_reward import shape_cognition_reward
+from brain.loop.cognition_reward import learned_or_shaped, shape_cognition_reward
 from brain.utils.signal_keyword_utils import log_uncertainty_spike
 from brain.think.loop_helpers import execute_action_via_registries, compute_reward
 
@@ -368,7 +368,7 @@ def execute_cognition_function(
                 log_activity(f"Executed: {fn_name}")
             _push_event("function_executed", fn=fn_name, cycle=get_cycle_count())
             _fn_str = str(fn_result or "")
-            from brain.cognition.action_accounting import is_noop_result, note_if_declined
+            from brain.cognition.action_accounting import note_if_declined
             if note_if_declined(context, fn_name, fn_result):
                 return context, 0.0, False
             _is_failure = _dispatch_failed or (
@@ -377,8 +377,10 @@ def execute_cognition_function(
                 "ERROR" in _fn_str[:30]
             )
             _status_r = 0.1 if _is_failure else 0.5
-            # B7 (Run 13): a no-op ({"changed": False}) earns no reward and is not consequential.
-            _noop = is_noop_result(fn_result)
+            # B7 (Run 13): an explicit no-op ({"changed": False}, not a throttle) earns no
+            # reward, isn't consequential, and its streak ends the breaker's exemption.
+            from brain.cognition.action_accounting import _note_fn_result
+            _noop = _note_fn_result(context, fn_result)
             _noops = context.setdefault("_fn_noop_streak", {})
             _noops[fn_name] = int(_noops.get(fn_name, 0)) + 1 if _noop else 0
             try:
@@ -435,8 +437,7 @@ def execute_cognition_function(
                 _env_r, _status_r, _is_failure,
             )
 
-            if _noop:
-                reward = 0.0
+            reward = learned_or_shaped(fn_result, reward, _noop)
             context["_executed_fn"] = fn_name  # F2: what ran (post-override) — the loop's step outcome
             context["_step_delta_reward"] = reward  # for finalize.py's reward_signal signal
             # Feed env-delta reward back into the depth bandit when

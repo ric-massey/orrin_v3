@@ -13,7 +13,7 @@ from brain.cognition import topic_reasons as tr
 from brain.cognition import topic_worth as tw
 from brain.cognition import web_research as wr
 from brain.cognition.findings import findings_about
-from brain.motivation import demand_expectations as de
+from brain.eval import demand_expectations as de
 
 HOLLY = "Holly is a genus of flowering plants."
 
@@ -23,7 +23,7 @@ def life(tmp_path, monkeypatch):
     """An empty life in tmp_path; `life.save(name, data)` writes one of its files."""
     files = {tr: ("THREADS_FILE", "OPINIONS_FILE", "CHAT_LOG_FILE", "BODY_SENSE_FILE"),
              tw: ("TOPIC_WORTH_FILE",), dr: ("DECISION_RECORD_FILE",),
-             de: ("DEMAND_EXPECTATIONS_FILE",)}
+             de: ("_EXPECTATIONS_FILE",)}
     for module, names in files.items():
         for name in names:
             monkeypatch.setattr(module, name, tmp_path / getattr(module, name).name)
@@ -44,7 +44,7 @@ def life(tmp_path, monkeypatch):
     monkeypatch.setattr(tr, "_values", lambda ctx: [])
     monkeypatch.setattr(dr, "_recent", {})
     monkeypatch.setattr(de, "_cache", None)
-    monkeypatch.setattr(de, "_last_save", 0.0)
+    monkeypatch.setattr(de, "_route_signal", lambda *a: None)
     monkeypatch.setattr(wr, "_topic_cache", {})
 
     def save(name, data):
@@ -58,7 +58,7 @@ def life(tmp_path, monkeypatch):
 
     def answered(topic, n=1):
         save("answered_questions.json", [
-            {"question": f"What about {topic} do I still not understand?", "answer": "x"}] * n)
+            {"question": f"What about {topic} do I still not understand?", "answer": f"{topic} is a subject people have studied"}] * n)
 
     return SimpleNamespace(dir=tmp_path, save=save, says=says, answered=answered)
 
@@ -220,20 +220,27 @@ def test_reuse_and_informed_decisions_count_later(life):
 def test_the_drive_weight_follows_measured_relief(life):
     c = ctx(drives={"world_mastery": 0.9, "novelty_exploration_drive": 0.9}, exploration_drive=0.9)
     tw.choose(pool("holly"), c, "research_topic")
-    tw.note_relief("research_topic", {"world_mastery": 0.2})        # chosen for novelty; that did not move
+    tw.note_relief("research_topic", {"world_mastery": (0.2, 0.0)})  # chosen for novelty; that did not move
     assert tw.weights()["drive"] < 1.0 and tw.weights()["curiosity"] == 1.0
-    assert de.get_expectation("research_topic", "novelty_exploration_drive") < de.NEUTRAL
-    assert de.get_expectation("research_topic", "world_mastery") > de.NEUTRAL
+    assert de.get_expectation("research_topic", "novelty_exploration_drive") < 0.25
     de._cache = None                                                # a restart
-    assert de.get_expectation("research_topic", "world_mastery") > de.NEUTRAL
+    assert de.get_expectation("research_topic", "novelty_exploration_drive") < 0.25
 
 
-def test_relief_is_what_the_drive_actually_fell_by():
+def test_relief_beyond_what_was_expected_raises_the_drive_weight(life):
+    tw.choose(pool("holly"), ctx(drives={"novelty_exploration_drive": 0.9}, exploration_drive=0.9), "research_topic")
+    tw.note_relief("research_topic", {"novelty_exploration_drive": (0.3, 0.1)})
+    assert tw.weights()["drive"] > 1.0
+
+
+def test_relief_is_what_the_drive_actually_fell_by(life):
     from brain.motivation.substrate import _MotivationEngine
     engine = _MotivationEngine()
     engine._drives.update(world_mastery=0.05, competence=0.9)
-    relief = engine.reward_satisfy("research_topic", 1.0)
-    assert relief["world_mastery"] == pytest.approx(0.05) and relief["competence"] == pytest.approx(0.2)
+    found = {"_last_reach_outcome": SimpleNamespace(info_gain=1.0)}
+    relief = engine.outcome_satisfy("research_topic", found)
+    assert relief["world_mastery"][0] == pytest.approx(0.05) and relief["competence"][0] == 0.0
+    assert engine.outcome_satisfy("research_topic", {"_fn_outcome": {"throttled": True}}) == {}
 
 
 def test_a_goal_close_teaches_the_choice_that_started_it(life):
@@ -349,8 +356,10 @@ def test_a_decline_reaches_no_learner(monkeypatch):
     assert note_if_declined(c, "research_topic", {"changed": False, "declined": True, "reason": "r"})
     assert c["_declined_this_cycle"] and c["_reward_rate_updated_this_cycle"]
     assert not note_if_declined({}, "research_topic", {"changed": False, "reason": "r"})
-    monkeypatch.setattr(substrate, "_get_engine", lambda: pytest.fail("relieved a demand"))
-    assert substrate.evaluate_cycle_satisfaction("", 0.0) == {}
+    monkeypatch.setattr("brain.motivation.outcome_relief.record_outcome",
+                        lambda *a, **k: pytest.fail("learned from a decline"))
+    monkeypatch.setattr(substrate, "_get_engine", lambda: substrate._MotivationEngine())
+    assert substrate.evaluate_cycle_satisfaction("", {}) == {}
 
 
 def test_the_dispatcher_skips_the_bandit_on_a_decline(monkeypatch):

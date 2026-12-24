@@ -187,8 +187,10 @@ def _resting_now() -> frozenset[str]:
     try:
         from brain.cognition.web_research import research_resting
         from brain.cognition.wikipedia_search import wikipedia_resting
+        from brain.cognition.grounding.code_world import _probe_resting
         return frozenset(name for name, resting in (("research_topic", research_resting()),
-                                                    ("wikipedia_search", wikipedia_resting()))
+                                                    ("wikipedia_search", wikipedia_resting()),
+                                                    ("probe_code_world", _probe_resting()))
                          if resting)
     except Exception as _e:
         record_failure("candidates._resting_now", _e)

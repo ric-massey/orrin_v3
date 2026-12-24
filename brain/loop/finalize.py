@@ -194,12 +194,17 @@ def finalize_cycle(context: Context, result: Any, reward: Any, affect_state: Any
         record_failure("ORRIN_loop.drive_satisfy", _dse)
     try:
         from brain.motivation import substrate as _motiv_mod
-        _relief = _motiv_mod.evaluate_cycle_satisfaction(_cycle_fn, reward)
+        _relief = _motiv_mod.evaluate_cycle_satisfaction(_cycle_fn, context)
         if _relief:
             from brain.cognition.topic_worth import note_relief
             note_relief(_cycle_fn, _relief)
     except Exception as _mse:
         record_failure("ORRIN_loop.motivation_satisfy", _mse)
+    try:
+        from brain.think.think_utils.selection.knowledge_terms import settle as _settle_knowledge
+        _settle_knowledge(context)
+    except Exception as _ke:
+        record_failure("ORRIN_loop.knowledge_settle", _ke)
     # Meta-controller threshold bandit: record outcome so UCB1 can adapt
     try:
         arm_id = context.get("_meta_ctrl_arm")

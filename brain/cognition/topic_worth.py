@@ -88,12 +88,13 @@ def declined_line(j: Judged) -> str:
 
 # ── Choosing ──────────────────────────────────────────────────────────────────
 
-def rank(candidates: Sequence[Tuple[str, str]], context: Dict[str, Any], action: str) -> List[Judged]:
+def rank(candidates: Sequence[Tuple[str, str]], context: Dict[str, Any], action: str,
+         answers: bool = True) -> List[Judged]:
     """(subject, origin) candidates, best first."""
     if not candidates:
         return []
     data = _load()
-    state = read_state(context, list(data.get("choices") or []))
+    state = read_state(context, list(data.get("choices") or []), answers)
     weight = weights()
     seen: Dict[str, Judged] = {}
     for subject, origin in candidates:
@@ -239,12 +240,12 @@ def withdraw(subject: str, why: str) -> None:
     note_decision(KIND, "dropped", subject, f"Didn't get to look into {subject}: {why}.", [])
 
 
-def note_relief(ran: str, relief: Dict[str, float]) -> None:
-    """The demands' measured drop when `ran` finished. Teaches demand_expectations, and
-    the weight of "it fits a demand" when a lookup was chosen for one this cycle."""
-    from brain.motivation.demand_expectations import record_outcome
+def note_relief(ran: str, relief: Dict[str, Tuple[float, float]]) -> None:
+    """`ran` finished and its outcome moved these demands by (fall, fall minus expected),
+    already learned by brain/eval/demand_expectations.py. When a lookup was chosen for
+    one of them, that moves the weight of "it fits a demand"."""
+    from brain.motivation.outcome_relief import note_no_relief
     try:
-        gaps = {d: record_outcome(ran, d, r) for d, r in relief.items()}
         if ran not in ("research_topic", "wikipedia_search", "look_outward"):
             return
         last = (_load().get("choices") or [None])[-1]
@@ -252,11 +253,12 @@ def note_relief(ran: str, relief: Dict[str, float]) -> None:
                 or last.get("action") == "research_goal" or time.time() - float(last["ts"]) > 600):
             return
         demand = str(last["demand"])
-        gap = gaps[demand] if demand in gaps else record_outcome(ran, demand, 0.0)
+        # A demand the action is not for did not move: that is an outcome too.
+        fell, gap = relief[demand] if demand in relief else (0.0, note_no_relief(ran, demand))
         with modify_json(TOPIC_WORTH_FILE, default_type=dict) as data:
             for c in data.get("choices") or []:
                 if c.get("id") == last["id"]:
-                    c["relief"] = round(relief.get(demand, 0.0), 4)
+                    c["relief"] = round(fell, 4)
                     _move(data, c, max(-1.0, min(1.0, gap / 0.1)), only="drive")
     except Exception as exc:
         record_failure("topic_worth.note_relief", exc)

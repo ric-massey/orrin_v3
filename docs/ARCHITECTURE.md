@@ -250,9 +250,17 @@ Learning is spread across several mechanisms, each learning independently from t
 - **`thinking_depth`** — chooses shallow vs. deep chains for goal pursuit.
 - **Delayed-learning daemons** (`brain/eval/`) — credit can't always be scored at action time. The
   **evaluator** rewards a past decision when a memory it tagged is retrieved within ~50 cycles or
-  its goal closes within ~200. (How much each action gives each demand is a fixed table in
-  `brain/motivation/substrate.py`, scaled by reward; how far the demand really fell is measured each
-  cycle and averaged in `brain/motivation/demand_expectations.py`, which topic choice uses.)
+  its goal closes within ~200; a separate **demand-expectations** layer learns which actions actually
+  relieve which demands. Relief is measured from the observed outcome (`brain/motivation/outcome_relief.py`:
+  something new was found, a milestone or product was credited, a person wrote, the negative signals
+  fell), never from a function having run. The prediction error goes back into the control signals,
+  and the learned rows feed the selector as a term bounded at ±0.10, with its counterfactual recorded.
+- **Grounded code practice** (`brain/cognition/grounding/code_world.py`) — `probe_code_world` predicts
+  whether small commands exit cleanly, runs them, and learns from the real exit codes.
+  `execute_python_code` asks the learned concept before a real run and skips a confident failure.
+- **Knowledge-to-action record** (`brain/utils/knowledge_decisions.py`) — every route by which
+  something learned changes a choice (code runs, selection, research topics, predictions, replies)
+  writes the pick with it, the pick without it, and the outcome once known.
 - **Topic choice.** `brain/cognition/topic_worth.py` decides what to look into, or that nothing is
   worth it. Reasons for and against are read from live state (`topic_reasons.py`), weighed by weights
   learned from what earlier choices led to, and written in plain words to `decision_record.jsonl`.

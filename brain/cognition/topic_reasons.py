@@ -24,13 +24,15 @@ from brain.utils.subject_terms import asked_subject, matched_terms, subject_term
 from brain.utils.topic_clean import world_subject
 
 FOR = ("goal", "thread", "aspiration", "value", "drive", "opinion", "person",
-       "little_known", "recurring", "curiosity", "stagnation")
+       "opened", "little_known", "recurring", "curiosity", "stagnation")
 # What makes a choice his rather than any curious process's (docs/NEXT_RUN_TESTS.md D3).
 CARES = ("goal", "thread", "aspiration", "value", "drive", "opinion", "person")
 AGAINST = ("already_answered", "recently_done", "past_failures", "ambiguous", "site_limited",
            "ask_instead", "strain")
 
 _URGE = 0.38                     # substrate._URGE_THRESHOLD: below this a demand is not pressing
+_USEFUL_RELIEF = 0.10            # an action expected to relieve a demand by this much counts in full
+_OPENED = 0.6                    # an answer he confirmed explains itself with it: enough on its own
 _MENTION_HALF_LIFE_S = 2 * 86400.0
 _PRESENT_S = 15 * 60.0           # a person who wrote this recently can be asked
 _CLAIM_FILES = 40
@@ -62,6 +64,7 @@ class LiveState:
     chat: List[Tuple[float, str]] = field(default_factory=list)      # what people wrote
     curious: List[str] = field(default_factory=list)                 # words he asked about
     answered: List[Dict[str, Any]] = field(default_factory=list)
+    opened: Dict[str, str] = field(default_factory=dict)             # topic -> the subject whose answer uses it
     claims: List[Dict[str, Any]] = field(default_factory=list)
     choices: List[Dict[str, Any]] = field(default_factory=list)
     person: str = "Ric"
@@ -131,12 +134,19 @@ def _curious() -> List[str]:
 
 
 def _answered() -> List[Dict[str, Any]]:
-    from brain.cognition.answer_citation import _rows as answered_rows
-    return [r for r in answered_rows() if r.get("answer")]
+    """Only answers that really are about what was asked (answer_topics._confirmed)."""
+    from brain.cognition.answer_topics import _confirmed, _stored
+    return [r for r in _stored() if _confirmed(r)]
 
 
-def read_state(context: Dict[str, Any], choices: List[Dict[str, Any]]) -> LiveState:
-    """Every source is optional: one that cannot be read gives no reasons."""
+def _opened() -> Dict[str, str]:
+    from brain.cognition.answer_topics import _followups, _key
+    return {_key(t): asked_subject(str(row.get("question") or "")) for t, row in _followups()}
+
+
+def read_state(context: Dict[str, Any], choices: List[Dict[str, Any]], answers: bool = True) -> LiveState:
+    """Every source is optional: one that cannot be read gives no reasons. `answers=False`
+    leaves out his stored answers, to judge what he would have picked without them."""
     def got(name: str, load: Any, empty: Any) -> Any:
         try:
             return load()
@@ -163,7 +173,9 @@ def read_state(context: Dict[str, Any], choices: List[Dict[str, Any]]) -> LiveSt
     if live and all(live != text for _, text in state.chat[-3:]):
         state.chat.append((state.now, live))
     state.curious = got("curious", _curious, [])
-    state.answered = got("answered", _answered, [])
+    if answers:
+        state.answered = got("answered", _answered, [])
+        state.opened = got("opened", _opened, {})
     state.claims = got("claims", _claims, [])
     state.person = str(context.get("current_person_display_name") or "") or "Ric"
     state.strain = got("strain", lambda: _strain(context), 0.0)
@@ -236,8 +248,8 @@ def _aspiration_reason(topic: str, state: LiveState, person: Optional[Reason]) -
 def _drive_reason(topic: str, state: LiveState, known: float, action: str,
                   person: Optional[Reason], goal: Optional[Reason]) -> Optional[Reason]:
     """The pressing demand this topic fits best, scaled by how much `action` has
-    actually relieved that demand (motivation/demand_expectations.py)."""
-    from brain.motivation.demand_expectations import NEUTRAL, get_expectation
+    actually relieved that demand (eval/demand_expectations.py)."""
+    from brain.motivation.outcome_relief import expected_relief
     fit = {"novelty_exploration_drive": 1.0 - known,                    # something unfamiliar
            "world_mastery": max(0.0, 1.0 - abs(known - 0.4) / 0.4),     # known in part
            "connection": person.strength if person else 0.0,
@@ -247,7 +259,7 @@ def _drive_reason(topic: str, state: LiveState, known: float, action: str,
         level = state.demands.get(demand, 0.0)
         if level < _URGE:
             continue
-        s = level * match * min(1.0, max(0.0, get_expectation(action, demand)) / NEUTRAL)
+        s = level * match * min(1.0, max(0.0, expected_relief(action, demand)) / _USEFUL_RELIEF)
         if s >= 0.05 and (best is None or s > best.strength):
             name = demand.replace("_exploration_drive", "").replace("_", " ")
             best = Reason("drive", s, f"it fits a demand that is high now, {name} ({level:.2f})", demand)
@@ -301,6 +313,10 @@ def reasons_for(topic: str, state: LiveState, action: str) -> List[Reason]:
               _drive_reason(topic, state, known, action, person, goal)):
         if r is not None:
             out.append(r)
+    from brain.cognition.answer_topics import _key
+    source = state.opened.get(_key(topic), "")
+    if source:
+        out.append(Reason("opened", _OPENED, f"my answer on {source} rests on it"))
     # Knowing little is true of most words, and curiosity is about none in particular:
     # together they reach the effort only when the exploration signal is high.
     if known < 0.9:

@@ -142,7 +142,7 @@ def test_leave_note_without_a_finding_is_not_sent(monkeypatch):
 
 # ── E6: the goal's motive is threaded across the execution boundary ──────────
 
-def test_execute_step_action_threads_and_clears_motive():
+def test_execute_step_action_threads_and_clears_motive(monkeypatch):
     import brain.cognition.planning.step_execution as se
     from brain.registry.cognition_registry import COGNITIVE_FUNCTIONS
 
@@ -152,7 +152,7 @@ def test_execute_step_action_threads_and_clears_motive():
         seen["motive"] = build_motive(context or {}, intent="leave_note").to_dict()
         return "Left a note: composed text long enough to count as a real effect."
 
-    COGNITIVE_FUNCTIONS["leave_note"] = {"function": fake_leave_note, "is_cognition": True}
+    monkeypatch.setitem(COGNITIVE_FUNCTIONS, "leave_note", {"function": fake_leave_note, "is_cognition": True})
 
     ctx = {"affect_state": {"core_signals": {"impasse_signal": 0.8}}}
     goal = {"id": "g7", "title": "name the obstacle for Ric",

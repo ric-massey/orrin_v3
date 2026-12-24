@@ -16,13 +16,13 @@ Plan: `POST_RUN13_MASTER_PLAN_2026-10-07.md`. Built 2026-12-23 from every run wr
 | # | Bug | First seen | Status | What proves it fixed |
 |---|---|---|---|---|
 | 1 | **He can't feel his body.** `resource_self_monitor.py` waits for four vitals to settle, but `read_vitals()` never supplies the fourth (`latency_ms`), so he stays in "infancy" and reports "clear": 14,879 of 14,879 readings, through 103 memory spikes over 2.2 GB. The tests feed latency by hand, so they pass. | 06-18 | **built 2026-12-23** | `somatic_infancy` false; `body_converged` 1.0; some states other than "clear" in Run 15. (The test through the real `read_vitals()` exists.) |
-| 2 | **Drives are relieved by activity, not results.** `substrate.py` lowers a drive because a function ran, scaled by reward with a floor of 0.1. `leave_note` relieves connection whether or not anyone reads it. | 06-17 | open | A drive falls only when its outcome happened; the same function with no outcome leaves it up |
+| 2 | **Drives are relieved by activity, not results.** `substrate.py` lowers a drive because a function ran, scaled by reward with a floor of 0.1. `leave_note` relieves connection whether or not anyone reads it. | 06-17 | **built 2026-12-24** | A drive falls only when its outcome happened; the same function with no outcome leaves it up. In the next life: `drive_expectations.json` has rows, and connection falls only after a person writes |
 | 3 | **Most of his completed goals are one self-made template.** "Strengthen SOCIAL / TECHNICAL / … symbolic reasoning" is 240 of 395 counted closures and 83 of 254 completed-goal records (Run 13: 8 of 184). In the record inspected, two steps, no milestones: look outward once, write one line down. Not in the Run 14 verdict. Source: `symbolic_cognition.py` `generate_goals`. | Run 14 (as a share) | open | No title over 5 % of closures; closing one requires the domain's score to have moved |
 | 4 | **Two habits take 45 % of his choices.** `repair_contradictions` 24.6 % + `narrative_update` 20.4 %, while `generate_intrinsic_goals`, `seek_novelty` and `look_around` are inhibited. A different habit has taken over in most runs. | Run 2 (as a pattern) | open | No single function over 15 %; the three outward ones actually run |
 | 5 | **Too little about his world gets in.** World findings are 7.3 % of long memory. `research_topic` does nothing ~86 % of the time (B7), and all 37 failed research goals died on "no URLs to fetch". | Run 3 | search failures built, see below; the rest open | World share ≥ 25 %; research no-op < 20 % |
 | 6 | **Junk words become concepts, topics and opinions.** ~25 of 60 concepts are junk, including his own safety wrapper (`external`, `untrusted`, `source`). Half the neighbour topics are sentence fragments. Opinion topics include `lightly`, `valueerror`, `behind`, `actually`. | 06-16 | open (B4) | 0 junk concepts; 0 wrapper tokens; opinion topics are real subjects |
 | 7 | **His core values are being overwritten with junk.** "growth" is now "growth, without suppressing routine" with the last part repeated 12 times, and that text went out as a Wikipedia search. Values like "look outward-driven impasse signal rises" sit beside "honesty". `value_evolution.py:271` adds the phrase each time without checking whether it's already there. Not in the Run 14 verdict. | Run 14 (one junk value since 07-18) | **built 2026-12-23** | In Run 15: no repeated phrase in any value; no value made of signal or function names |
-| 8 | **What he learned doesn't change what he does.** Answers informed 1 decision and changed 0. The matcher can't tell a good answer from a bad one. | Run 13 | open | Changed decisions > 0, and the learning gate (E5/E6/E9) passes |
+| 8 | **What he learned doesn't change what he does.** Answers informed 1 decision and changed 0: the only route compared facts about the world with definitions of his own functions. | Run 13 | **built 2026-12-24** | In a real life: knowledge-changed decisions > 0, audited by hand, and better than the pick without the knowledge. (The learning gate, E9 and E6, passed on held-out for two routes: `NEXT_RUN_TESTS.md`.) |
 
 ### Causes traced (2026-12-23, by replaying Run 14's data through the current code)
 
@@ -102,6 +102,20 @@ Wikipedia from a cloud machine: refused, `Retry-After: 11`, waited, and the same
 
 **Run 15 should show:** no fragment in a research title, no `[wikipedia_search] Growth`, most lookups on
 different subjects, and still enough research goals (the filter is stricter, so watch for a dry pool).
+
+**What was built for #2 and #8 (2026-12-24; no run yet).**
+- *#2:* a drive falls by what the function brought: new information, a verified product or
+  milestone, a real change, a person writing back. Nothing brought, nothing relieved. A message to
+  someone waits 30 minutes for the reply before it counts as no relief. The measured drop goes to
+  `demand_expectations.record_outcome`, and what each action usually relieves is a small bounded
+  term in selection. `outcome_relief.py`, `test_outcome_relief.py`.
+- *#8, seven routes, each recording the choice it would have made without the knowledge:* a real
+  code run is skipped on a confident predicted failure (learned by the new act `probe_code_world`);
+  answers, Ric's labels and expected relief in selection; a confirmed answer closes its question
+  and its unknown terms go next; an answer predicts what the next text will mention; an answer is
+  said when Ric asks. A stored fragment is not treated as an answer (7 of Run 14's 58 pass).
+- *Left alone:* `runtime_coupling/demand_engine.py` keeps a separate "social" drive that still
+  falls 0.15 for speaking or leaving a note.
 
 ## 2. Open
 

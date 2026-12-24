@@ -132,6 +132,8 @@ _SAFE_TO_EXPLORE_DEFAULT: frozenset[str] = frozenset({
     "read_text", "learn_from_reading", "search_own_files", "look_outward",
     "look_around", "survey_environment", "seek_novelty", "leave_note",
     "mark_private", "read_vitals", "current_awareness",
+    # sandboxed practice: throwaway commands in a scratch dir
+    "probe_code_world",
     # reversible internal cognition: reflect / recall / detect / consolidate /
     # dream / imagine — these compute and note, they do not commit external or
     # identity/value/goal state.

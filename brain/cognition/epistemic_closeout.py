@@ -389,6 +389,8 @@ def stamp_closeout(goal: Dict[str, Any]) -> Optional[bool]:
                    + (f" — {answer}" if answer else ""))
         except Exception as _ve:
             record_failure("epistemic_closeout.voice", _ve)
+        from brain.cognition.answer_topics import _settle_research
+        _settle_research(question, bool(answered))
         if answered:
             # G2: file the answer so a later decision can consume and cite it —
             # the grounded-consequence loop close-out only STARTS here.

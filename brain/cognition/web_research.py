@@ -326,15 +326,63 @@ def _pick_topic(context: Dict[str, Any], action: str = "research_topic") -> str:
     """The candidate worth looking into (cognition/topic_worth.py), or '' to decline.
     Leaves its provenance in context["_topic_origin"] and, on a decline, the stated
     reason in context["_topic_declined"]."""
-    from brain.cognition.topic_worth import choose
+    from brain.cognition.topic_worth import choose, rank
     context.pop("_topic_declined", None)
-    fresh = [(t, origin) for t, origin in _candidate_topics(context) if not _topic_recently_tried(t)]
-    picked, line = choose(fresh, context, action)
+    context.pop("_topic_decision", None)
+    # What he has already answered shapes the field (BUGS #8): a subject he can define is
+    # not looked up again for that, and what the answer opened joins the candidates.
+    plain = _candidate_topics(context)
+    cands, answered, source = _with_answers(plain)
+
+    def _fresh(rows: list) -> list:
+        return [(t, origin) for t, origin in rows if not _topic_recently_tried(t)]
+    without = ""
+    if cands != plain:          # judged before choosing, which writes the choice down
+        best = next(iter(rank(_fresh(plain), context, action, answers=False)), None)
+        without = best.subject if best is not None and best.value > 0 else ""
+    picked, line = choose(_fresh(cands), context, action)
+    pick = picked.subject if picked is not None else ""
+    if cands != plain and (without or pick):
+        from brain.utils.knowledge_decisions import record_decision
+        did = record_decision("research_topic", f"answer:{source}", pick, without, "lookup")
+        context["_topic_decision"] = {"id": did, "changed": pick != without,
+                                      "without_answered": answered(without)}
     if picked is None:
         context["_topic_declined"] = line
         return ""
     context["_topic_origin"] = picked.origin
     return picked.subject
+
+
+def _with_answers(plain: list) -> tuple:
+    """(candidates, is-this-subject-answered, the answer behind the change). The bound
+    goal's subject stays: that goal asks its own, still open, question."""
+    from brain.cognition.answer_topics import _answer_on, _closed_rungs, _followups, _key, _stored
+    rows = _stored()
+    known = {key for key, rung in _closed_rungs(rows) if rung == 0}
+
+    def answered(topic: str) -> bool:
+        return bool(topic) and _key(topic) in known
+    kept = [(c, o) for c, o in plain if o == "goal" or not answered(c)]
+    source = next((str((_answer_on(c, rows) or {}).get("question", "")) for c, o in plain
+                   if o != "goal" and answered(c)), "")
+    opened = next(((t, r) for t, r in _followups(rows)
+                   if not _topic_recently_tried(t) and _is_external_subject(t)), None)
+    if opened:
+        lead = sum(o == "goal" for _c, o in kept)
+        kept.insert(lead, (opened[0], "answer_followup"))
+        source = str(opened[1].get("question") or "")
+    return kept, answered, source
+
+
+def _settle_topic(context: Dict[str, Any], gain: float) -> None:
+    """The lookup an answer redirected: better if it brought something new and the
+    other pick was a subject he could already define. Otherwise not comparable."""
+    dec = context.pop("_topic_decision", None)
+    if dec and dec.get("changed"):
+        from brain.utils.knowledge_decisions import record_outcome
+        better = (gain > 0.0) if dec.get("without_answered") else None
+        record_outcome(dec.get("id"), better, f"info gain {gain:.3f}")
 
 
 def research_resting() -> bool:
@@ -435,6 +483,9 @@ def research_topic(context: Dict[str, Any] = None, **_) -> str:
     try:
         from brain.cognition.exploration_value import ReachOutcome, record_reach_outcome
         gain = record_reach_outcome("research_topic", text, learned, ctx)
+        _settle_topic(ctx, gain)
+        from brain.cognition.answer_predictions import _note_reading
+        _note_reading(topic, result)
         ctx["_last_reach_outcome"] = ReachOutcome(
             "world", acted=True, is_external=True, info_gain=gain,
             created_memory=True, satisfied_curiosity=gain > 0.0,

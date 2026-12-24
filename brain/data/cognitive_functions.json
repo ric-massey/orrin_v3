@@ -1569,7 +1569,7 @@
   },
   {
     "name": "probe_code_world",
-    "definition": "probe_code_world(context: 'Optional[Dict[str, Any]]' = None) -> 'Dict[str, Any]'\nPredict whether a few new commands will exit cleanly, run them in the sandbox,\n    and learn from the real exit codes."
+    "definition": "probe_code_world(context: 'Dict[str, Any] | None' = None, **_: 'Any') -> 'Dict[str, Any]'\nPractise on the real Python interpreter: write a few small commands, predict\nwhether each exits cleanly, run them in the sandbox, grade the predictions against\nthe real exit codes, and learn from the errors."
   },
   {
     "name": "process_regret",

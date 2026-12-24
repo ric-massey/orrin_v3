@@ -205,6 +205,33 @@ Small, mostly independent fixes from the Run 13 live deep read
     headlines or a person give him one. With web feeds blocked, a 100-second trial life
     found none. If D5 is too long in a real life, the fix is something to read at birth,
     not a topic list.
+- **Knowledge to action (2026-12-24, BUGS #8 and #2; branch `claude/knowledge-to-action`, no run yet).**
+  Seven routes from something learned to something done, all writing `knowledge_decisions.jsonl`
+  (`brain/utils/knowledge_decisions.py`): `code_run`, `selector_answer`, `selector_label` (D4),
+  `selector_expectation`, `research_topic`, `prediction`, `speech`. New act `probe_code_world`
+  (8 small commands, rests 10 min, paid only for accuracy above his own best). E9 and E6 built and
+  passed on held-out for the code and reading routes; limits in `NEXT_RUN_TESTS.md`. A 22-cycle
+  isolated life ran the probe once and wrote expectation and decision rows, with no crash.
+  - *`demand_expectations`: connected, not deleted.* It had to be fed by outcomes first, which is
+    BUGS #2. Its floor went 0.10 → 0.05: with every mapped function reporting, 0.10 raised
+    `reward_negative` for ever on a function that never relieves its drive.
+  - *Choices made without asking, for Ric to overrule:* a confident failure is skipped rather than
+    rewritten (he has no code reviser without an LLM); every 4th one runs anyway so a wrong belief
+    can be corrected; reading functions report no outcome yet, so they learn "no relief"; the label
+    parser is a few patterns, with a TODO for `claude/parser-meaning`.
+  - *For Ric to decide:* `reset_orrin.py` wipes `grounded_concepts.json`, `action_labels.json` and
+    `answered_questions.json`, so each life starts without them. Keep any across lives?
+- **The three branches merged (2026-12-24).** Two of them had built the same things, so one of each is kept:
+  - *`probe_code_world`:* the `knowledge-to-action` one (`grounding/code_world.py`), because
+    `execute_python_code` asks it and E9 was scored on it. `grounding/live_probe.py` is gone, and with
+    it the rule that stops the probe after a spent budget without beating chance.
+  - *Relief:* measured by outcome (`motivation/outcome_relief.py`, learned in
+    `eval/demand_expectations.py`). Topic choice reads that; `motivation/demand_expectations.py` is gone.
+  - *Topics:* `topic_worth.py` decides, and may decline. Stored answers take answered subjects out of
+    the field, and what an answer opened is now a reason (`opened`) with a learned weight, no longer
+    an automatic first place.
+  - *Two decision files stay:* `decision_record.jsonl` is why he chose or declined;
+    `knowledge_decisions.jsonl` is what he would have picked without what he learned.
 - **Before Run 14:** smoke lives 3 and 4 done 2026-11-02 (`NEXT_RUN_TESTS.md`). Still to do: hard
   reset + restore the two seeds, launch with the staged band (build brief §3).
 

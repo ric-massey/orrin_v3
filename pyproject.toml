@@ -117,9 +117,7 @@ files = [
     "brain/cognition/topic_reasons.py",
     "brain/cognition/findings.py",
     "brain/cognition/decision_record.py",
-    "brain/motivation/demand_expectations.py",
     "brain/cognition/term_learning.py",
-    "brain/cognition/grounding/live_probe.py",
     "brain/utils/polite_http.py",
     "brain/cognition/language/casual.py",
     "brain/cognition/language/known_names.py",
@@ -166,6 +164,9 @@ files = [
     "brain/think/think_utils/selection/score_actions.py",
     "brain/think/think_utils/selection/score_setup.py",
     "brain/think/think_utils/selection/pick.py",
+    "brain/think/think_utils/selection/knowledge_terms.py",
+    "brain/motivation/outcome_relief.py",
+    "brain/utils/knowledge_decisions.py",
     # The selector entry point itself — typed once its whole callee tree
     # (selection/) was strict-clean (Phase 5.1).
     "brain/think/think_utils/select_function.py",

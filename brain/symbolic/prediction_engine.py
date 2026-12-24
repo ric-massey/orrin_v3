@@ -105,7 +105,8 @@ def save_symbolic_predictions(preds: List[Dict]) -> None:
         return
     existing = load_json(PREDICTIONS_FILE, default_type=list) or []
     existing.extend(preds)
-    save_json(PREDICTIONS_FILE, existing[-150:])
+    from brain.cognition.answer_predictions import _kept
+    save_json(PREDICTIONS_FILE, _kept(existing))
     log_activity(f"[prediction_engine] Saved {len(preds)} symbolic prediction(s).")
 
 
@@ -229,7 +230,8 @@ def resolve_prediction(
                 except Exception as _e:
                     record_failure("prediction_engine.resolve_prediction", _e)
             break
-    save_json(PREDICTIONS_FILE, preds[-150:])
+    from brain.cognition.answer_predictions import _kept
+    save_json(PREDICTIONS_FILE, _kept(preds))
 
     # Feed outcome into causal graph and signal_score world model
     if matched_pred:

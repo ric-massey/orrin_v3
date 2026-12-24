@@ -255,6 +255,7 @@ RESOURCE_HISTORY_FILE = DATA_DIR / "resource_history.jsonl"
 
 # ===== Predictions / surprise =====
 PREDICTIONS_FILE  = DATA_DIR / "predictions.json"
+READING_TERMS_FILE = DATA_DIR / "reading_terms.json"   # how many readings used each word
 
 # ===== World perception =====
 WORLD_PERCEPTION_FILE = DATA_DIR / "world_perception.json"
@@ -317,11 +318,13 @@ STATE_SNAPSHOT_FILE = DATA_DIR / "state_snapshot.json"
 MODEL_FAILURES_FILE = DATA_DIR / "model_failures.jsonl"
 INCIDENTS_FILE = DATA_DIR / "incidents.jsonl"
 TERM_QUESTIONS_FILE = DATA_DIR / "term_questions.json"   # words he asked people about, and any answer awaited
-GROUNDED_CONCEPT_FILE = DATA_DIR / "grounded_concept.json"   # learned by probe_code_world
 DECISION_RECORD_FILE = DATA_DIR / "decision_record.jsonl"   # what he chose or declined, and the stated reasons
 TOPIC_WORTH_FILE = DATA_DIR / "topic_worth.json"   # learned weight of each reason to research a topic
-DEMAND_EXPECTATIONS_FILE = DATA_DIR / "demand_expectations.json"   # measured relief per (action, demand)
 PARSER_STATUS_FILE = DATA_DIR / "parser_status.json"   # is the sentence model loaded? (boot check)
+# Knowledge -> action (BUGS #8): the learned code concept and the shared decision record.
+GROUNDED_CONCEPTS_FILE = DATA_DIR / "grounded_concepts.json"
+KNOWLEDGE_DECISIONS_FILE = DATA_DIR / "knowledge_decisions.jsonl"
+ACTION_LABELS_FILE = DATA_DIR / "action_labels.json"   # what Ric said about an action (D4)
 
 # ===== Back-compat aliases (fixes callers with older names) =====
 USER_INPUT_FILE = USER_INPUT                      # talk_policy.py expects this name

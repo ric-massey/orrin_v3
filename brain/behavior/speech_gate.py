@@ -291,7 +291,10 @@ def build_speech(
 
         # 3. Reactive affect burst — strong emotion with no inner thought.
         #    The pipeline needs content to work with; react is more honest here.
-        if not has_term and _should_react(intent, dom_emo, dom_val, inner, resource_deficit):
+        #    A stored answer to the question is content (BUGS #8).
+        from brain.behavior.answer_reply import find_answer
+        if not has_term and _should_react(intent, dom_emo, dom_val, inner, resource_deficit) \
+                and not find_answer(user_input, {"intent": intent}):
             reply = _react(intent, dom_emo, resource_deficit)
             log_activity(f"[speech_gate] react (affect) → {reply[:60]}")
             return reply

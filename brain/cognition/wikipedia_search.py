@@ -47,7 +47,7 @@ def wikipedia_search(context: Dict[str, Any] = None) -> Any:
     except WebRefused as exc:
         withdraw(query, str(exc))
         return "Wikipedia is refusing requests right now — waiting before looking again."
-    from brain.cognition.web_research import _record_topic_attempt
+    from brain.cognition.web_research import _record_topic_attempt, _settle_topic
     _record_topic_attempt(query, success=bool(result))
     learned, _facts = findings_about(query, result["summary"], "web:wikipedia") if result else (0.0, [])
     note_answer(query, learned >= ANSWERED, actions=("wikipedia_search",))
@@ -81,6 +81,9 @@ def wikipedia_search(context: Dict[str, Any] = None) -> Any:
     try:
         from brain.cognition.exploration_value import ReachOutcome, record_reach_outcome
         gain = record_reach_outcome("wikipedia_search", text, learned, context)
+        _settle_topic(context, gain)
+        from brain.cognition.answer_predictions import _note_reading
+        _note_reading(query, str(result["summary"]))
         context["_last_reach_outcome"] = ReachOutcome(
             "world", acted=True, is_external=True, info_gain=gain,
             created_memory=True, satisfied_curiosity=gain > 0.0,

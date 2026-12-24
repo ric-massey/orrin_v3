@@ -221,6 +221,51 @@ def test_alphabet_less_tokenizer_is_not_sound(tok_tmp):
     assert not tokmod.sound()
 
 
+@pytest.mark.skipif(not _tok_available, reason="tokenizers unavailable")
+def test_broken_tokenizer_is_repaired_once_the_shelf_is_big_enough(tok_tmp, monkeypatch):
+    # The live organ's tokenizer drops letters and its 184 KB shelf is short of the
+    # 200 KB retrain. One failed try used to end it for the whole life.
+    from tokenizers import Tokenizer, models, trainers, pre_tokenizers, decoders
+    import brain.cognition.language.library as lib
+    t = Tokenizer(models.BPE(unk_token="<unk>"))
+    t.pre_tokenizer = pre_tokenizers.ByteLevel(add_prefix_space=True)
+    t.decoder = decoders.ByteLevel()
+    t.train_from_iterator(["the cat sat on the mat. " * 50],
+                          trainers.BpeTrainer(vocab_size=300, special_tokens=["<pad>", "<unk>", "<eos>"]))
+    t.save(str(tokmod._PATH))
+    tokmod.reset()
+    shelf = tok_tmp / "library"
+    shelf.mkdir()
+    monkeypatch.setattr(lib, "_LIB", shelf)
+    monkeypatch.setattr(nlm, "_CKPT", tok_tmp / "native_lm.pt")
+    monkeypatch.setattr(nlm, "_tok_checked", False)
+    monkeypatch.setattr(nlm, "_tok_retry_at", -1)
+    tries = []
+    real = nlm.train_tokenizer_on_library
+    monkeypatch.setattr(nlm, "train_tokenizer_on_library",
+                        lambda **k: tries.append(1) or real(**k))
+    (shelf / "a.txt").write_text("A short book about Questions and Goals. " * 100)
+    assert nlm.ensure_tokenizer("") and not tokmod.sound()
+    assert nlm.ensure_tokenizer("") and len(tries) == 1          # same shelf: not tried again
+    (shelf / "b.txt").write_text("Zebras quietly graze; the Wind turns. " * 6000)
+    assert nlm.ensure_tokenizer("")
+    assert len(tries) == 2 and tokmod.sound()
+
+
+@pytest.mark.skipif(not _tok_available, reason="tokenizers unavailable")
+def test_his_own_text_counts_toward_the_repair(tok_tmp, monkeypatch):
+    import brain.cognition.language.library as lib
+    tokmod.train(["the cat sat on the mat. " * 50], vocab_size=300)
+    monkeypatch.setattr(tokmod, "sound", lambda: tokmod._PATH.stat().st_size > 30_000)
+    monkeypatch.setattr(lib, "_LIB", tok_tmp / "library")
+    (tok_tmp / "library").mkdir()
+    monkeypatch.setattr(nlm, "_CKPT", tok_tmp / "native_lm.pt")
+    monkeypatch.setattr(nlm, "_tok_checked", False)
+    monkeypatch.setattr(nlm, "_tok_retry_at", -1)
+    assert nlm.ensure_tokenizer("I read about Quartz and Zinc today. " * 6000)
+    assert tokmod.vocab_size() > 300
+
+
 @pytest.fixture()
 def organ(tok_tmp, monkeypatch):
     """A fresh tiny organ whose checkpoint lives under tmp."""

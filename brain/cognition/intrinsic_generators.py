@@ -648,7 +648,9 @@ def _met_in_conversation_goals(limit: int = 1) -> List[Dict]:
                         f"A sourced finding about {name} was written to long memory."],
             kind="research", requires_artifact=True,
             spec={"queries": [name, f"{name} explained"], "synth_kind": "memo"},
-            question=f"What is {name}?",
+            # The ladder's own first rung: "What is X?" is a question answer_topics
+            # cannot read, so its answer was never confirmed or used.
+            question=_RUNGS[0].format(name),
         ))
         if len(out) >= limit:
             break

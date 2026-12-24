@@ -127,3 +127,22 @@ def test_the_cleanup_repairs_run_14s_values():
     assert cleaned == _seeds() + [{"value": "patience", "description": "Learned lesson"}]
     assert _cleaner().clean_values(cleaned, _seeds()) == cleaned
 
+
+
+def test_the_cleanup_backup_leaves_the_tree_clean(tmp_path, monkeypatch):
+    # run_orrin.sh refuses a dirty tree, so the backup goes where git ignores it.
+    import json
+    import brain.paths as paths
+    import runtime.single_instance as si
+    data = tmp_path / "brain" / "data"
+    data.mkdir(parents=True)
+    model = data / "identity_state.json"
+    model.write_text(json.dumps({"core_values": [
+        {"value": "growth" + ", without suppressing routine" * 3, "description": ""}, *_seeds()[1:]]}))
+    monkeypatch.setattr(paths, "SELF_MODEL_FILE", model)
+    monkeypatch.setattr(si, "acquire", lambda *a, **k: None)
+    assert _cleaner().main(apply=True) == 0
+    assert sorted(p.name for p in data.iterdir() if not p.name.endswith(".lock")) == [
+        "_archive", "identity_state.json"]
+    assert len(list((data / "_archive").glob("identity_state.json.before-clean-*"))) == 1
+    assert json.loads(model.read_text())["core_values"] == _seeds()

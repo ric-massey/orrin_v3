@@ -318,6 +318,7 @@ def train_tokenizer_on_library(vocab_size: int = 8192, min_chars: int = 200000,
 
 
 _tok_checked = False
+_tok_retry_at = -1          # library size at the last failed repair
 
 
 def ensure_tokenizer(seed_text: str = "") -> bool:
@@ -329,14 +330,21 @@ def ensure_tokenizer(seed_text: str = "") -> bool:
     is replaced once the library can retrain it. That changes the vocabulary, so
     the old checkpoint is archived (never overwritten) and the model starts over
     on a tokenizer that can spell."""
-    global _tok_checked
+    global _tok_checked, _tok_retry_at
     if tok.exists():
         if _tok_checked or tok.sound():
             _tok_checked = True
             return True
-        _tok_checked = True
+        # Tried once per shelf size, not once per process: the shelf grows in sleep,
+        # and Run 14's 184 KB was short of the retrain's 200 KB at boot.
+        from brain.cognition.language import library
+        size = library.size_chars()
+        if size == _tok_retry_at:
+            return True
+        _tok_retry_at = size
         old = tok._PATH.read_bytes() if tok._PATH.exists() else b""
-        if train_tokenizer_on_library():
+        if train_tokenizer_on_library(extra_texts=[seed_text] if seed_text else None):
+            _tok_checked = True
             log_private("[native_lm] tokenizer dropped characters — retrained with the full alphabet")
             _archive("brokentok")
             reset()

@@ -78,3 +78,28 @@ def test_nothing_in_orrin_reads_the_diary_back():
     readers = {str(p.relative_to(brain)) for p in brain.rglob("*.py")
                if "cognition.diary" in p.read_text(encoding="utf-8", errors="replace")}
     assert readers == {"loop/maintenance.py"}
+
+
+def test_a_daemon_finished_goal_is_dated_and_reaches_the_diary(tmp_path, monkeypatch):
+    # Run 14 archived 84 daemon-finished research goals with no completion time, so the
+    # diary (and the evaluator) never saw them finish.
+    import time
+    from types import SimpleNamespace
+    import brain.goal_io as gio
+    import brain.paths as paths
+    from brain.cognition import epistemic_closeout as ec
+    monkeypatch.setattr(paths, "COMPLETED_GOALS_FILE", tmp_path / "comp_goals.json")
+    monkeypatch.setattr(gio, "_DAEMON_STAMPED", type(gio._DAEMON_STAMPED)(maxlen=10))
+    goal = SimpleNamespace(id="g1", title="Understand tides more deeply", kind="research",
+                           spec={"question": "What actually is Tide, beyond the mentions I keep seeing?"})
+    monkeypatch.setattr(gio, "_api_ref", SimpleNamespace(get_goal=lambda gid: goal))
+    monkeypatch.setattr(ec, "_is_understanding_goal", lambda g: True)
+    monkeypatch.setattr(ec, "stamp_closeout", lambda g: True)
+    before = time.time()
+    gio._stamp_daemon_completion({"goal_id": "g1"})
+    rec = json.loads((tmp_path / "comp_goals.json").read_text())[-1]
+    assert rec["completed_timestamp"]
+    rows = diary.Records(tmp_path).completed
+    assert len(rows) == 1 and rows[0][0] >= before - 1
+    start = rows[0][0] - rows[0][0] % H
+    assert "Understand tides more deeply" in diary.write_hour(diary.Records(tmp_path), start, start + H)

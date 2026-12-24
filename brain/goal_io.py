@@ -774,8 +774,12 @@ def _stamp_daemon_completion(event: Dict[str, Any]) -> None:
             arch = load_json(COMPLETED_GOALS_FILE, default_type=list)
             if not isinstance(arch, list):
                 arch = []
+            from brain.utils.timeutils import now_iso_z
             rec = dict(goal)
             rec["status"] = "completed"
+            # Readers date a completion by this (diary, evaluator, autobiography);
+            # Run 14 archived 84 of these without it.
+            rec["completed_timestamp"] = rec["last_updated"] = now_iso_z()
             arch.append(rec)
             save_json(COMPLETED_GOALS_FILE, arch[-500:])
         except Exception as _ae:

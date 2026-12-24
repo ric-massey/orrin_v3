@@ -168,6 +168,10 @@ def test_the_word_becomes_a_research_question(chat, monkeypatch):
     goals = ig._met_in_conversation_goals()
     assert [g["title"] for g in goals] == ["Understand inception more deeply"]
     assert goals[0]["kind"] == "research"
+    # Asked as a rung of the ladder, so the answer it finds is confirmed and used.
+    from brain.cognition.answer_topics import _confirmed
+    answer = "Inception is a 2010 science fiction film directed by Christopher Nolan."
+    assert _confirmed({"question": goals[0]["question"], "answer": answer}) == ("inception", 0)
     pool = ig._build_symbolic_pool(chat.context, [])
     assert any(g["title"] == goals[0]["title"] for g in pool)
 

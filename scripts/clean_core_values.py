@@ -65,7 +65,11 @@ def main(apply: bool) -> int:
     if not apply:
         print("\nNothing written. Run again with --apply to save this.")
         return 0
-    backup = path.with_name(f"{path.name}.before-clean-{time.strftime('%Y%m%d-%H%M%S')}")
+    # Into brain/data/_archive: ignored by git (run_orrin.sh refuses a dirty tree) and
+    # kept by reset_orrin.py.
+    archive = path.parent / "_archive"
+    archive.mkdir(parents=True, exist_ok=True)
+    backup = archive / f"{path.name}.before-clean-{time.strftime('%Y%m%d-%H%M%S')}"
     shutil.copy2(path, backup)
     from brain.utils.json_utils import save_json
     model["core_values"] = after

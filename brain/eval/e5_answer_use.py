@@ -33,6 +33,7 @@ from __future__ import annotations
 
 import random
 from dataclasses import dataclass, field
+from pathlib import Path
 from typing import Callable, Dict, List, Sequence
 
 PASS_MIN_GAIN = 0.10      # E5's predeclared practically meaningful gain
@@ -271,6 +272,14 @@ def topic_decider(p: Problem, answer, seed: int) -> str:
     return blind_decider(p, answer, seed)
 
 
+def clear_files(d: Path) -> None:
+    """Empty a scratch data dir. Files only: modules make their folders once, at import."""
+    d.mkdir(parents=True, exist_ok=True)
+    for child in d.rglob("*"):
+        if not child.is_dir():
+            child.unlink()
+
+
 # ── Orrin's real selector ────────────────────────────────────────────────────
 
 def orrin_selector_decider(p: Problem, answer, seed: int) -> str:
@@ -284,8 +293,6 @@ def orrin_selector_decider(p: Problem, answer, seed: int) -> str:
     Refuses to run against the live brain/data tree (set ORRIN_DATA_DIR first,
     as scripts/run_e5.py and the test suite do)."""
     import json
-    import shutil
-    from pathlib import Path
 
     import brain
     from brain.paths import DATA_DIR, COGNITIVE_FUNCTIONS_LIST_FILE
@@ -307,10 +314,7 @@ def orrin_selector_decider(p: Problem, answer, seed: int) -> str:
     _load_action_defs()  # loads the cognition registry, which rewrites the list file; do it now
 
     d = Path(DATA_DIR)
-    if d.exists():
-        for child in d.iterdir():
-            shutil.rmtree(child) if child.is_dir() else child.unlink()
-    d.mkdir(parents=True, exist_ok=True)
+    clear_files(d)
     Path(COGNITIVE_FUNCTIONS_LIST_FILE).write_text(json.dumps(entries))
 
     growth_ladder._mastery_cache = None          # the answer store is read through this cache

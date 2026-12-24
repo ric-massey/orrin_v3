@@ -85,6 +85,7 @@ def run_python_sandboxed(code: str, *, dry_run: bool = False, timeout_s: int = 5
         return {"status": "ok", "dry_run": True, "message": "AST OK; no execution"}
 
     # Create a temporary script in the sandbox dir
+    SANDBOX_TMP_DIR.mkdir(parents=True, exist_ok=True)   # a mind import empties DATA_DIR after import
     with tempfile.NamedTemporaryFile(
         mode="w", encoding="utf-8", suffix=".py", prefix="orrin_", dir=SANDBOX_TMP_DIR, delete=False
     ) as tf:

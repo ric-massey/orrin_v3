@@ -255,6 +255,12 @@ Learning is spread across several mechanisms, each learning independently from t
   something new was found, a milestone or product was credited, a person wrote, the negative signals
   fell), never from a function having run. The prediction error goes back into the control signals,
   and the learned rows feed the selector as a term bounded at ±0.10, with its counterfactual recorded.
+- **Grounded code practice** (`brain/cognition/grounding/code_world.py`) — `probe_code_world` predicts
+  whether small commands exit cleanly, runs them, and learns from the real exit codes.
+  `execute_python_code` asks the learned concept before a real run and skips a confident failure.
+- **Knowledge-to-action record** (`brain/utils/knowledge_decisions.py`) — every route by which
+  something learned changes a choice (code runs, selection, research topics, predictions, replies)
+  writes the pick with it, the pick without it, and the outcome once known.
 - **Self-shaping LLM (optional, OpenAI-only).** `brain/cognition/finetuning/finetune_pipeline.py`
   filters conversation traces with outcome ≥ 0.65, submits a fine-tune job, and on completion
   repoints `model_config.json` so generation drifts toward what has worked for *it*. Symbolic-only

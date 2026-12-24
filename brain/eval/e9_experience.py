@@ -41,7 +41,7 @@ from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, Dict, Iterator, List, Sequence, Tuple
 
-from brain.eval.e5_answer_use import _paired_ci
+from brain.eval.e5_answer_use import _paired_ci, clear_files
 
 SITUATIONS = Path(__file__).with_name("e9_situations.json")
 MIN_GAIN = 0.10
@@ -69,12 +69,6 @@ def _data_dir() -> Path:
 
 # ── state ────────────────────────────────────────────────────────────────────
 
-def _clear(d: Path) -> None:
-    d.mkdir(parents=True, exist_ok=True)
-    for child in d.iterdir():
-        shutil.rmtree(child) if child.is_dir() else child.unlink()
-
-
 @contextmanager
 def _undone() -> Iterator[None]:
     """Whatever the block writes to his state is put back, so scoring teaches nothing."""
@@ -85,7 +79,7 @@ def _undone() -> Iterator[None]:
         try:
             yield
         finally:
-            _clear(d)
+            clear_files(d)
             shutil.copytree(saved, d, dirs_exist_ok=True)
 
 
@@ -107,7 +101,7 @@ def _birth(sit: Dict[str, Any]) -> None:
     """His state before the experience: no concept, no answers, but the same background
     readings in every arm, so 'without experience' still has a base rate to guess from."""
     from brain.cognition.answer_predictions import _note_reading
-    _clear(_data_dir())
+    clear_files(_data_dir())
     for r in sit["warmup"]:
         _note_reading(r["topic"], r["text"])
 

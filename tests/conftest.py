@@ -121,3 +121,16 @@ def _isolate_llm_failure_counts(monkeypatch, tmp_path):
         return
     monkeypatch.setattr(gr, "DATA_DIR", tmp_path)
     yield
+
+
+@pytest.fixture(autouse=True)
+def _empty_process_queues():
+    """Signals and appraisal events queue in the process until a cycle drains them. One
+    test's leftovers must not land in the next, or results depend on the order."""
+    yield
+    arbiter = sys.modules.get("brain.control_signals.arbiter")
+    if arbiter is not None:
+        arbiter._drain_inbox()
+    events = sys.modules.get("brain.utils.appraisal_events")
+    if events is not None:
+        events.drain_appraisal_events()

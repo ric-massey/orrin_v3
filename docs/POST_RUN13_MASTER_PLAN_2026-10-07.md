@@ -139,6 +139,22 @@ Small, mostly independent fixes from the Run 13 live deep read
   note because its tags were capitalised (`[Incubation]`, `[Chunk:`). An isolated life now
   writes to `<data dir>/promoted_exemplars` (`paths.QUALITY_EXEMPLARS_WRITE_DIR`; readers
   use `paths.exemplar_dirs()`); the named tags match in any case.
+- **Knowledge to action (2026-12-24, BUGS #8 and #2; branch `claude/knowledge-to-action`, no run yet).**
+  Seven routes from something learned to something done, all writing `knowledge_decisions.jsonl`
+  (`brain/utils/knowledge_decisions.py`): `code_run`, `selector_answer`, `selector_label` (D4),
+  `selector_expectation`, `research_topic`, `prediction`, `speech`. New act `probe_code_world`
+  (8 small commands, rests 10 min, paid only for accuracy above his own best). E9 and E6 built and
+  passed on held-out for the code and reading routes; limits in `NEXT_RUN_TESTS.md`. A 22-cycle
+  isolated life ran the probe once and wrote expectation and decision rows, with no crash.
+  - *`demand_expectations`: connected, not deleted.* It had to be fed by outcomes first, which is
+    BUGS #2. Its floor went 0.10 → 0.05: with every mapped function reporting, 0.10 raised
+    `reward_negative` for ever on a function that never relieves its drive.
+  - *Choices made without asking, for Ric to overrule:* a confident failure is skipped rather than
+    rewritten (he has no code reviser without an LLM); every 4th one runs anyway so a wrong belief
+    can be corrected; reading functions report no outcome yet, so they learn "no relief"; the label
+    parser is a few patterns, with a TODO for `claude/parser-meaning`.
+  - *For Ric to decide:* `reset_orrin.py` wipes `grounded_concepts.json`, `action_labels.json` and
+    `answered_questions.json`, so each life starts without them. Keep any across lives?
 - **Before Run 14:** smoke lives 3 and 4 done 2026-11-02 (`NEXT_RUN_TESTS.md`). Still to do: hard
   reset + restore the two seeds, launch with the staged band (build brief §3).
 

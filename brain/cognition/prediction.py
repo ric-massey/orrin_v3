@@ -41,6 +41,7 @@ from brain.utils.log import log_activity
 from brain.paths import PREDICTIONS_FILE, WORKING_MEMORY_FILE
 from brain.utils.failure_counter import record_failure
 from brain.utils.env import env_bool
+from brain.cognition.answer_predictions import _BASIS as _ANSWER_BASIS, _kept, _next_prediction, _verdict
 # Leaf support helpers (behavioral receipts, rule distillation, surprise firing +
 # observable-state gathering) extracted to prediction_helpers.py (Phase 4.5C).
 # Re-imported (noqa F401) so the internal callers below + the master-plan-phase1
@@ -233,7 +234,8 @@ def generate_predictions(
     except Exception as _e:
         record_failure("prediction.generate_predictions.3", _e)
 
-    return preds[:6]  # cap at 6 per generation round
+    # Outside the cap: one at most, and only when a stored answer bears on it (BUGS #8).
+    return preds[:6] + _next_prediction(context)
 
 
 def _make_pred(
@@ -268,7 +270,7 @@ def save_predictions(new_preds: List[Dict]) -> None:
         return
     existing = load_json(PREDICTIONS_FILE, default_type=list) or []
     existing.extend(new_preds)
-    save_json(PREDICTIONS_FILE, existing[-150:])
+    save_json(PREDICTIONS_FILE, _kept(existing))
     log_activity(f"[prediction] Saved {len(new_preds)} symbolic prediction(s).")
 
 
@@ -307,7 +309,13 @@ def check_predictions(context: Dict[str, Any]) -> int:
     _evaluated_mismatches: List[float] = []   # Fix 6: this call's resolved mismatches
 
     for pred in pending:
-        horizon = pred.get("horizon", "short")
+        if pred.get("basis") == _ANSWER_BASIS:      # waits for its text, not for a clock
+            verdict = _verdict(pred)
+            if verdict is None:
+                continue
+        else:
+            verdict = None
+        horizon = "text" if verdict else pred.get("horizon", "short")
         created = pred.get("created_ts", "")
         age_h = _age_hours(created)
 
@@ -318,7 +326,7 @@ def check_predictions(context: Dict[str, Any]) -> int:
         if horizon == "long" and age_h < 20:
             continue
 
-        came_true, mismatch = _evaluate_symbolically(pred, recent_events, context)
+        came_true, mismatch = verdict or _evaluate_symbolically(pred, recent_events, context)
         pred["status"] = "evaluated"
         pred["checked_ts"] = ts
         pred["resolved"] = True
@@ -417,7 +425,7 @@ def check_predictions(context: Dict[str, Any]) -> int:
     except Exception as _e:
         record_failure("prediction.check_predictions.3", _e)
 
-    save_json(PREDICTIONS_FILE, predictions[-150:])
+    save_json(PREDICTIONS_FILE, _kept(predictions))
     return surprises
 
 

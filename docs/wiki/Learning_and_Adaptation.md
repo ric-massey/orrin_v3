@@ -16,8 +16,6 @@ result as before→after→because diffs.
 - **Evaluator** (`brain/eval/`) — rewards a past decision when a memory it tagged is retrieved
   within ~50 cycles, or its goal closes within ~200. This is how "storing the right memory" or
   "setting up a good goal" eventually pays.
-- **Demand-expectations** — learns which actions actually relieve which demands and routes that
-  prediction error back into the control signals.
 
 ```mermaid
 flowchart LR

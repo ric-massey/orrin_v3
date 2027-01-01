@@ -7,11 +7,15 @@ from brain.utils.json_utils import load_json, save_json
 from brain.utils.log import log_activity, log_error
 from brain.cog_memory.working_memory import update_working_memory
 from brain.paths import (
-    SYMBOLIC_WORLD_MODEL, LONG_MEMORY_FILE, CONCEPTS_FILE,
+    SYMBOLIC_WORLD_MODEL, LONG_MEMORY_FILE,
     WORLD_MODEL_BACKUP, DATA_DIR,
 )
 from brain.utils.timeutils import now_iso_z
 from brain.utils.failure_counter import record_failure
+from brain.cognition.fact_trust import (
+    LOW_CONFIDENCE, OWN_LOG, find_clash, is_user, reinforce, source_of_text, usable,
+)
+from brain.cognition.language.parse import clean_text, noun_phrases, parse_facts, strip_wrappers
 _log = get_logger(__name__)
 
 MAX_ENTITIES  = 80
@@ -24,17 +28,11 @@ _VOCAB_PATH = DATA_DIR / "vocabulary.json"
 # Known person names that always become entities when seen in text
 _KNOWN_PERSONS = {"ric", "orrin"}
 
-# Relation patterns: (regex, predicate_label)
-_RELATION_PATTERNS = [
-    (r'\b(\w+)\s+is\s+(?:a\s+)?(\w+)\b',             "is_a"),
-    (r'\b(\w+)\s+has\s+(\w+)\b',                      "has"),
-    (r'\b(\w+)\s+(?:leads?|led)\s+to\s+(\w+)\b',      "leads_to"),
-    (r'\b(\w+)\s+causes?\s+(\w+)\b',                  "causes"),
-    (r'\b(\w+)\s+depends?\s+on\s+(\w+)\b',            "depends_on"),
-    (r'\b(\w+)\s+(?:affects?|affects?)\s+(\w+)\b',    "affects"),
-    (r'\b(\w+)\s+(?:improves?|improved)\s+(\w+)\b',   "improves"),
-    (r'\b(\w+)\s+(?:conflicts?|conflicting)\s+with\s+(\w+)\b', "conflicts_with"),
-]
+# The relation kinds this model keeps, out of everything the parser can state.
+_RELATIONS_KEPT = frozenset({
+    "is_a", "has", "leads_to", "causes", "depends_on", "affects", "improves",
+    "conflicts_with", "part_of", "uses", "created",
+})
 
 _STOP_WORDS = {
     "the", "a", "an", "and", "or", "but", "of", "to", "in", "on", "at",
@@ -58,11 +56,12 @@ def extract_entity_names(text: str, known_entities=None) -> set[str]:
     if not text:
         return set()
 
-    text_lower = str(text).lower()
+    text = strip_wrappers(text)
+    text_lower = text.lower()
     words = set(re.findall(r"\b[a-z][a-z0-9_'-]{2,}\b", text_lower))
     entities = {person for person in _KNOWN_PERSONS if person in words}
 
-    for tok in re.findall(r"\b([A-Z][a-z]{2,})\b", str(text)):
+    for tok in re.findall(r"\b([A-Z][a-z]{2,})\b", text):
         key = tok.lower()
         if key not in _STOP_WORDS:
             entities.add(key)
@@ -71,16 +70,10 @@ def extract_entity_names(text: str, known_entities=None) -> set[str]:
         if len(cid) > 6 and cid not in _STOP_WORDS:
             entities.add(cid)
 
-    for pattern, _predicate in _RELATION_PATTERNS:
-        for match in re.finditer(pattern, text_lower):
-            for value in match.groups():
-                key = str(value).lower()
-                if key not in _STOP_WORDS and len(key) >= 3:
-                    entities.add(key)
-
     for value in known_entities or ():
         key = str(value).lower().strip()
-        if key and key in words:
+        if key and (key in words or (" " in key and re.search(
+                rf"(?<!\w){re.escape(key)}(?!\w)", text_lower))):
             entities.add(key)
     return entities
 
@@ -131,7 +124,8 @@ def _upsert_entity(entities: dict, name: str, etype: str, properties: dict = Non
             entities[key].setdefault("properties", {}).update(properties)
 
 
-def _upsert_relation(relations: list, subj: str, pred: str, obj: str, confidence: float = 0.5) -> None:
+def _upsert_relation(relations: list, subj: str, pred: str, obj: str,
+                     confidence: float = 0.5, source: str = OWN_LOG) -> None:
     subj, obj = subj.lower().strip(), obj.lower().strip()
     if not subj or not obj or subj in _STOP_WORDS or obj in _STOP_WORDS:
         return
@@ -139,13 +133,20 @@ def _upsert_relation(relations: list, subj: str, pred: str, obj: str, confidence
         return
     for r in relations:
         if r.get("subject") == subj and r.get("predicate") == pred and r.get("object") == obj:
-            r["confidence"] = min(1.0, r.get("confidence", 0.5) + 0.1)
+            reinforce(r, source, confidence)
             r["last_seen"] = now_iso_z()
             return
-    relations.append({
+    row = {
         "subject": subj, "predicate": pred, "object": obj,
-        "confidence": confidence, "first_seen": now_iso_z(), "last_seen": now_iso_z(),
-    })
+        "confidence": confidence, "source": source,
+        "first_seen": now_iso_z(), "last_seen": now_iso_z(),
+    }
+    if pred == "is_a":
+        clash = find_clash(subj, obj, confidence,
+                           (r for r in relations if r.get("predicate") == "is_a"))
+        if clash:       # kept beside the better-trusted fact, flagged and unused
+            row.update(clash=clash, confidence=min(confidence, LOW_CONFIDENCE))
+    relations.append(row)
 
 
 def _upsert_fact(facts: list, content: str, source: str, confidence: float = 0.6) -> None:
@@ -163,33 +164,40 @@ def _upsert_fact(facts: list, content: str, source: str, confidence: float = 0.6
     })
 
 
-def _extract_from_text(text: str, entities: dict, relations: list) -> None:
+def _extract_from_text(text: str, entities: dict, relations: list,
+                       source: str = OWN_LOG, antecedent: str = "") -> None:
     """Pull entities and relations from a single text string symbolically."""
-    text_lower = text.lower()
+    cleaned = clean_text(text, casual=is_user(source))
+    words = set(re.findall(r"[a-z]+", cleaned.lower()))
 
     # Person detection
     for person in _KNOWN_PERSONS:
-        if person in text_lower:
+        if person in words:
             _upsert_entity(entities, person, "person")
 
-    # Capitalized proper nouns (2+ word tokens that start uppercase, not sentence-start)
-    tokens = re.findall(r'\b([A-Z][a-z]{2,})\b', text)
-    for tok in tokens:
-        if tok.lower() not in _STOP_WORDS:
-            _upsert_entity(entities, tok.lower(), "concept")
+    # Named things: noun phrases that carry a capital
+    for name in noun_phrases(text, source=source):
+        if any(w[:1].isupper() for w in name.split()):
+            _upsert_entity(entities, name.lower(), "concept")
 
     # Module/system names (snake_case words that look like code identifiers)
-    code_ids = re.findall(r'\b([a-z][a-z0-9]*(?:_[a-z][a-z0-9]*){1,})\b', text)
-    for cid in code_ids:
+    for cid in re.findall(r"\b([a-z][a-z0-9]*(?:_[a-z][a-z0-9]*){1,})\b", strip_wrappers(text)):
         if len(cid) > 6 and cid not in _STOP_WORDS:
             _upsert_entity(entities, cid, "system")
 
-    # Relation extraction via patterns
-    for pattern, predicate in _RELATION_PATTERNS:
-        for m in re.finditer(pattern, text_lower):
-            subj, obj = m.group(1), m.group(2)
-            if subj not in _STOP_WORDS and obj not in _STOP_WORDS:
-                _upsert_relation(relations, subj, predicate, obj)
+    for fact in parse_facts(text, source, antecedent=antecedent):
+        if fact.relation in _RELATIONS_KEPT:
+            _upsert_relation(relations, fact.subject, fact.relation, fact.object,
+                             fact.confidence, fact.source)
+
+
+def learn_statement(text: str, source: str, antecedent: str = "") -> None:
+    """Add what one statement says, now, without waiting for the periodic rebuild."""
+    model = _load_symbolic_model()
+    _extract_from_text(text, model["entities"], model["relations"], source, antecedent)
+    _prune(model)
+    model["last_updated"] = now_iso_z()
+    save_json(SYMBOLIC_WORLD_MODEL, model)
 
 
 def _extract_causal_patterns_from_stats(causal_patterns: list) -> None:
@@ -282,7 +290,7 @@ def update_world_model() -> None:
             continue
 
         # Entity + relation extraction from each memory
-        _extract_from_text(text, model["entities"], model["relations"])
+        _extract_from_text(text, model["entities"], model["relations"], source_of_text(text))
 
         # Event type tracking
         etype = entry.get("event_type", "")
@@ -344,30 +352,25 @@ def update_world_model() -> None:
 
 
 def generate_concepts_from_memories() -> None:
-    """Extract and persist emergent concepts from recent memory symbolically."""
+    """Note the things recent memories keep naming, as unconfirmed concepts."""
+    from brain.cognition.concept_memory import note_mentions
+
     long_memory = load_json(LONG_MEMORY_FILE, default_type=list)
     if not isinstance(long_memory, list):
         long_memory = []
 
-    concepts = load_json(CONCEPTS_FILE, default_type=list)
-    if not isinstance(concepts, list):
-        concepts = []
-
-    vocab = _load_vocab()
-    concept_keywords = set(vocab.get("concept_patterns", []))
-    word_counts: Counter = Counter()
-
+    concept_keywords = set(_load_vocab().get("concept_patterns", []))
+    counts: Counter = Counter()
     for m in long_memory[-20:]:
         if isinstance(m, dict) and m.get("content"):
-            words = re.findall(r'\b[a-z]{4,}\b', m["content"].lower())
-            word_counts.update(w for w in words if w not in _STOP_WORDS)
+            text = str(m["content"])
+            names = {n.lower() for n in noun_phrases(text, source=source_of_text(text))}
+            counts.update(n for n in names if n not in _STOP_WORDS and len(n) >= 4)
 
-    # Keep: appears ≥2 times or is a known concept keyword
-    emergent = [w for w, c in word_counts.most_common(30) if c >= 2 or w in concept_keywords]
-    merged = list(dict.fromkeys([c for c in concepts if isinstance(c, str)] + emergent))
-
+    # Named in at least two memories, or a word he has a pattern for.
+    emergent = {n: c for n, c in counts.most_common(30) if c >= 2 or n in concept_keywords}
     try:
-        save_json(CONCEPTS_FILE, merged[:60])
+        note_mentions(emergent)
         log_activity(f"[world_model] Extracted {len(emergent)} concepts from memory.")
     except Exception as e:
         log_error(f"Failed to save concepts: {e}")
@@ -420,7 +423,7 @@ def query_world_model(query: str) -> dict:
     }
     matching_relations = [
         r for r in model["relations"]
-        if r.get("subject", "") in q or r.get("object", "") in q
+        if usable(r) and (r.get("subject", "") in q or r.get("object", "") in q)
     ]
     matching_facts = [
         f for f in model["facts"]
@@ -465,7 +468,11 @@ def run_inference_cycle() -> dict:
     model = _load_symbolic_model()
     try:
         from brain.symbolic.inference import run_inference
-        new_relations = run_inference(model)
+        # Only from facts he may rely on: a chain is no better than its weakest link.
+        trusted = [r for r in model["relations"] if usable(r)]
+        known = {(r["subject"], r["predicate"], r["object"]) for r in model["relations"]}
+        new_relations = [r for r in run_inference({**model, "relations": trusted})
+                         if (r["subject"], r["predicate"], r["object"]) not in known]
     except Exception as e:
         log_error(f"[inference] run_inference failed: {e}")
         return {"inferred": 0}

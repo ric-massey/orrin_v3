@@ -17,7 +17,7 @@ from pathlib import Path
 
 L = Path(sys.argv[1])
 D, ST = L / "data", L / "state"
-repo = Path.home() / "orrin_v3"
+repo = Path(__file__).resolve().parents[1]
 
 
 def j(p, default=None):
@@ -112,6 +112,26 @@ out["A1_informed"] = sum(int(r.get("informed", 0) or 0) for r in aq)
 out["A1_decisions_changed"] = sum(int(r.get("decisions_changed", 0) or 0) for r in aq)
 out["A1_rows"] = [{k: r.get(k) for k in ("question", "answer", "informed", "decisions_changed")} for r in aq if r.get("informed")]
 
+# ── BUGS #8: knowledge -> action, every route ────────────────────────────
+try:
+    from brain.cognition.answer_topics import _reasks
+    from brain.utils.knowledge_decisions import read_decisions, route_counts
+    kd = read_decisions(D / "knowledge_decisions.jsonl")
+    out["K_routes"] = {r: c for r, c in route_counts(kd).items() if c["informed"]}
+    out["K_changed_all_routes"] = sum(1 for r in kd if r["changed"])
+    out["K_changed_to_audit"] = [{k: r.get(k) for k in ("route", "source", "pick_with", "pick_without", "outcome")}
+                                 for r in kd if r["changed"]][:40]
+    out["K_replies_using_an_answer"] = sum(1 for r in kd if r["route"] == "speech" and r["changed"])
+    again, asked = _reasks(j(D / "comp_goals.json", []) or [])
+    out["K_reasks_of_a_confirmed_answer"] = f"{again} of {asked}"
+except Exception as exc:
+    out["K_routes"] = f"unavailable: {exc}"
+gc = (j(D / "grounded_concepts.json", {}) or {}).get("command_succeeds") or {}
+out["K_probe"] = {"runs": gc.get("runs", 0), "share_of_picks": round((ds.get("probe_code_world") or {}).get("count", 0) / max(1, total), 3),
+                  "held_out": [{k: h.get(k) for k in ("run", "n", "accuracy", "chance")} for h in (gc.get("history") or [])[-3:]],
+                  "real_code_runs": gc.get("real_runs", 0), "real_predictions": gc.get("real_calls")}
+out["K_demand_expectation_rows"] = len(j(D / "drive_expectations.json", {}) or {})
+
 # ── B3: memory about his world ───────────────────────────────────────────
 ltm = j(D / "long_memory.json", []) or []
 et = collections.Counter(str(e.get("event_type")) for e in ltm if isinstance(e, dict))
@@ -127,6 +147,67 @@ except Exception as exc:
     out["B3_world_finding_share"] = f"unavailable: {exc}"
 out["B13_generation_skip_lines"] = len(re.findall(r"open action debt|intrinsic.*skip", act + priv, re.I))
 out["B13_generation_batches"] = act.count("Symbolic goals proposed")
+
+# ── parser and meaning (P1–P8), grounding (G1), rate limits (W1) ─────────
+FUNCTION_WORDS = set("a an the this that these those it its he she they we i you his her their our my "
+                     "there here also still now then very not only just even both each every some any "
+                     "no one ones other another such is are was were be been has have had".split())
+STARTERS = FUNCTION_WORDS | set("said says see seen make makes made get gets got go goes went".split())
+
+
+def first(s):
+    return (str(s).lower().split() or [""])[0]
+
+
+kg = (j(D / "knowledge_graph.json", {}) or {}).get("relations") or []
+wm_rel = (j(D / "symbolic_world_model.json", {}) or {}).get("relations") or []
+kinds_of = [(r.get("relation"), r.get("target_name"), r) for r in kg] + \
+           [(r.get("predicate"), r.get("object"), r) for r in wm_rel]
+isa = [str(o).strip().lower() for k, o, _ in kinds_of if k == "is_a"]
+concepts = j(D / "concepts.json", {}) or {}
+names = list(concepts) if isinstance(concepts, dict) else [str(c.get("name", c) if isinstance(c, dict) else c) for c in concepts]
+asks = j(D / "term_questions.json", {}) or {}
+topics = re.findall(r"Understand (.+?) more deeply", " \n".join(str(g.get("title", "")) for g in goals.values()))
+out["P1_is_a_objects_bad"] = [o for o in isa if not o or o in FUNCTION_WORDS or o.endswith("ly")][:12]
+out["P1_is_a_total"] = len(isa)
+out["P2_related_to_share"] = round(sum(1 for k, _, _ in kinds_of if k == "related_to") / max(1, len(kinds_of)), 3)
+out["P3_wrapper_concepts"] = [n for n in names if n.lower() in ("external", "untrusted", "source", "external_untrusted")]
+given = {"the nature of mathematics", "the world", "the daily stoic"}      # seed topics and feed names, not extracted
+out["P4_bad_start_topics"] = [t for t in topics if first(t) in STARTERS and t.lower() not in given][:12]
+out["P5_facts_from_people"] = sum(1 for _, _, r in kinds_of if str(r.get("source", "")).startswith("user:"))
+out["P6_words_asked_about"] = [a.get("term") for a in asks.get("asked") or []]
+out["P6_asks_answered"] = sum(1 for a in asks.get("asked") or [] if a.get("answered"))
+out["P7_parser"] = j(D / "parser_status.json")
+out["P8_clashing_facts"] = sum(1 for _, _, r in kinds_of if r.get("clash"))
+out["G1_grounding"] = (out["K_probe"]["held_out"] or [None])[-1]
+out["W1_sites_asked_for_fewer_requests"] = act.count("asked for fewer requests; waiting")
+out["W1_goals_failed_no_urls"] = sum(1 for g in goals.values() if g.get("status") == "FAILED" and "no URLs to fetch" in str(g))
+
+# ── choosing what to look into (D1–D5) ───────────────────────────────────
+OLD_LIST = {"consciousness and subjective experience", "quantum mechanics foundations", "history of written language",
+            "emergence in complex systems", "how memory works in the brain", "philosophy of time",
+            "evolutionary biology and cooperation", "general relativity explained", "the nature of mathematics",
+            "stoic philosophy and daily life"}     # removed 2026-12-24; kept here to score its absence
+looked = re.findall(r"Researching topic: '([^']+)'", act)
+dp = D / "decision_record.jsonl"
+picks = [json.loads(l) for l in dp.read_text(errors="replace").splitlines() if l.strip()] if dp.exists() else []
+picks = [p for p in picks if p.get("kind") == "research_topic"]
+chose = [p for p in picks if p.get("verdict") == "chose"]
+declined = [p for p in picks if p.get("verdict") == "declined"]
+CARES = {"goal", "thread", "aspiration", "value", "drive", "opinion", "person"}
+out["D1_old_list_goals"] = sum(1 for t in topics if t.lower() in OLD_LIST)
+out["D1_old_list_lookups"] = sum(1 for t in looked if t.lower() in OLD_LIST)
+out["D2_declines"] = len(declined)
+out["D2_declines_without_reason"] = sum(1 for p in declined if ": " not in str(p.get("text", "")))
+out["D3_choices"] = len(chose)
+out["D3_share_citing_a_care"] = round(sum(1 for p in chose if any(
+    r.get("kind") in CARES for r in p.get("reasons") or [])) / max(1, len(chose)), 3)
+worth = j(D / "topic_worth.json", {}) or {}
+done = [bool(c["answered"]) for c in worth.get("choices") or [] if "answered" in c]
+half = len(done) // 2
+out["D4_answered_share_halves"] = [round(sum(h) / len(h), 3) if h else None for h in (done[:half], done[half:])]
+out["D4_weights"] = worth.get("weights")
+out["D5_first_choice"] = chose[0].get("text") if chose else None
 
 # ── crash / health ───────────────────────────────────────────────────────
 stdout = (L / "stdout.txt").read_text(errors="replace") if (L / "stdout.txt").exists() else ""

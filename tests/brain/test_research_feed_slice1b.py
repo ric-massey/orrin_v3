@@ -9,6 +9,9 @@ while a conscious goal holds the committed slot (Run 11: ~12 h daemon silence).
 """
 import brain.cognition.intrinsic_generators as ig
 
+# Enough of a reason to look into a topic nothing is known about (topic_worth.py).
+_CURIOUS = {"affect_state": {"core_signals": {"exploration_drive": 0.9}}}
+
 
 def _make(monkeypatch, concept_goals, making_goals):
     monkeypatch.setattr(ig, "_goal_from_recent_research", lambda lm: None)
@@ -36,7 +39,7 @@ def test_batch_emits_research_alongside_make_primary(monkeypatch):
     monkeypatch.setattr(ig, "_serves_aspiration",
                         lambda d: "make" if d == "output_producing" else "world")
 
-    batch = ig._varied_symbolic_goals({}, [])
+    batch = ig._varied_symbolic_goals(_CURIOUS, [])
     kinds = [g.get("kind") for g in batch]
     drivers = [g.get("driven_by") for g in batch]
     assert "output_producing" in drivers          # coverage-floor primary present
@@ -53,7 +56,7 @@ def test_research_only_skips_primary(monkeypatch):
     monkeypatch.setattr(ig, "_serves_aspiration",
                         lambda d: "make" if d == "output_producing" else "world")
 
-    batch = ig._varied_symbolic_goals({}, [], research_only=True)
+    batch = ig._varied_symbolic_goals(_CURIOUS, [], research_only=True)
     assert batch  # something emitted
     assert all(g.get("kind") == "research" for g in batch)  # no conscious primary
 
@@ -64,7 +67,7 @@ def test_singular_wrapper_returns_primary(monkeypatch):
     _make(monkeypatch, [research], [])
     monkeypatch.setattr(ig, "objective_pressure", lambda ctx: {"world": 0.1})
     monkeypatch.setattr(ig, "_serves_aspiration", lambda d: "world")
-    picked = ig._varied_symbolic_goal({}, [])
+    picked = ig._varied_symbolic_goal(_CURIOUS, [])
     assert picked is not None and picked["title"] == "Understand X"
 
 

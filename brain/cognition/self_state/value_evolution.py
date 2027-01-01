@@ -39,42 +39,17 @@ from brain.utils.json_utils import load_json, save_json
 from brain.utils.log import log_activity, log_private
 from brain.utils.self_model import get_self_model, save_self_model
 from brain.utils.failure_counter import record_failure
+from brain.cognition.goal_competition import is_real_opposition
+from brain.cognition.self_state.value_matching import (
+    COUNTERPART_CLAUSE, TENSION_CLAUSE, counterpart_of, is_qualified,
+    match_value_to_drives, value_text,
+)
 from brain.cog_memory.long_memory import update_long_memory
 from brain.paths import VALUE_REVISIONS, LONG_MEMORY_FILE
 _log = get_logger(__name__)
 
 _COOLDOWN_S = 90 * 60   # 90 minutes between revision cycles (was 6 hours)
 _last_revision_ts: float = 0.0
-
-# Demand names → semantic tokens that overlap with core value phrases.
-# Used to route a conflict to the most relevant value.
-_DRIVE_VALUE_HINTS: Dict[str, List[str]] = {
-    "exploration_drive":    ["think", "curious", "explore", "myself", "learn", "wonder"],
-    "identity_consistency": ["honest", "consistent", "grow", "integrity", "self", "truth"],
-    "usefulness":           ["act", "deliberate", "help", "useful", "contribute", "do"],
-    "autonomy":             ["independent", "choose", "own", "act", "self", "direction"],
-    "mastery":              ["grow", "learn", "skill", "improve", "master", "capability"],
-    "social":               ["connect", "relate", "care", "others", "together"],
-    "survival":             ["persist", "continue", "exist", "endure"],
-}
-
-
-def _match_value_to_drives(values: List, drives: List[str]) -> Optional[str]:
-    """Return the core value string most semantically related to the conflicting drives."""
-    hint_tokens: set = set()
-    for d in drives:
-        hint_tokens.update(_DRIVE_VALUE_HINTS.get(d, []))
-    if not hint_tokens:
-        return None
-    best_v, best_score = None, -1
-    for v in values:
-        v_str = v.get("value", "") if isinstance(v, dict) else str(v)
-        v_tokens = set(re.findall(r"[a-z]+", v_str.lower()))
-        score = len(v_tokens & hint_tokens)
-        if score > best_score:
-            best_score, best_v = score, v_str
-    return best_v
-
 
 # ── Candidate generation ───────────────────────────────────────────────────────
 
@@ -107,13 +82,15 @@ def _generate_candidate_from_experience(context: Optional[Dict] = None) -> Optio
         sustained = [
             c for c in drive_conflicts
             if isinstance(c, dict) and c.get("intensity", 0) >= 0.65
+            and is_real_opposition(c)
+            and match_value_to_drives(values, list(c.get("drives") or []))
         ]
         if sustained:
             top = max(sustained, key=lambda c: c.get("intensity", 0))
-            drives = top.get("drives", [])
+            drives = list(top.get("drives") or [])
             label = top.get("label", " vs. ".join(str(d) for d in drives))
             intensity = top.get("intensity", 0.0)
-            target_value = _match_value_to_drives(values, drives)
+            target_value = match_value_to_drives(values, drives)
 
             ts = datetime.now(timezone.utc).isoformat()
             candidate = {
@@ -148,9 +125,7 @@ def _generate_candidate_from_experience(context: Optional[Dict] = None) -> Optio
                 t = active_tensions[-1]
                 description = str(t.get("description", t.get("tension", "")))
                 kw = [w for w in re.findall(r"[a-z]+", description.lower()) if len(w) > 3][:6]
-                target_value = _match_value_to_drives(values, kw) or _match_value_to_drives(
-                    values, list(_DRIVE_VALUE_HINTS.keys())[:2]
-                )
+                target_value = match_value_to_drives(values, kw)
                 ts = datetime.now(timezone.utc).isoformat()
                 candidate = {
                     "timestamp":    ts,
@@ -184,7 +159,7 @@ def _generate_candidate_from_experience(context: Optional[Dict] = None) -> Optio
                 ev = inhibition_events[-1]
                 content = str(ev.get("content", ""))
                 kw = [w for w in re.findall(r"[a-z]+", content.lower()) if len(w) > 3][:6]
-                target_value = _match_value_to_drives(values, kw)
+                target_value = match_value_to_drives(values, kw)
                 ts = datetime.now(timezone.utc).isoformat()
                 candidate = {
                     "timestamp":    ts,
@@ -236,29 +211,21 @@ def _symbolic_deliberation(
     intensity = float(candidate.get("intensity", 0.0))
     label     = candidate.get("label", "")
 
-    # Resolve target_value → actual value string (exact match, then fuzzy)
+    # Resolve target_value → actual value string: exact, then containing, then related.
     matched_v: Optional[str] = None
     if target:
-        for v in values:
-            v_str = v.get("value", "") if isinstance(v, dict) else str(v)
-            if v_str == target or target.lower() in v_str.lower():
-                matched_v = v_str
-                break
-    if not matched_v and target:
-        # Fuzzy: best token overlap
-        t_tokens = set(re.findall(r"[a-z]+", target.lower()))
-        best, best_sc = None, -1
-        for v in values:
-            v_str = v.get("value", "") if isinstance(v, dict) else str(v)
-            sc = len(set(re.findall(r"[a-z]+", v_str.lower())) & t_tokens)
-            if sc > best_sc:
-                best_sc, best = sc, v_str
-        matched_v = best
-    if not matched_v and values:
-        matched_v = values[-1].get("value", "") if isinstance(values[-1], dict) else str(values[-1])
+        texts = [value_text(v) for v in values]
+        matched_v = next((t for t in texts if t == target), None) or next(
+            (t for t in texts if target.lower() in t.lower()), None
+        ) or match_value_to_drives(values, re.findall(r"[a-z]+", target.lower()))
     if not matched_v:
         return {"decision": "keep", "affected_value": "", "new_phrasing": None,
-                "second_value": None, "reasoning": "No values to deliberate on."}
+                "second_value": None,
+                "reasoning": "No core value is related to this evidence — leaving values alone."}
+    if is_qualified(matched_v) and source in ("drive_conflict", "formative_tension"):
+        return {"decision": "keep", "affected_value": matched_v, "new_phrasing": None,
+                "second_value": None,
+                "reasoning": f"'{matched_v}' already names what it pulls against. Affirming."}
 
     # ── Deliberate on contestation source ─────────────────────────────────────
 
@@ -266,9 +233,9 @@ def _symbolic_deliberation(
         if intensity >= 0.75:
             # High sustained conflict: value is real but generating significant friction.
             # Revise to hold the complexity rather than pretend the tension doesn't exist.
-            counterpart = (label.split(" vs. ")[-1].strip()
-                           if " vs. " in label else "competing needs")
-            revised = f"{matched_v}, without suppressing {counterpart}"
+            counterpart = counterpart_of(
+                values, matched_v, list(candidate.get("drives") or []), label)
+            revised = f"{matched_v}{COUNTERPART_CLAUSE}{counterpart}"
             return {
                 "decision":       "revise",
                 "affected_value": matched_v,
@@ -295,7 +262,7 @@ def _symbolic_deliberation(
             }
 
     elif source == "formative_tension":
-        revised = f"{matched_v}, specifically in moments of tension"
+        revised = f"{matched_v}{TENSION_CLAUSE}"
         return {
             "decision":       "revise",
             "affected_value": matched_v,
@@ -415,7 +382,7 @@ def propose_value_revision(context: Optional[Dict[str, Any]] = None) -> str:
     reasoning    = decision_data.get("reasoning", "")
 
     # If affected_value is blank but candidate names a target, use that
-    if not affected and candidate.get("target_value"):
+    if not affected and decision != "keep" and candidate.get("target_value"):
         affected = candidate["target_value"]
 
     result_summary = _apply_decision(
@@ -462,6 +429,11 @@ def _apply_decision(
 ) -> str:
     ts = datetime.now(timezone.utc).isoformat()
 
+    if decision == "keep" and not affected_value:
+        # Nothing was reviewed, so nothing is affirmed into long memory.
+        log_activity(f"[value_evolution] No change: {reasoning}")
+        return f"No value changed. {reasoning}"
+
     if decision == "keep":
         msg = f"Value affirmed: \"{affected_value}\". {reasoning}"
         update_long_memory(
@@ -478,12 +450,14 @@ def _apply_decision(
     # Revise or split — mutate the values list
     new_values = []
     applied = False
+    exact = any(value_text(v) == affected_value for v in values)
     for v in values:
-        v_str = v["value"] if isinstance(v, dict) else str(v)
-        if v_str == affected_value or affected_value.lower() in v_str.lower():
+        v_str = value_text(v)
+        if v_str == affected_value or (not exact and affected_value.lower() in v_str.lower()):
             if decision == "revise" and new_phrasing:
                 entry = {
                     "value":        new_phrasing,
+                    "description":  v.get("description", "") if isinstance(v, dict) else "",
                     "revised_from": v_str,
                     "revised_ts":   ts,
                     "reasoning":    reasoning,

@@ -53,6 +53,24 @@ def forget_everything() -> None:
             _log.warning("silent except: %s", _e)
 
 
+# The native language organ carries over between lives: a newborn wipe keeps
+# these in DATA_DIR/language (the same set reset_orrin.py keeps).
+ORGAN_KEEP = {"native_lm.pt", "native_lm.pt.bak", "tokenizer.json",
+              "narration_pairs.jsonl", "library_grow.json", "library"}
+
+
+def wipe_language_keep_organ(lang_dir: Path) -> None:
+    """Clear a life's language state but keep the organ: model (+ backups and
+    archived checkpoints), tokenizer, library and practice set."""
+    for p in lang_dir.iterdir():
+        if p.name in ORGAN_KEEP or (p.name.startswith("native_lm.") and p.suffix == ".pt"):
+            continue
+        try:
+            shutil.rmtree(p, ignore_errors=True) if p.is_dir() else p.unlink(missing_ok=True)
+        except OSError as e:
+            print(f"[reset] could not remove {p}: {e}")
+
+
 def seed_if_newborn() -> None:
     """If the resolved data dir is a fresh/empty install (no model_config.json yet),
     seed the bundled config files so a newborn boots. No-op when running in-repo on

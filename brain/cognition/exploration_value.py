@@ -247,31 +247,31 @@ def reach_value(fn: str, context: Dict[str, Any]) -> float:
 
 # ── Outcome feedback (called from the action result paths) ─────────────────────
 
-def _info_gain(result_text: str, kg_delta: Dict[str, int] | None) -> float:
-    """Information gain of a completed reach, [0..1]. New knowledge-graph structure
-    is strong novelty; an explicit 'nothing new' echo is zero (Sokolov comparator)."""
-    kg_delta = kg_delta or {}
-    added = int(kg_delta.get("entities_added", 0) or 0) + int(kg_delta.get("relations_added", 0) or 0)
-    if added:
-        return _clamp(added / 4.0)   # a few new nodes ⇒ high novelty
+def _info_gain(result_text: str, findings: float | None) -> float:
+    """Information gain of a completed reach, [0..1]. A reach with a question is worth
+    what it found out about that question (cognition/findings.py: checked facts about
+    the subject, in the right sense, not already stored); new graph nodes are not
+    learning. A reach without one (reading his own files) can only be judged on having
+    returned something."""
+    if findings is not None:
+        return _clamp(findings / 2.0)
     low = (result_text or "").lower()
     if any(p in low for p in ("nothing new", "found nothing", "feels exhausted",
                               "no results", "no web search", "already reached",
                               "couldn't form")):
         return 0.0
-    if len(low) > 250:
-        return 0.5    # substantive external text (e.g. a real wiki summary)
-    return 0.25       # produced output but no new knowledge structure ⇒ weak novelty
+    return 0.25
 
 
 def record_reach_outcome(fn: str, result_text: str,
-                         kg_delta: Dict[str, int] | None = None,
+                         findings: float | None = None,
                          context: Dict[str, Any] = None) -> float:
     """Update `fn`'s habituation from the realized information gain of a reach. An
     uninformative reach raises satiety fast (drive self-suppresses); an informative
-    one barely moves it (drive stays live)."""
+    one barely moves it (drive stays live). `findings` is findings_about's weight, or None
+    when the reach asked nothing."""
     try:
-        novelty = _info_gain(result_text, kg_delta)
+        novelty = _info_gain(result_text, findings)
         data = dict(_load_satiety())
         cur = _decayed_satiety(fn)   # decay-to-now before adding
         new_s = _clamp(cur + _ALPHA * (1.0 - novelty))

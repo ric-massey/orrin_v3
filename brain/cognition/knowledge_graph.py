@@ -36,8 +36,8 @@ _log = get_logger(__name__)
 from brain.cognition.knowledge_graph_core import (  # noqa: F401
     _SCHEMA_VERSION, ENTITY_TYPES, RELATION_TYPES, _HOME, _USERNAME, _OS_NAME, _ARCH,
     _HOSTNAME, _PROJECT_PATH, _BOOTSTRAP, _KG_NOISE, _STOPWORDS, _PROPER_WORD, _PROPER_SEQ,
-    _IS_A_RE, _CREATED_RE, _WORKS_RE, _USES_RE, _CARES_RE, _PROPER_RE, _TYPE_HINTS,
-    _KNOWN_TYPE_WORDS, _LOWERCASE_IS_A_RE, _RECENCY_HALFLIFE_DAYS, _DECAY_PER_DAY,
+    _CREATED_RE, _WORKS_RE, _USES_RE, _CARES_RE, _PROPER_RE, _TYPE_HINTS,
+    _RECENCY_HALFLIFE_DAYS, _DECAY_PER_DAY,
     _DECAY_FLOOR, _ENTITY_CAP, _RELATION_CAP, _MENTION_LOG_BASE, _MIN_SIMILARITY,
     _MIN_SIMILARITY_EMBED, _MIN_PROMPT_ENTITIES, _entity_id, _relation_id, _tokenize,
     _entity_tags, _jaccard, _recency_weight, _infer_type, _normalize_graph_inplace,
@@ -45,6 +45,7 @@ from brain.cognition.knowledge_graph_core import (  # noqa: F401
     is_valid_entity_name, normalize_entity_name, _add_entity_inplace, _norm_relation,
     _add_relation_inplace,
 )
+from brain.cognition.fact_trust import canonical_source, source_of_text, usable
 # The text->graph extraction layer was extracted to knowledge_graph_extract.py
 # (Phase 4.5C); re-imported so observe/consolidate below + external callers reach it.
 from brain.cognition.knowledge_graph_extract import (  # noqa: F401
@@ -86,11 +87,14 @@ def add_relation(
 
 
 def get_neighbors(entity_name: str, relation: Optional[str] = None) -> List[Dict]:
-    """Return all entities related to entity_name (optionally filtered by relation type)."""
+    """Entities related to entity_name (optionally by one relation type), through
+    facts trusted enough to use; unconfirmed ones stay in the graph, unread."""
     eid = _entity_id(entity_name)
     g = _load_graph()
     results: List[Dict] = []
     for rel in g["relations"]:
+        if not usable(rel):
+            continue
         if rel.get("source_id") == eid:
             if relation is None or rel.get("relation") == relation:
                 tgt = g["entities"].get(rel.get("target_id", ""))
@@ -120,8 +124,8 @@ def query_relevant(text: str, limit: int = 5) -> List[Dict]:
     min_sim = _MIN_SIMILARITY_EMBED if use_embed else _MIN_SIMILARITY
     scored: List[Tuple[float, Dict]] = []
     for eid, ent in g["entities"].items():
-        if float(ent.get("confidence", 0.0)) < _DECAY_FLOOR:
-            continue
+        if not usable(ent):
+            continue        # an unconfirmed name is kept but never offered as knowledge
         if use_embed:
             ent_text = (str(ent.get("name", "")) + " " + " ".join(sorted(_entity_tags(ent)))).strip()
             sim = text_similarity(text, ent_text)
@@ -171,9 +175,11 @@ def get_context_for_prompt(query_text: str, limit: int = 4) -> str:
 
 # ─── Public ingest operation ──────────────────────────────────────────────────
 
-def observe(text: str, source: str = "observation", context: Optional[Dict] = None) -> Dict:
+def observe(text: str, source: str = "observation", context: Optional[Dict] = None,
+            *, antecedent: str = "") -> Dict:
     """
     Main ingest entrypoint. Extract entities/relations from text heuristically.
+    `antecedent` is what "it" refers to, when the previous message named it.
     Batches all graph modifications into a single load-modify-save cycle.
     Returns {"entities_added": n, "relations_added": m}.
     """
@@ -181,6 +187,7 @@ def observe(text: str, source: str = "observation", context: Optional[Dict] = No
     if len(text) < 5:
         return {"entities_added": 0, "relations_added": 0}
     context = context or {}
+    source = canonical_source(source, context)
     with _graph_session() as g:
         # Register current user as high-confidence person entity
         user_name = (context.get("current_person_display_name") or "").strip()
@@ -188,7 +195,7 @@ def observe(text: str, source: str = "observation", context: Optional[Dict] = No
             _add_entity_inplace(g, user_name, "person", confidence=0.92, source="context",
                                 extra_tags=["user", "person"])
             _add_relation_inplace(g, "Orrin", "knows", user_name, confidence=0.92, source="context")
-        e_added, r_added = _extract_from_text_inplace(g, text, source)
+        e_added, r_added = _extract_from_text_inplace(g, text, source, antecedent)
     if e_added or r_added:
         log_private(f"[kg] observe({source}): +{e_added}e +{r_added}r")
     return {"entities_added": e_added, "relations_added": r_added}
@@ -259,6 +266,7 @@ def consolidate_from_long_memory(context: Optional[Dict] = None) -> Dict:
     # stamp last_consolidation. Kept short so the lock isn't held across the
     # LLM call below.
     relevant: List[str] = []
+    full: List[str] = []
     total_e = total_r = 0
     with _graph_session() as g:
         last_consol = g["meta"].get("last_consolidation", "")
@@ -273,10 +281,12 @@ def consolidate_from_long_memory(context: Optional[Dict] = None) -> Dict:
             content = str(entry.get("content", "")).strip()
             if content:
                 relevant.append(content[:350])
+                full.append(content[:1500])
 
         if relevant:
-            for text in relevant:
-                e, r = _extract_from_text_inplace(g, text, source="long_memory_heuristic")
+            for text in full:
+                # A memory that quotes a page keeps the page as its source.
+                e, r = _extract_from_text_inplace(g, text, source=source_of_text(text))
                 total_e += e; total_r += r
         g["meta"]["last_consolidation"] = now_iso_z()
 

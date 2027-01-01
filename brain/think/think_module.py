@@ -215,15 +215,13 @@ def think(context: Dict[str, Any]) -> Dict[str, Any]:
         # Keeps a persistent world model of people, projects, concepts Orrin encounters.
         # LLM-assisted consolidation happens separately during idle_consolidation_cycle.
         try:
-            from brain.cognition.knowledge_graph import observe as _kg_observe, get_context_for_prompt as _kg_ctx
+            from brain.cognition.knowledge_graph import get_context_for_prompt as _kg_ctx
             _kg_user_text = (context.get("latest_user_input") or "").strip()
             if _kg_user_text:
-                _kg_observe(_kg_user_text, source="user_input", context=context)
-                try:
-                    from brain.cognition.concept_memory import learn_from_text as _cm_learn
-                    _cm_learn(_kg_user_text, source="user_input")
-                except Exception as _e:
-                    record_failure("think_module.think.2", _e)
+                # Every store learns from the message at once. The fast reply has usually
+                # done it already this cycle; the call is a no-op then.
+                from brain.cognition.term_learning import prepare_turn as _prepare_turn
+                _prepare_turn(_kg_user_text, context)
             _kg_query = _kg_user_text or (bound_goal(context) or {}).get("title", "")
             context["_kg_text"] = _kg_ctx(_kg_query, limit=4) if _kg_query else ""
         except Exception:

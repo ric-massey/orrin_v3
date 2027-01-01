@@ -495,6 +495,11 @@ def build_response(
 
         # ── S2: memory retrieval + opinion + KG/concept injection + reweight ──
         memories = _retrieve(comprehension, user_input, context)
+        # A stored answer on what he was asked leads (BUGS #8).
+        from brain.behavior.answer_reply import as_memory, find_answer, record_reply
+        without, stored = memories, find_answer(user_input, comprehension)
+        if stored:
+            memories = [as_memory(stored)] + memories
 
         # ── S3+S4: symbolic compose (passes all pre-computed data) ────────────
         draft = _symbolic_compose(user_input, context, affect_state, h,
@@ -516,6 +521,8 @@ def build_response(
             draft = _rule_fallback(intent, h)
             log_activity("[speech_pipeline] rule fallback used")
 
+        if stored:
+            record_reply(stored, draft, comprehension, without, h["inner"], affect_state, context, register)
         return draft or "I'm here."
 
     except Exception as e:

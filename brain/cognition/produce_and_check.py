@@ -24,6 +24,7 @@ import hashlib
 import textwrap
 from typing import Any, Dict, Optional, Tuple
 
+from brain.cognition.planning.note_goals import is_note_goal
 from brain.utils.log import log_activity
 from brain.utils.failure_counter import record_failure
 
@@ -80,6 +81,8 @@ def is_verifiable_goal(goal: Optional[Dict[str, Any]]) -> bool:
         return False
     if isinstance(goal.get("check_spec"), dict):
         return True
+    if is_note_goal(goal):   # its topic is what the note is about, not a claim to check
+        return False
     for field in ("topic", "title", "name", "description"):
         if classify_verifiable(str(goal.get(field) or "")):
             return True
@@ -221,7 +224,7 @@ def produce_and_check(context: Dict[str, Any] = None, **_) -> Dict[str, Any]:
         topic = topic or str(spec.get("label") or "explicit check")
     else:
         domain = None
-        for field in ("topic", "title", "name", "description"):
+        for field in ("topic", "title", "name", "description") if not is_note_goal(goal) else ():
             domain = classify_verifiable(str(goal.get(field) or ""))
             if domain:
                 break

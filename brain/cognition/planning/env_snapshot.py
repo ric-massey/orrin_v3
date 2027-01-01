@@ -213,6 +213,17 @@ def apply_milestone_updates(context: Dict[str, Any]) -> int:
     if not isinstance(milestones, list):
         return 0
 
+    # A note goal's milestones are met by the note delivered for it, never by some
+    # other note, or prose that shares its words, passing through working memory.
+    from brain.cognition.planning.note_goals import is_note_goal, note_delivered
+    if is_note_goal(goal):
+        unmet = [m for m in milestones if isinstance(m, dict) and not m.get("met")]
+        if not unmet or not note_delivered(goal):
+            return 0
+        for ms in unmet:
+            ms.update(met=True, met_at=time.time(), evidence_source="note_delivered")
+        return len(unmet)
+
     # Long-memory progress signal for research/finding milestones. research_topic /
     # wikipedia_search / fetch_and_read reliably store findings in LONG memory (not
     # WM), so "a finding was written to long memory" is verified by real long-memory

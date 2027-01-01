@@ -81,6 +81,7 @@ brain/data/language/
 # below are the volatile/personal/large runtime artifacts that accumulate while
 # Orrin runs — snapshots, rotated logs, notes, append-logs, and daemon WAL trees.
 brain/data/_archive/
+brain/data/carried/
 brain/data/rotated/
 brain/data/notes/
 brain/data/effect_artifacts/

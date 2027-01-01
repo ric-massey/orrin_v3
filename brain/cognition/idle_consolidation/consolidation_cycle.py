@@ -491,7 +491,7 @@ def idle_consolidation_cycle(context: Dict[str, Any] = None) -> Dict[str, Any]:
     # on the day's reading/experience + replay. No LLM.
     try:
         from brain.cognition.language.acquisition import consolidate_language as _cln
-        _ln = _cln(steps=120)
+        _ln = _cln(steps=120, grow_library=True)   # sleep also adds to the shelf
         if _ln.get("loss") is not None:
             log_activity(
                 f"[dream] Native LM consolidated: loss={_ln['loss']:.3f} "

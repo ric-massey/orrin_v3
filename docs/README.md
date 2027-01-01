@@ -7,6 +7,13 @@ shared `archive/` at the docs root). Run reports live under
 
 *Index refreshed 2026-10-08 (after Run 13; previous refresh 2026-07-19).*
 
+## Start here
+
+- **`BUGS.md`**: what's broken, ranked, with the number that proves each one fixed.
+- **`POST_RUN13_MASTER_PLAN_2026-10-07.md`**: where he's going, in order.
+- Run 14 (2026-11-03/04) is captured and scored: NOT PASSED. The section below is how
+  Phase B was built for it.
+
 ## Start here for Phase B (the Run 14 build)
 
 Runs 11 and 12 are history; Run 13 (2026-10-06/08) is captured and scored. The

@@ -87,6 +87,11 @@ def is_sated(goal: Dict[str, Any], context: Optional[Dict[str, Any]] = None) -> 
             return False, ""
         goal_id = str(goal.get("id") or goal.get("title") or goal.get("name") or "")
 
+        # A note goal is quenched by the note, whatever its topic word looks like.
+        from brain.cognition.planning.note_goals import is_note_goal, note_delivered
+        if is_note_goal(goal):
+            return (True, "note_delivered") if note_delivered(goal) else (False, "awaiting_note")
+
         # Proxy 0 (P3) — VERIFIABLE goals close on a CHECK-PASS, and on nothing else.
         # A goal in a checkable domain (math/physics/code/statistics/logic) is
         # "understood" only once produce_and_check has recorded a passing sandbox

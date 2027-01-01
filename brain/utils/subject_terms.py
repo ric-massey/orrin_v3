@@ -81,3 +81,25 @@ def matched_terms(terms: Iterable[str], text: str) -> List[str]:
 
 def mentions(terms: Iterable[str], text: str) -> bool:
     return bool(matched_terms(terms, text))
+
+
+# The question shapes his goals ask (intrinsic_generators._deepening_question,
+# epistemic_closeout.question_for). Goal titles cut them short, so the tail is optional.
+_QUESTION_RES = tuple(re.compile(p, re.IGNORECASE) for p in (
+    r"^what is there about (.+?)(?: that(?: my?(?: .*)?)?)?$",
+    r"^what about (.+?)(?: do(?: i(?: still.*)?)?)?$",
+    r"^what actually is (.+?),?(?: beyond(?: the.*)?)?$",
+    r"^what did i find about (.+?)(?: that(?: makes.*)?)?$",
+    r"^what do i now know about (.+?)(?: that(?: i .*)?)?$",
+))
+
+
+def asked_subject(question: str) -> str:
+    """The subject one of his question templates wraps, or ''. Searching the whole
+    sentence matches its filler (Run 14: 9% of results on subject, against 66%)."""
+    q = " ".join(str(question or "").split())
+    for rx in _QUESTION_RES:
+        m = rx.search(q)
+        if m and m.group(1).strip(" ,?"):
+            return m.group(1).strip(" ,?")
+    return ""

@@ -1,8 +1,15 @@
 # Post-Run-13 Master Plan (2026-10-07)
 
-**Status: ACTIVE — the single to-do list after Run 13.** Drafted during Run 13 (repo
+**Status: ACTIVE — the single plan after Run 13; bugs are tracked in `BUGS.md`.** Drafted during Run 13 (repo
 run-locked), finalized 2026-10-07 at capture with the Run 13 verdict
 (`Behavioral Evaluation & Runtime Diagnostics/demo_runs/2026-10-06-run/DEMO_RUN_2026-10-06.md`).
+
+**Updated 2026-12-23, after Run 14 (2026-11-03/04): Phase B is built, its gate is NOT PASSED.**
+Feed and world memory are still red (B3–B7, B11); B9, B10 and B26 are red too. B24 was scored
+red by mistake and is met. B2, B18 and B19 are unproven. **What's broken now lives in
+[`BUGS.md`](BUGS.md)**, with a proof number for each; this plan keeps the direction and order.
+Phase C has not started. Bugs #1 (body) and #7 (core values) are built, not proven. Next: the
+rest of the ranked list, then Run 15. Run `scripts/clean_core_values.py --apply` before that life.
 
 **Governing principle (Ric, 2026-10-07): most of his memories should be about his world,
 not himself** — and he should *wander* the world, not pick from lists. Every phase below
@@ -31,7 +38,7 @@ merged into one item (§8 lists the overlaps).
 | A5 | ✅ (2026-10-08) `docs/README.md` "Start here for Phase B"; superseded plans marked with a pointer here (not moved, so verdict links keep working); wiki synced incl. `Roadmap_and_Status` through Run 13 (wiki `560f61f`); `PHASE_B_BUILD_BRIEF_2026-10-08.md` written; runtime state hard-reset and verified | `MASTER_STATUS_2026-10-04` §2–3 |
 | A6 | ✅ (2026-10-08) Producer auto-start: `run_orrin.sh` starts/stops `RicsWebsite/projects/orrin/producer/push_status.py` with each life (once per wrapper, final push on stop, skips if checkout/token absent or one is already running; off with `ORRIN_STATUS_PRODUCER=0`) | memory `project_orrin_site_updates` |
 
-## 2. Phase B — stop the bleeding (Run 14 gate-passers) — ✅ BUILT 2026-10-08 (`eadcaf5`…`6c9584e`)
+## 2. Phase B — stop the bleeding (Run 14 gate-passers) — ✅ BUILT 2026-10-08 (`eadcaf5`…`6c9584e`) · gate NOT PASSED (Run 14)
 
 Small, mostly independent fixes from the Run 13 live deep read
 (`FEELING_AND_NAMING_DESIGN` §0b). Each is "broken pipe / unopposed / misaimed" classified.
@@ -68,6 +75,41 @@ Small, mostly independent fixes from the Run 13 live deep read
 | B19 | ✅ BUILT `36c4da3` (cluster 6) — Cherry-pick the ToM timing fix from `claude/orrin-dmn-equivalence-zzlw5q` (fast reply read the previous turn's ToM) | broken pipe | ToM computed before the reply that uses it |
 
 **Gate:** Run 14, symbolic-only, observables above, scored per run-analysis.
+**Result: NOT PASSED.** Rows in `NEXT_RUN_TESTS.md` ("Run 14 result"); corrections to B24 and B26 in
+`BUGS.md` §5. ✅ BUILT in the table means the code is in, not that the bug is gone.
+
+**Voice build (2026-12).** Orrin's voice, in the order Ric set:
+1. *Templates say real things.* `brain/cognition/language/diary.py` turns events into
+   diary lines ("I tried to write code 16 times, it wouldn't let me"; "I looked up
+   Allopurinol: …"). The narrator writes those instead of "something present but hard to
+   name" (129 of 129 Run 14 narrations); "how are you" and self-initiated speech tell the
+   latest one. "What's inception?" is asked by `term_learning.py` (this branch's own
+   `asking.py` did the same and was dropped at the merge); question and answer both go in
+   the diary, and the answer in the symbolic dictionary.
+2. *Practice pairs.* Every clean thing he says is kept as a (thought → sentence) pair
+   (`practice.py` keeps Run 14's junk out) in `narration_pairs.jsonl`.
+3. *The transformer.* Pairs train through `native_lm.train_pairs` with the loss on the
+   sentence only (the scaffold carries no target, the sentence ends in `<eos>`) — the fix
+   for the 2026-06-30 contamination that kept them out. Tokenizer fixed (above). The
+   organ lives in `LANGUAGE_DIR` and carries over between lives: atomic saves with a
+   `.bak`, saved at exit, a checkpoint from another tokenizer archived rather than
+   overwritten, and both resets keep it. The library grows during sleep (Run 14 read the
+   same 179 KB all life) and one book in ten is held out.
+4. *The gate.* Measured on held-out thoughts: practice perplexity ≤ 6 **and** ≥ 60 % of
+   its renderings faithful (topic/act kept whole, count kept, no invented numbers, its own
+   event's wording, no cause other than the thought's). Two fixes found by simulating a
+   life of practice: digits are single tokens (a count is copied, not memorised), and
+   renders run without the repetition penalty (it counted the prompt and pushed the organ
+   away from copying the count: 13/37 faithful with it, 31/37 without). In the simulation
+   (592 diary pairs, 8 practice steps per idle bout) the gate stayed shut through the first
+   life (pass rate 0.1 → 0.5 by 1,200 steps), the organ resumed from its checkpoint, and
+   the gate opened on its own at ~1,600 steps; it then said 28/38 held-out thoughts in its
+   own words, all faithful. Diary lines are then rendered by the organ; each page in
+   `diary_pages.jsonl` records `voice: own|template`. Free-generation (`voice.lm_ready`)
+   now measures perplexity on held-out books, not training text.
+Next-run observables: 0 "hard to name" narrations; diary pages per hour; pairs recorded;
+`organ_fluent` perplexity and `render_pass` (in `_fluent_cache`); `voice: own` share;
+`native_lm.status()` steps/lives carried over from the previous life.
 
 **Phase B build notes (2026-10-08).** Observables with Run 13 baselines are in the
 "Run 14 gate" section of `NEXT_RUN_TESTS.md`. Found while building, not yet acted on:
@@ -77,7 +119,11 @@ Small, mostly independent fixes from the Run 13 live deep read
   golden set is Ric's call.
 - **The native LM's tokenizer drops characters** (capital W/Q/G/T, `q`, `z`: "hat",
   "uestion", "oal", "magaine") and emits U+FFFD. B16 gates its drafts; the organ itself
-  needs a vocabulary fix + retrain (Phase D/F).
+  needs a vocabulary fix + retrain (Phase D/F). **Fixed 2026-12 (voice build):** the BPE
+  trainer had no initial alphabet, so any byte its corpus lacked was dropped. It now
+  carries all 256 bytes with no `<unk>`; `tokenizer.sound()` round-trips a probe of every
+  letter and mark, and an unsound saved vocabulary is retrained once the library can
+  (the old checkpoint is archived, never overwritten). See "Voice build" below.
 - **B26:** `allostatic_load` is wired; it arms only above fatigue 0.60 and Run 13 peaked
   at 0.21. Whether that line is right is a decision with evidence, not a bug.
 - **B12 remainder (CT-A A.2):** deliberation-gate, knowledge-formation and trigger-7
@@ -130,6 +176,99 @@ Small, mostly independent fixes from the Run 13 live deep read
   note because its tags were capitalised (`[Incubation]`, `[Chunk:`). An isolated life now
   writes to `<data dir>/promoted_exemplars` (`paths.QUALITY_EXEMPLARS_WRITE_DIR`; readers
   use `paths.exemplar_dirs()`); the named tags match in any case.
+- **Sentence parser and meaning (2026-12-23, branch `claude/parser-meaning`).** Gate rows
+  P1–P8, G1 and W1 in `NEXT_RUN_TESTS.md`.
+  - *Built.* One spaCy parser (`cognition/language/parse.py`) turns text into facts for the
+    knowledge graph, world model and concept memory. It replaces the regexes and the
+    "appeared in one sentence" links. Boot, `run_orrin.sh`, CI and a pre-push hook all
+    report a missing model. Every fact has a source and a confidence
+    (`cognition/fact_trust.py`): a person 0.90, a clean web definition 0.60, the rest 0.35.
+    Under 0.50 a fact is kept but not used until a second source or a person confirms it.
+    A clash is flagged, never overwritten. Casual text is tidied first, "it" is resolved,
+    and known names help the parse. An unfamiliar word gets "What's X?"
+    (`cognition/term_learning.py`); the answer is stored and the word becomes a research goal.
+  - *Replay of Run 14's long memory:* `related_to` relations 116 → 0; all relations 201 → 49.
+    Far fewer facts, so watch that neighbour topics do not run dry.
+  - *Web limits.* `utils/polite_http.py` follows Retry-After per host. A rate-limited research
+    goal waits instead of failing.
+  - *Grounding is live.* `probe_code_world` predicts, runs and grades six new commands at a
+    time. In a 450-command trial it was right 89 % of the time against 51 % by chance. Its
+    ledger credit is priced by its own prediction error, so an act that has stopped
+    teaching stops paying.
+  - *`brain/eval/demand_expectations.py` deleted, not wired* (back on 2026-12-24 with a
+    measured relief, see the next entry). Relief was not measured: it is a
+    fixed table times the reward (`motivation/substrate.py`). Learning from it would
+    re-learn that table and send the reward-prediction error into affect a second time.
+    F6 in §6 needs a measured relief first.
+  - *Registry audit* (functions dropped by the November fix that could be dispatched: 110,
+    nearly all plumbing). Re-declared: `find_unexpected_link` and
+    `assess_innovation_outcomes`, both already named in the selector's own tables. Real acts
+    left undeclared: `ask_llm_for_research` and `ask_llm_about_conversation` (need a
+    model), `handle_thread_continue` (`thread_continue` covers it), `detect_and_synthesize`
+    (runs in idle consolidation), `reflect_on_cognition_rhythm`,
+    `reflect_on_cognition_schedule` and `reflect_on_rules_used` (the reflection router
+    reaches the last two).
+  - *Left to another branch.* The code sandbox's permission error, the unread
+    `incidents.jsonl` and the diary are finished on `claude/gifted-volta-iq5mjr`, not merged
+    here.
+  - *Open.* (a) Old facts keep their old text; the new parser does not re-read them, so
+    start the next life from a hard reset. (b) Titles that parse as ordinary words
+    ("everything everywhere all at once") are only found once he knows them. (c) "What's X?"
+    is limited to one per five minutes, a guess to check against real chats.
+  - *Contact address (Ric, 2026-12-24).* Page requests name https://ricmassey.com as the
+    contact, from one constant (`utils/polite_http.USER_AGENT`). It replaces an email
+    address that `scrape_text` had been sending.
+- **Deciding what is worth looking into (2026-12-24, step 3b).** Gate rows D1–D5.
+  - *Built.* `cognition/topic_worth.py` ranks candidates for `research_topic`,
+    `wikipedia_search` and research goals, and declines when none beats the effort.
+    `cognition/topic_reasons.py` reads the reasons from live files. Every reason kind starts
+    at weight 1 and moves with outcomes: question answered, finding reused, decision
+    informed, demand relieved. Weights are in `topic_worth.json`. The fallback list and
+    `_seed_topic_goals` are gone.
+  - *Declining* tells no learner anything: no reward, no bandit update, no demand relief.
+    He looks again after five minutes.
+  - *Payoff.* `exploration_value._info_gain` counts checked facts about the question's own
+    subject, in the sense he was told, that he did not already have (`cognition/findings.py`).
+  - *Step 2 and step 4 were not in the repo.* Built the part 3b needs. Relief is now the
+    measured fall in a demand (`motivation/demand_expectations.py`; it feeds nothing into the
+    control signals). The shared record is `cognition/decision_record.py` →
+    `decision_record.jsonl`; the diary prints it. Step 4 should extend that file.
+  - *Merged in* `claude/gifted-volta-iq5mjr` for its value matcher and diary. Both branches had
+    fixed the Wikipedia refusals; one limiter is kept (`utils/polite_http.py`).
+  - *Set by hand:* the strength of each measurement, the effort (0.5) and the learning step
+    (0.15). Only the weights are learned.
+  - *"Understand the world" is no reason for any topic,* since every topic serves it.
+  - *For Ric.* A new life now starts with no topics at all and declines until reading,
+    headlines or a person give him one. With web feeds blocked, a 100-second trial life
+    found none. If D5 is too long in a real life, the fix is something to read at birth,
+    not a topic list.
+- **Knowledge to action (2026-12-24, BUGS #8 and #2; branch `claude/knowledge-to-action`, no run yet).**
+  Seven routes from something learned to something done, all writing `knowledge_decisions.jsonl`
+  (`brain/utils/knowledge_decisions.py`): `code_run`, `selector_answer`, `selector_label` (D4),
+  `selector_expectation`, `research_topic`, `prediction`, `speech`. New act `probe_code_world`
+  (8 small commands, rests 10 min, paid only for accuracy above his own best). E9 and E6 built and
+  passed on held-out for the code and reading routes; limits in `NEXT_RUN_TESTS.md`. A 22-cycle
+  isolated life ran the probe once and wrote expectation and decision rows, with no crash.
+  - *`demand_expectations`: connected, not deleted.* It had to be fed by outcomes first, which is
+    BUGS #2. Its floor went 0.10 → 0.05: with every mapped function reporting, 0.10 raised
+    `reward_negative` for ever on a function that never relieves its drive.
+  - *Choices made without asking, for Ric to overrule:* a confident failure is skipped rather than
+    rewritten (he has no code reviser without an LLM); every 4th one runs anyway so a wrong belief
+    can be corrected; reading functions report no outcome yet, so they learn "no relief"; the label
+    parser is a few patterns, with a TODO for `claude/parser-meaning`.
+  - *For Ric to decide:* `reset_orrin.py` wipes `grounded_concepts.json`, `action_labels.json` and
+    `answered_questions.json`, so each life starts without them. Keep any across lives?
+- **The branches merged (2026-12-24).** Several had built the same things, so one of each is kept:
+  - *`probe_code_world`:* the `knowledge-to-action` one (`grounding/code_world.py`), because
+    `execute_python_code` asks it and E9 was scored on it. `grounding/live_probe.py` is gone, and with
+    it the rule that stops the probe after a spent budget without beating chance.
+  - *Relief:* measured by outcome (`motivation/outcome_relief.py`, learned in
+    `eval/demand_expectations.py`). Topic choice reads that; `motivation/demand_expectations.py` is gone.
+  - *Topics:* `topic_worth.py` decides, and may decline. Stored answers take answered subjects out of
+    the field, and what an answer opened is now a reason (`opened`) with a learned weight, no longer
+    an automatic first place.
+  - *Two decision files stay:* `decision_record.jsonl` is why he chose or declined;
+    `knowledge_decisions.jsonl` is what he would have picked without what he learned.
 - **Before Run 14:** smoke lives 3 and 4 done 2026-11-02 (`NEXT_RUN_TESTS.md`). Still to do: hard
   reset + restore the two seeds, launch with the staged band (build brief §3).
 

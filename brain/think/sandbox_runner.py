@@ -10,6 +10,10 @@ def run_python(code: str, timeout: float = 5.0, cwd: str | None = None) -> Dict[
     """
     Execute untrusted Python in a *separate* process with -I (isolated) & -S (no site),
     returning {"ok": bool, "stdout": str, "stderr": str, "returncode": int}.
+
+    The script file always lives in a scratch folder, never in `cwd`: during a life
+    scripts/orrin_run_lock.sh makes the source tree read-only. `cwd` only sets where
+    the script runs, and defaults to that same scratch folder.
     """
     if not isinstance(code, str):
         return {"ok": False, "stdout": "", "stderr": "code must be str", "returncode": -1}
@@ -19,15 +23,11 @@ def run_python(code: str, timeout: float = 5.0, cwd: str | None = None) -> Dict[
     py = _interp()
     env = {"PYTHONIOENCODING": "utf-8"}  # no secrets
 
-    _tmp_dir = None
-    if cwd:
-        work = cwd
-    else:
-        _tmp_dir = tempfile.mkdtemp(prefix="orrin_sbx_")
-        work = _tmp_dir
+    _tmp_dir = tempfile.mkdtemp(prefix="orrin_sbx_")
+    work = cwd or _tmp_dir
 
     # Write code to a temp file to avoid shell quoting issues
-    with tempfile.NamedTemporaryFile("w", suffix=".py", dir=work, delete=False) as f:
+    with tempfile.NamedTemporaryFile("w", suffix=".py", dir=_tmp_dir, delete=False) as f:
         f.write(code)
         path = f.name
 
@@ -55,8 +55,7 @@ def run_python(code: str, timeout: float = 5.0, cwd: str | None = None) -> Dict[
             os.unlink(path)
         except Exception as _e:
             record_failure("sandbox_runner.run_python", _e)
-        if _tmp_dir:
-            try:
-                shutil.rmtree(_tmp_dir, ignore_errors=True)
-            except Exception as _e:
-                record_failure("sandbox_runner.run_python.2", _e)
+        try:
+            shutil.rmtree(_tmp_dir, ignore_errors=True)
+        except Exception as _e:
+            record_failure("sandbox_runner.run_python.2", _e)

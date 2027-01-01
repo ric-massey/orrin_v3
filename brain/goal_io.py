@@ -503,6 +503,8 @@ def _make_followon(gd: Dict[str, Any], src: Dict[str, Any], title: str,
     spec["followon_of"] = prior_ids[-1]
     if str(gd.get("kind")) == "research":
         topic = re.sub(r"(?i)^(understand|open question:|answer:)\s+|\s+more deeply$", "", base).strip()
+        from brain.utils.subject_terms import asked_subject
+        topic = asked_subject(topic) or topic
         a, b = _FOLLOWON_ANGLES[min(k - 2, len(_FOLLOWON_ANGLES) - 1)]
         spec["queries"] = [f"{topic} {a}", f"{topic} {b}"]
         spec["build_on_prior"] = True
@@ -772,8 +774,12 @@ def _stamp_daemon_completion(event: Dict[str, Any]) -> None:
             arch = load_json(COMPLETED_GOALS_FILE, default_type=list)
             if not isinstance(arch, list):
                 arch = []
+            from brain.utils.timeutils import now_iso_z
             rec = dict(goal)
             rec["status"] = "completed"
+            # Readers date a completion by this (diary, evaluator, autobiography);
+            # Run 14 archived 84 of these without it.
+            rec["completed_timestamp"] = rec["last_updated"] = now_iso_z()
             arch.append(rec)
             save_json(COMPLETED_GOALS_FILE, arch[-500:])
         except Exception as _ae:

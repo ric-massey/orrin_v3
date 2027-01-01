@@ -91,7 +91,10 @@ def test_one_section_writes_file_effect_and_completes_step(_isolate, monkeypatch
     assert statuses == ["completed", "pending"]
 
 
-def test_empty_material_pool_is_an_honest_step_failure(_isolate):
+def test_empty_material_pool_is_an_honest_step_failure(_isolate, tmp_path, monkeypatch):
+    # "empty" has to include the shared stores other tests write to
+    monkeypatch.setattr("brain.paths.LONG_MEMORY_FILE", tmp_path / "long_memory.json")
+    monkeypatch.setattr("brain.symbolic.causal_graph.get_all_edges", lambda *a, **k: [])
     # F1a (2026-07-05 findings): "nothing to synthesize" is a legitimate step
     # failure — no template, no manuscript write, no completed step.
     goal = _goal()

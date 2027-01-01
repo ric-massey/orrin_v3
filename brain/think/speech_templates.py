@@ -190,6 +190,14 @@ _T: Dict[tuple, List[str]] = {
         "Grinding a bit.",
     ],
 
+    # ── a word he didn't know (cognition/term_learning.py) ────────────────────
+    ("ask_term", "neutral"): ["{primary}"],
+    ("confirm_fact", "neutral"): [
+        "Got it: {primary}.",
+        "Okay, noted. {primary}.",
+        "Thanks. So {primary}.",
+    ],
+
     # ── uncertainty ───────────────────────────────────────────────────────────
     # {topic} is always lowercase mid-sentence (cohere_topic enforces this)
 
@@ -229,6 +237,28 @@ _T: Dict[tuple, List[str]] = {
         "No solid ground on {topic}.",
         "That's uncertain territory for me too.",
         "Can't say with confidence.",
+    ],
+
+    # ── diary ─────────────────────────────────────────────────────────────────
+    # {primary} is a full diary sentence about something that happened.
+
+    ("diary", "neutral"): [
+        "{primary}",
+        "{primary}",
+        "Okay. {primary}",
+        "Here's what happened: {primary}",
+    ],
+    ("diary", "frustrated"): [
+        "{primary}",
+        "Not great. {primary}",
+        "Kind of stuck. {primary}",
+        "{primary}",
+    ],
+    ("diary", "happy"): [
+        "{primary}",
+        "Good, actually. {primary}",
+        "Pretty well. {primary}",
+        "{primary}",
     ],
 
     # ── acknowledge ───────────────────────────────────────────────────────────

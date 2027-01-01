@@ -215,7 +215,7 @@ def test_completed_sleep_is_net_negative_despite_high_vitals(tmp_path, monkeypat
         "fd_pct": 0.22,
         "latency_ms": 0.34,
     }
-    monkeypatch.setattr(bs, "read_vitals", lambda: dict(high_dream_vitals))
+    monkeypatch.setattr(bs, "read_vitals", lambda context=None: dict(high_dream_vitals))
     with arbiter._inbox_lock:
         arbiter._inbox.clear()
 

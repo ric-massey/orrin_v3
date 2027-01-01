@@ -1,0 +1,206 @@
+[
+ {
+  "content": "[research] the world more deeply: [EXTERNAL/UNTRUSTED source=web_research:the world more deeply] Wikipedia/World: A world is a totality of entities. In philosophy, the world is customarily viewed as all of existence or the whole of reality. Some conceptions see the world as unique, while others examine the character of entities that exist in the world or talk of a plurality of worlds, challenging the idea that the world is an all-inclusive whole. The term is also commonly used as a context-dependent expression to denote a specific domain of discourse and everything within it, such as the Earth and all life on it or the whole of human existence. [/EXTERNAL]",
+  "event_type": "world_perception",
+  "importance": 6,
+  "timestamp": "2026-11-03T02:56:15.960089+00:00"
+ },
+ {
+  "content": "[research] world: [EXTERNAL/UNTRUSTED source=web_research:world] A world is a totality of entities. In philosophy, the world is customarily viewed as all of existence or the whole of reality. Some conceptions see the world as unique, while others examine the character of entities that exist in the world or talk of a plurality of worlds, challenging the idea that the world is an all-inclusive whole. The term is also commonly used as a context-dependent expression to denote a specific domain of discourse and everything within it, such as the Earth and all life on it or the whole of human existence. Theories of modality talk of possible worlds as complete and consistent ways how things could ha",
+  "event_type": "world_perception",
+  "importance": 5,
+  "timestamp": "2026-11-03T02:57:57.369311+00:00"
+ },
+ {
+  "content": "[research] consciousness and subjective experience: [EXTERNAL/UNTRUSTED source=web_research:consciousness and subjective experience] Wikipedia/Subjective character of experience: The subjective character of experience, also referred to as subjective experience, is the first-person aspect of conscious experience. Subjective experience is commonly described as encompassing sensory experiences and mental events, including perceptions, emotions, thoughts, memories, intentions, and related conscious phenomena that arise from the unique perspective of an individual. The concept is central to philosophy of mind, psychology, phenomenology, and consciousness studies, where it is used to describe the ",
+  "event_type": "world_perception",
+  "importance": 5,
+  "timestamp": "2026-11-03T02:59:33.222803+00:00"
+ },
+ {
+  "content": "[research] quantum mechanics foundations: [EXTERNAL/UNTRUSTED source=web_research:quantum mechanics foundations] Wikipedia/Mathematical Foundations of Quantum Mechanics: Mathematical Foundations of Quantum Mechanics is a quantum mechanics book written by John von Neumann in 1932. It is an important early work in the development of the mathematical formulation of quantum mechanics. The book mainly summarizes results that von Neumann had published in earlier papers. [/EXTERNAL]",
+  "event_type": "world_perception",
+  "importance": 5,
+  "timestamp": "2026-11-03T03:03:09.728085+00:00"
+ },
+ {
+  "content": "[research] general relativity explained: [EXTERNAL/UNTRUSTED source=web_research:general relativity explained] Wikipedia/General relativity: General relativity, also known as the general theory of relativity, and as Einstein's theory of gravity, is the geometric theory of gravitation published by Albert Einstein in May 1916 and is the accepted description of the gravitation of macroscopic objects in modern physics. General relativity generalizes special relativity and refines Isaac Newton's law of universal gravitation, providing a unified description of gravity as a geometric property of space and time, or four-dimensional spacetime. In particular, the curvature of spacetime is directly rel",
+  "event_type": "world_perception",
+  "importance": 5,
+  "timestamp": "2026-11-03T03:17:22.366806+00:00"
+ },
+ {
+  "content": "[research] the nature of mathematics: [EXTERNAL/UNTRUSTED source=web_research:the nature of mathematics] Wikipedia/Mathematics: Mathematics is a field of knowledge concerned with abstract concepts such as numbers, geometric shapes, sets, functions, and probabilities. It uses logical reasoning and proof to study and establish their properties, often expressed as theorems, formulas, and equations. Mathematics is widely used to model and solve problems in science, engineering, technology, economics, and everyday life. [/EXTERNAL]",
+  "event_type": "world_perception",
+  "importance": 6,
+  "timestamp": "2026-11-03T03:18:54.116727+00:00"
+ },
+ {
+  "content": "[EXTERNAL/UNTRUSTED source=https://news.mit.edu/2026/mit-engineers-design-safer-more-efficient-vaccination-system-farmed-fish-1102] [read]  MIT engineers design a safer, more efficient vaccination system for farmed fish | MIT News | Massach :  MIT engineers design a safer, more efficient vaccination system for farmed fish | MIT News | Massachusetts Institute of Technology Skip to content ↓ Massachusetts Institute of Technology Search websites, locations, and people See More Results Suggestions or feedback? Enter keywords to search for news articles: Submit Browse By Topics View All → Explore: Machine learning Sustainability Startups Black holes Classes and programs Departments View All → Exp",
+  "event_type": "world_perception",
+  "importance": 4,
+  "timestamp": "2026-11-03T03:19:24.012299+00:00"
+ },
+ {
+  "content": "[research] stoic philosophy and daily life: [EXTERNAL/UNTRUSTED source=web_research:stoic philosophy and daily life] Wikipedia/The Daily Stoic: The Daily Stoic: 366 Meditations on Wisdom, Perseverance, and the Art of Living is a daily motivational book of stoic philosophy co-authored by Ryan Holiday and Stephen Hanselman. It is Holiday's fifth book and Hanselman's debut as an author. [/EXTERNAL]",
+  "event_type": "world_perception",
+  "importance": 5,
+  "timestamp": "2026-11-03T03:20:58.021266+00:00"
+ },
+ {
+  "content": "[EXTERNAL/UNTRUSTED source=https://news.mit.edu/2026/qa-hey-ai-who-should-i-vote-for-this-year-1030] [read]  Q&A: Hey AI, who should I vote for this year? | MIT News | Massachusetts Institute of Technology :  Q&A: Hey AI, who should I vote for this year? | MIT News | Massachusetts Institute of Technology Skip to content ↓ Massachusetts Institute of Technology Search websites, locations, and people See More Results Suggestions or feedback? Enter keywords to search for news articles: Submit Browse By Topics View All → Explore: Machine learning Sustainability Startups Black holes Classes and programs Departments View All → Explore: Aeronautics and Astronautics Brain and Cognitive Sciences Archi",
+  "event_type": "world_perception",
+  "importance": 4,
+  "timestamp": "2026-11-03T03:21:13.097001+00:00"
+ },
+ {
+  "content": "[Chunk: [will] I resolve to: pursue: Trace in my own history what drives 'host machine is moderate' — I stand behind this. / [will] I resolve to: pursue: Trace in my own history what drives 'no net progress on either goal' — I stand behind this.]",
+  "event_type": "chunk",
+  "importance": 1,
+  "timestamp": "2026-11-03T06:22:50.339235+00:00"
+ },
+ {
+  "content": "[goal_pursuit] Working on 'Answer: What actually is Mathematical logic, beyond the mentions I keep seeing?' — step: Establish intended outcome (4 steps remaining)",
+  "event_type": "goal_pursuit",
+  "importance": 5,
+  "timestamp": "2026-11-03T16:17:25.631267+00:00"
+ },
+ {
+  "content": "Failed goal: Answer: What actually is early productions, beyond the mentions I keep seeing? — round 4. Reason: ValueError: no URLs to fetch.",
+  "event_type": "goal_failure",
+  "importance": 5,
+  "timestamp": "2026-11-03T16:40:50.268808+00:00"
+ },
+ {
+  "content": "Failed goal: Answer: What actually is Overdosing on medication, beyond the mentions I keep seeing? — round 2. Reason: ValueError: no URLs to fetch.",
+  "event_type": "goal_failure",
+  "importance": 5,
+  "timestamp": "2026-11-03T15:10:49.740917+00:00"
+ },
+ {
+  "content": "[wikipedia] Growth: [EXTERNAL/UNTRUSTED source=wikipedia:Growth] Growth may refer to: [/EXTERNAL]",
+  "event_type": "world_perception",
+  "importance": 4,
+  "timestamp": "2026-11-03T02:51:14.273414+00:00"
+ },
+ {
+  "content": "[research] Logic more deeply: [EXTERNAL/UNTRUSTED source=web_research:Logic more deeply] Wikipedia/Logic: Logic is the study of correct reasoning. It includes both formal and informal logic. Formal logic is the study of deductively valid inferences or logical truths. It examines how conclusions follow from premises based on the structure of arguments alone, independent of their topic and content. Informal logic is associated with informal fallacies, critical thinking, and argumentation theory. Informal logic examines arguments expressed in natural language whereas formal logic uses formal language. When used as a countable noun, the term \"a logic\" refers to a specific logical formal system t",
+  "event_type": "world_perception",
+  "importance": 6,
+  "timestamp": "2026-11-03T02:51:20.412549+00:00"
+ },
+ {
+  "content": "[EXTERNAL/UNTRUSTED source=web_research:Logic more deeply] Looking into myself about 'Understand my own mind and how I work more deeply':\n  something I remember: [self_search] Query: 'Understand the world more deeply' — 3 finding(s). Top: mem:409d5cd7; mem:f1c31bf5; mem:fdfbd7bd\n  something I remember: Failed goal: Understand formal logic more deeply. Reason: ValueError: no URLs to fetch. [/EXTERNAL]",
+  "event_type": "file_search_result",
+  "importance": 5,
+  "timestamp": "2026-11-03T02:51:54.889320+00:00"
+ },
+ {
+  "content": "[Chunk: [EXTERNAL/UNTRUSTED source=web_research:Logic more deeply] Looking into myself about 'Understand my own… [/EXTERNAL] / [EXTERNAL/UNTRUSTED source=web_research:Logic more deeply] Looking into myself about 'Understand my own… [/EXTERNAL]]",
+  "event_type": "chunk",
+  "importance": 1,
+  "timestamp": "2026-11-03T02:52:30.237516+00:00"
+ },
+ {
+  "content": "[research] formal logic: [EXTERNAL/UNTRUSTED source=web_research:formal logic] Mathematical logic is the study of logic within mathematics. This is commonly done by means of formal systems called formal logics that define rules of reasoning and the axioms they satisfy. Major subareas include model theory, proof theory, set theory, and recursion theory. Research in mathematical logic commonly addresses the mathematical properties of formal systems of logic such as their expressive or deductive power. However, it can also include usage of logic to characterize correct mathematical reasoning or to establish foundations of mathematics. Since its inception, mathematical logic has both contributed",
+  "event_type": "world_perception",
+  "importance": 5,
+  "timestamp": "2026-11-03T02:54:43.621315+00:00"
+ },
+ {
+  "content": "[rss:MIT News] [EXTERNAL/UNTRUSTED source=rss:MIT News] Powering up for a pivotal moment [/EXTERNAL]: [EXTERNAL/UNTRUSTED source=rss:MIT News] From a nuclear revival to qubits, the MIT Energy Initiative’s annual research conference tracked deployment of today’s technologies to discovery of tomorrow’s breakthroughs. [/EXTERNAL]",
+  "event_type": "world_perception",
+  "importance": 3,
+  "timestamp": "2026-11-03T02:56:51.728042+00:00"
+ },
+ {
+  "content": "[rss:MIT News] [EXTERNAL/UNTRUSTED source=rss:MIT News] A flexible new route to designer materials built from nanoparticles [/EXTERNAL]: [EXTERNAL/UNTRUSTED source=rss:MIT News] Pliable connector molecules could be key to creating nanoparticle-based materials for photonics, chemical catalysis, medicine, and more. [/EXTERNAL]",
+  "event_type": "world_perception",
+  "importance": 3,
+  "timestamp": "2026-11-03T02:56:51.755637+00:00"
+ },
+ {
+  "content": "[rss:MIT News] [EXTERNAL/UNTRUSTED source=rss:MIT News] MIT engineers design a safer, more efficient vaccination system for farmed fish [/EXTERNAL]: [EXTERNAL/UNTRUSTED source=rss:MIT News] Water-resistant microneedles made from food-grade silk could deliver vaccines to help prevent the spread of disease in aquaculture. [/EXTERNAL]",
+  "event_type": "world_perception",
+  "importance": 3,
+  "timestamp": "2026-11-03T02:56:51.773714+00:00"
+ },
+ {
+  "content": "[EXTERNAL/UNTRUSTED source=https://news.mit.edu/2026/powering-up-for-pivotal-moment-1102] [read]  Powering up for a pivotal moment | MIT News | Massachusetts Institute of Technology :  Powering up for a pivotal moment | MIT News | Massachusetts Institute of Technology Skip to content ↓ Massachusetts Institute of Technology Search websites, locations, and people See More Results Suggestions or feedback? Enter keywords to search for news articles: Submit Browse By Topics View All → Explore: Machine learning Sustainability Startups Black holes Classes and programs Departments View All → Explore: Aeronautics and Astronautics Brain and Cognitive Sciences Architecture Political Science Mechanical ",
+  "event_type": "world_perception",
+  "importance": 5,
+  "timestamp": "2026-11-03T02:57:11.145084+00:00"
+ },
+ {
+  "content": "[research] the world: [EXTERNAL/UNTRUSTED source=web_research:the world] Wikipedia/World: A world is a totality of entities. In philosophy, the world is customarily viewed as all of existence or the whole of reality. Some conceptions see the world as unique, while others examine the character of entities that exist in the world or talk of a plurality of worlds, challenging the idea that the world is an all-inclusive whole. The term is also commonly used as a context-dependent expression to denote a specific domain of discourse and everything within it, such as the Earth and all life on it or the whole of human existence. [/EXTERNAL]",
+  "event_type": "world_perception",
+  "importance": 6,
+  "timestamp": "2026-11-03T03:01:38.028823+00:00"
+ },
+ {
+  "content": "[research] history of written language: [EXTERNAL/UNTRUSTED source=web_research:history of written language] Wikipedia/History: History is the systematic study of the past, focusing primarily on the human past. As an academic discipline, it analyses and interprets evidence to construct narratives about what happened and explain why it happened. Some theorists categorize history as a social science, while others see it as part of the humanities or consider it a hybrid discipline. Similar debates surround the purpose of history—for example, whether its main aim is theoretical, to uncover the truth, or practical, to learn lessons from the past. In a more general sense, the term history refers n",
+  "event_type": "world_perception",
+  "importance": 6,
+  "timestamp": "2026-11-03T03:08:16.794639+00:00"
+ },
+ {
+  "content": "[research] emergence in complex systems: [EXTERNAL/UNTRUSTED source=web_research:emergence in complex systems] Wikipedia/Emergence: In philosophy, systems theory, science, and art, emergence occurs when a complex entity has properties or behaviors that its components do not have on their own, and emerge only when they interact in a wider whole. [/EXTERNAL]",
+  "event_type": "world_perception",
+  "importance": 6,
+  "timestamp": "2026-11-03T03:09:49.151540+00:00"
+ },
+ {
+  "content": "[research] philosophy of time: [EXTERNAL/UNTRUSTED source=web_research:philosophy of time] The philosophy of space and time is a branch of philosophy concerned with ideas about knowledge and understanding within space and time. Such ideas have been central to philosophy from its inception. The philosophy of space and time was both an inspiration for and a central aspect of early analytic philosophy. The subject focuses on a number of basic issues, including whether time and space exist independently of the mind, whether they exist independently of one another, what accounts for time's apparently unidirectional flow, whether times other than the present moment exist, and questions about the n",
+  "event_type": "world_perception",
+  "importance": 5,
+  "timestamp": "2026-11-03T03:13:51.788327+00:00"
+ },
+ {
+  "content": "[research] evolutionary biology and cooperation: [EXTERNAL/UNTRUSTED source=web_research:evolutionary biology and cooperation] Wikipedia/Evolutionary biology: Evolutionary biology is a subfield of biology that analyzes the four mechanisms of evolution: natural selection, mutation, genetic drift, and gene flow. Natural selection was independently discovered as the engine of evolution by Charles Darwin and Alfred Russel Wallace, based on patterns in the geographic distribution of species. Gregor Mendel discovered the laws of heredity. R. A. Fisher unified Darwin and Mendel in the modern synthesis. [/EXTERNAL]",
+  "event_type": "world_perception",
+  "importance": 6,
+  "timestamp": "2026-11-03T03:16:01.991969+00:00"
+ },
+ {
+  "content": "[EXTERNAL/UNTRUSTED source=https://news.mit.edu/2026/flexible-new-route-designer-materials-from-nanoparticles-1102] [read]  A flexible new route to designer materials built from nanoparticles | MIT News | Massachusetts Insti :  A flexible new route to designer materials built from nanoparticles | MIT News | Massachusetts Institute of Technology Skip to content ↓ Massachusetts Institute of Technology Search websites, locations, and people See More Results Suggestions or feedback? Enter keywords to search for news articles: Submit Browse By Topics View All → Explore: Machine learning Sustainability Startups Black holes Classes and programs Departments View All → Explore: Aeronautics and Astron",
+  "event_type": "world_perception",
+  "importance": 5,
+  "timestamp": "2026-11-03T03:18:39.207000+00:00"
+ },
+ {
+  "content": "[EXTERNAL/UNTRUSTED source=https://news.mit.edu/2026/study-pinpoints-states-with-steepest-warming-trends-1030] [read]  Study pinpoints states with steepest warming trends since 1980 | MIT News | Massachusetts Institute :  Study pinpoints states with steepest warming trends since 1980 | MIT News | Massachusetts Institute of Technology Skip to content ↓ Massachusetts Institute of Technology Search websites, locations, and people See More Results Suggestions or feedback? Enter keywords to search for news articles: Submit Browse By Topics View All → Explore: Machine learning Sustainability Startups Black holes Classes and programs Departments View All → Explore: Aeronautics and Astronautics Brai",
+  "event_type": "world_perception",
+  "importance": 5,
+  "timestamp": "2026-11-03T03:20:41.800203+00:00"
+ },
+ {
+  "content": "[research] history of written language more deeply — round 2: [EXTERNAL/UNTRUSTED source=web_research:history of written language more deeply — round 2] Wikipedia/History: History is the systematic study of the past, focusing primarily on the human past. As an academic discipline, it analyses and interprets evidence to construct narratives about what happened and explain why it happened. Some theorists categorize history as a social science, while others see it as part of the humanities or consider it a hybrid discipline. Similar debates surround the purpose of history—for example, whether its main aim is theoretical, to uncover the truth, or practical, to learn lessons from the past. In a m",
+  "event_type": "world_perception",
+  "importance": 6,
+  "timestamp": "2026-11-03T05:37:55.202975+00:00"
+ },
+ {
+  "content": "[unanswered_question] I asked 'I learned something: history of written language more deeply — round 2:\n[EXTERNAL/UNTRUSTED source=web_research:history ' — no reply came.",
+  "event_type": "unanswered_question",
+  "importance": 3,
+  "timestamp": "2026-11-03T05:51:58.287066+00:00"
+ },
+ {
+  "content": "[rss:Quanta Magazine] [EXTERNAL/UNTRUSTED source=rss:Quanta Magazine] Is There Anything Left in the Dream of Cold Fusion? [/EXTERNAL]: [EXTERNAL/UNTRUSTED source=rss:Quanta Magazine] Dig a little deeper and you’ll find a thriving research program with exotic atoms that won’t solve the energy crisis but stretches the boundaries of physics. The post Is There Anything Le [/EXTERNAL]",
+  "event_type": "world_perception",
+  "importance": 3,
+  "timestamp": "2026-11-03T06:40:16.170167+00:00"
+ },
+ {
+  "content": "[rss:Quanta Magazine] [EXTERNAL/UNTRUSTED source=rss:Quanta Magazine] A New Map of ‘Empty’ Space Challenges a Tranquil Picture of the Galaxy [/EXTERNAL]: [EXTERNAL/UNTRUSTED source=rss:Quanta Magazine] For decades, astronomers treated the interstellar medium as a static backdrop to the goings-on of the universe. Now, a wave of 3D mapping is bringing the interstellar medium’s dynamic nature into focu [/EXTERNAL]",
+  "event_type": "world_perception",
+  "importance": 3,
+  "timestamp": "2026-11-03T06:40:16.216454+00:00"
+ },
+ {
+  "content": "[rss:Quanta Magazine] [EXTERNAL/UNTRUSTED source=rss:Quanta Magazine] How Do You Take a Picture of a Black Hole? [/EXTERNAL]: [EXTERNAL/UNTRUSTED source=rss:Quanta Magazine] Astrophysicist Shep Doeleman explains how capturing the first image of a black hole required a telescope the size of the world, and why the next goal is to create a movie. The post How Do Y [/EXTERNAL]",
+  "event_type": "world_perception",
+  "importance": 3,
+  "timestamp": "2026-11-03T06:40:16.301116+00:00"
+ }
+]

@@ -93,3 +93,11 @@ def test_behavior_generation_no_longer_writes_or_execs_stubs():
     assert '"execute_python_code"' not in src
     assert '"write_file"' not in src
     assert '"append_thought"' in src
+
+
+def test_sandbox_survives_its_folder_being_cleared():
+    """A mind import (utils/mind_archive.py) empties the data dir while he is running."""
+    import shutil
+    from brain.behavior.tools import sandbox
+    shutil.rmtree(sandbox.SANDBOX_TMP_DIR, ignore_errors=True)
+    assert run_python_sandboxed("print(2)")["stdout"].strip() == "2"

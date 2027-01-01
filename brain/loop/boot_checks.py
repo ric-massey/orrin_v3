@@ -60,6 +60,14 @@ def _validate_boot_files() -> None:
     except Exception as e:
         log_error(f"[boot] Could not seed emotion keywords: {e}")
 
+    # Sentence parser: without the spaCy model, fact extraction quietly drops to a
+    # sparse fallback. Say so at boot and leave a status file for the scorer.
+    try:
+        from brain.utils.nlp_model import check_and_record
+        check_and_record()
+    except Exception as e:
+        log_error(f"[boot] Could not check the sentence parser: {e}")
+
     # Sweep orphaned atomic-write temp files (tmp* / *.tmp) older than a day —
     # hard kills strand them and they accumulate in brain/data/ (audit §11).
     try:

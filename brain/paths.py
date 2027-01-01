@@ -35,6 +35,15 @@ MEDIA_DIR = STATE_DIR / "media"
 # in agency/self_code.py creates them, marks them as packages, and wires them onto
 # the import path. Creation/markers live in that loader (not the mkdir loop below)
 # so import-order and namespace wiring stay in one place.
+# The native language organ's home: tokenizer, checkpoint, library. Kept apart
+# from a life's state so the organ carries over between lives — a reset or a
+# newborn wipe keeps it, and isolated lives can share one by pointing
+# ORRIN_LANGUAGE_DIR at it. Defaults to DATA_DIR/language (same place as before).
+_env_lang = os.environ.get("ORRIN_LANGUAGE_DIR")
+LANGUAGE_DIR = Path(_env_lang).resolve() if _env_lang else DATA_DIR / "language"
+# What carries from one life to the next on purpose; reset keeps this folder.
+CARRIED_DIR = DATA_DIR / "carried"
+PAST_READING_FILE = CARRIED_DIR / "past_reading.jsonl"   # cognition/past_reading.py
 SELF_CODE_DIR = DATA_DIR / "self_code"
 SELF_COGNITION_DIR = SELF_CODE_DIR / "custom_cognition"
 SELF_SKILLS_DIR = SELF_CODE_DIR / "skills"
@@ -255,6 +264,7 @@ RESOURCE_HISTORY_FILE = DATA_DIR / "resource_history.jsonl"
 
 # ===== Predictions / surprise =====
 PREDICTIONS_FILE  = DATA_DIR / "predictions.json"
+READING_TERMS_FILE = DATA_DIR / "reading_terms.json"   # how many readings used each word
 
 # ===== World perception =====
 WORLD_PERCEPTION_FILE = DATA_DIR / "world_perception.json"
@@ -316,6 +326,14 @@ EMOTION_SENSITIVITY_JSON = DATA_DIR / "signal_sensitivity.json"
 STATE_SNAPSHOT_FILE = DATA_DIR / "state_snapshot.json"
 MODEL_FAILURES_FILE = DATA_DIR / "model_failures.jsonl"
 INCIDENTS_FILE = DATA_DIR / "incidents.jsonl"
+TERM_QUESTIONS_FILE = DATA_DIR / "term_questions.json"   # words he asked people about, and any answer awaited
+DECISION_RECORD_FILE = DATA_DIR / "decision_record.jsonl"   # what he chose or declined, and the stated reasons
+TOPIC_WORTH_FILE = DATA_DIR / "topic_worth.json"   # learned weight of each reason to research a topic
+PARSER_STATUS_FILE = DATA_DIR / "parser_status.json"   # is the sentence model loaded? (boot check)
+# Knowledge -> action (BUGS #8): the learned code concept and the shared decision record.
+GROUNDED_CONCEPTS_FILE = DATA_DIR / "grounded_concepts.json"
+KNOWLEDGE_DECISIONS_FILE = DATA_DIR / "knowledge_decisions.jsonl"
+ACTION_LABELS_FILE = DATA_DIR / "action_labels.json"   # what Ric said about an action (D4)
 
 # ===== Back-compat aliases (fixes callers with older names) =====
 USER_INPUT_FILE = USER_INPUT                      # talk_policy.py expects this name

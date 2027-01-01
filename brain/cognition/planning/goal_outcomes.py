@@ -100,6 +100,16 @@ def mark_goal_completed(goal: Dict[str, Any], context: Optional[Dict[str, Any]] 
             f"design (spawns sub-tasks; never terminal)."
         )
         return
+    from brain.cognition.planning.note_goals import is_note_goal, note_delivered
+    if is_note_goal(goal):
+        if not note_delivered(goal):
+            log_activity(f"[goals] Refusing completion of "
+                         f"{(goal.get('title') or goal.get('name') or '?')!r} — "
+                         f"no note about it has been left.")
+            return
+        for _m in (goal.get("milestones") or []):
+            if isinstance(_m, dict) and not _m.get("met"):
+                _m.update(met=True, met_at=now_iso_z(), evidence_source="note_delivered")
     # T2.2 — satiety close. For a DIRECTIONAL growth/core goal, the underlying need
     # being SATED (novelty exhausted / info-gap closed) IS the objective met — it is a
     # legitimate close reason orthogonal to milestone completion, which the run blocked
@@ -438,6 +448,9 @@ def mark_goal_failed(goal: Dict[str, Any], reason: str = "", context: Optional[D
     except ImportError:
         pass
     goal["status"] = "failed"
+    if goal.get("kind") == "research":
+        from brain.cognition.topic_worth import note_goal_closed
+        note_goal_closed(goal, False)
     # G1 (Run 11 §3): a failed MAKING attempt resets the ladder streak (the
     # rung stands — one setback is not evidence the competence was fake).
     if goal.get("requires_artifact"):

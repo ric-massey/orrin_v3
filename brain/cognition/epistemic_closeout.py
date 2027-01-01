@@ -22,7 +22,7 @@ import re
 from typing import Any, Dict, List, Optional, Tuple
 
 from brain.utils.failure_counter import record_failure
-from brain.utils.subject_terms import matched_terms, mentions, subject_terms, tokens
+from brain.utils.subject_terms import asked_subject, matched_terms, mentions, subject_terms, tokens
 
 _STOP = {
     "what", "is", "are", "the", "a", "an", "of", "about", "not", "obvious",
@@ -288,21 +288,13 @@ def score_answer(question: str, artifact_text: str) -> Tuple[bool, str]:
     return (True, body[:280])
 
 
-_FOLLOWUP_TOPIC_RES = (
-    re.compile(r"^what is there about (.+?) that my earlier notes", re.IGNORECASE),
-    re.compile(r"^what about (.+?) do i still not understand", re.IGNORECASE),
-    re.compile(r"^what actually is (.+?),? beyond the mentions", re.IGNORECASE),
-)
-
-
 def followup_query(goal: Dict[str, Any], question: str) -> str:
     """The search topic for a follow-up: the subject the question template wraps,
     else the parent's own first query, else the question's subject terms. Run 13
     searched the whole question sentence."""
-    for rx in _FOLLOWUP_TOPIC_RES:
-        m = rx.search(question.strip())
-        if m and m.group(1).strip():
-            return m.group(1).strip()
+    asked = asked_subject(question)
+    if asked:
+        return asked
     spec = goal.get("spec") if isinstance(goal.get("spec"), dict) else {}
     queries = spec.get("queries") or []
     if queries and isinstance(queries[0], str) and queries[0].strip() \
@@ -384,6 +376,9 @@ def stamp_closeout(goal: Dict[str, Any]) -> Optional[bool]:
         goal["answered"] = bool(answered)
         if answer:
             goal["answer"] = answer
+        if goal.get("kind") == "research":
+            from brain.cognition.topic_worth import note_goal_closed
+            note_goal_closed(goal, bool(answered))
         # The transcript (voice.py): closing a question — answered or honestly not —
         # is him reporting on his own work, in the question's and the scorer's own
         # words. No phrasing is invented here beyond the verdict word.
@@ -394,6 +389,8 @@ def stamp_closeout(goal: Dict[str, Any]) -> Optional[bool]:
                    + (f" — {answer}" if answer else ""))
         except Exception as _ve:
             record_failure("epistemic_closeout.voice", _ve)
+        from brain.cognition.answer_topics import _settle_research
+        _settle_research(question, bool(answered))
         if answered:
             # G2: file the answer so a later decision can consume and cite it —
             # the grounded-consequence loop close-out only STARTS here.

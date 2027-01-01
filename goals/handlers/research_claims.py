@@ -14,6 +14,7 @@ import re
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Tuple
 
+from brain.cognition.language.parse import clause_subject, topic_phrase
 from brain.utils.subject_terms import mentions, subject_terms
 # Run 13 item 12 / B4: Wikipedia navigation, infobox and hatnote chrome is
 # stripped by the shared cleaner.
@@ -57,8 +58,10 @@ def _extract_claims(goal: Goal, snippets: List[Tuple[str, str]]) -> Dict[str, An
     subject = _claim_subject_terms(question) or _claim_subject_terms(goal.title or "")
     sources = [{"src": str(src)[:200]} for (src, _t) in snippets]
 
+    # Prior claims are his own notes, not pages the subject was read on.
+    read = " ".join(str(t or "") for src, t in snippets if not str(src).startswith("my prior")).lower()
     entities: List[str] = []
-    relations: List[Dict[str, str]] = []
+    relations: List[Dict[str, Any]] = []
     seen_rel: set[tuple[str, str, str]] = set()
     for src, txt in snippets:
         if len(relations) >= 12:
@@ -79,12 +82,19 @@ def _extract_claims(goal: Goal, snippets: List[Tuple[str, str]]) -> Dict[str, An
             # Only claims that touch the question's subject count as answering it.
             if subject and not mentions(subject, f"{s} {o}"):
                 continue
+            # The pattern grabs whatever words sit before the verb ("study found that
+            # there"); the parse says what the sentence is about. No subject, no claim.
+            s = clause_subject(sent, m.start(2)) or topic_phrase(s) or ""
+            if not s or (subject and not mentions(subject, f"{s} {o}")):
+                continue
+            sl = s.lower()
             key = (sl[:40], p, ol[:40])
             if key in seen_rel:
                 continue
             seen_rel.add(key)
             relations.append({"subject": s[:80], "predicate": p,
-                              "object": o[:80], "source": str(src)[:200]})
+                              "object": o[:80], "source": str(src)[:200],
+                              "named": len(re.findall(rf"\b{re.escape(sl)}\b", read))})
             for e in (s, o):
                 if e and e not in entities:
                     entities.append(e[:80])

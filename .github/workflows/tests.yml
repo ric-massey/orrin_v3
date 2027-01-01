@@ -29,6 +29,8 @@ jobs:
           # Optional LLM SDKs: lazy-imported at runtime (kept out of requirements/bundle),
           # but installed here so the real-SDK adapter verification actually runs in CI.
           pip install anthropic google-genai
+          # Sentence model: the parser tests skip without it, so install it here.
+          python -m spacy download en_core_web_sm
 
       # The selector characterization goldens are captured with the embedder
       # available (the real-runtime path). MiniLM is fetched from the HF Hub on
@@ -74,6 +76,8 @@ jobs:
           pip install -r requirements.txt -r backend/requirements.txt
           pip install pytest coverage
           pip install anthropic google-genai
+          # Sentence model: the parser tests skip without it, so install it here.
+          python -m spacy download en_core_web_sm
 
       # See the pytest job: the embedder must be present so characterization
       # goldens run in the real embeddings-on path, not the keyword fallback.

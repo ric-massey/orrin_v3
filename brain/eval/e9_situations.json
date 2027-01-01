@@ -1,0 +1,1708 @@
+{
+ "source": "Wikipedia summaries, CC BY-SA 4.0; Python standard library docstring examples, PSF licence",
+ "built": "2026-12-24",
+ "python": "3.13.18",
+ "warmup": [
+  {
+   "topic": "Volcano",
+   "text": "A volcano is a vent or fissure in the crust of a planetary-mass object that allows hot lava, volcanic ash, and gases to escape from a magma chamber below the surface. On Earth, volcanoes are most often found where tectonic plates are diverging or converging, and because most of Earth's plate boundaries are underwater, most volcanoes are found underwater. For example, a mid-ocean ridge, such as the Mid-Atlantic Ridge, has volcanoes caused by divergent tectonic plates whereas the Pacific Ring of Fire has volcanoes caused by convergent tectonic plates. Volcanoes resulting from divergent tectonic "
+  },
+  {
+   "topic": "Jazz",
+   "text": "Jazz is a music genre that originated in the African-American communities of New Orleans, Louisiana, in the late 19th and early 20th centuries. Its roots are in blues, ragtime, European harmony, African rhythmic rituals, spirituals, hymns, marches, vaudeville song, and dance music. Since the 1920s Jazz Age, it has been recognized as a major form of musical expression in both traditional and popular music. Jazz is characterized by swing and blue notes, complex chords, call and response vocals, polyrhythms and improvisation. As jazz spread around the world, it drew on national, regional, and loc"
+  },
+  {
+   "topic": "Bicycle",
+   "text": "A bicycle, also called a pedal cycle, bike, push-bike or cycle, is a human-powered or motor-assisted, pedal-driven, single-track vehicle, with two wheels attached to a frame, one behind the other. A bicycle rider is called a cyclist or bicyclist. The bicycle was invented in Europe in the 19th century. By the early 21st century, there were more than 1 billion bicycles. Bicycles are the principal means of transport in many regions. They are also popular for recreation, and have been adapted for use as children's toys. Bicycles are used for commuting, shopping, fitness, military and police applic"
+  },
+  {
+   "topic": "Honey",
+   "text": "Honey is a sweet and viscous foodstuff made by several species of bees, the best-known of which are honey bees. Honey is made and stored to nourish bee colonies. Bees produce honey by gathering and then refining the sugary secretions of plants (primarily floral nectar) or the secretions of other insects, like the honeydew of aphids. This refinement takes place both within individual bees, through regurgitation and enzymatic activity, and during storage in the hive, through water evaporation that concentrates the honey's sugars until it is thick and viscous. Honey bees stockpile honey in the hi"
+  },
+  {
+   "topic": "Lighthouse",
+   "text": "A lighthouse is a tower, building, or other type of physical structure designed to emit light from a system of lamps and lenses and to serve as a beacon for navigational aid for maritime pilots at sea or on inland waterways. Lighthouses mark dangerous coastlines, hazardous shoals, reefs, rocks, and safe entries to harbors; they also assist in aerial navigation. Once widely used, the number of operational lighthouses has declined due to the expense of maintenance and the advent of much cheaper, more sophisticated, and more effective electronic navigational systems."
+  },
+  {
+   "topic": "Chess",
+   "text": "Chess is a board game for two players, played on a square board consisting of 64 squares arranged in an 8×8 grid. The players, referred to as \"White\" and \"Black\", each control sixteen pieces: one king, one queen, two rooks, two bishops, two knights, and eight pawns, with each piece type having a different pattern of movement. An enemy piece may be captured (removed from the board) by moving one's own piece onto the square it occupies. The objective of the game is to checkmate (threaten with inescapable capture) the enemy king. There are also several ways a game can end in a draw. The recorded "
+  },
+  {
+   "topic": "Glacier",
+   "text": "A glacier (US: ; UK: or ) is a persistent body of natural ice, a form of rock, that is constantly moving under its own weight. A glacier forms where the accumulation of snow exceeds its ablation over many years, often centuries. It slowly flows and deforms under stresses induced by gravity, undergoing both ductile and brittle deformation, and acquiring distinguishing surface features, such as crevasses and seracs. As a glacier moves, it abrades underlying rock and debris to create glacial landforms, such as cirques, moraines, and fjords. Although a glacier may flow into a body of water, and ca"
+  },
+  {
+   "topic": "Saffron",
+   "text": "Saffron ( SAF-rən, -⁠ron; Persian: زعفران, romanized: zafarān) is a spice derived from the sterile autumn-blooming flower of Crocus sativus, commonly known as the \"saffron crocus\". The vivid crimson stigma and styles (in industry jargon: 'threads') are collected and dried for use mainly as a food seasoning and colourant. Saffron crocus was slowly propagated throughout much of Eurasia and later brought to parts of North Africa, North America, even as far as Fiji in Oceania by its Indian migrant descendant population. Saffron's taste and iodoformic or hay-like fragrance result from the phytochem"
+  },
+  {
+   "topic": "Printing press",
+   "text": "A printing press is a machine that applies pressure to transfer ink onto a surface made of paper, cloth, or a similar material. Its workers are known as printing press operators. It marked a significant improvement on earlier methods, in which the paper was rubbed by hand to transfer applied ink to the printing surface. The printing press was invented by the German goldsmith Johannes Gutenberg around 1440, and its subsequent global spread revolutionized literary production and communication during the early modern period. The spread of printing brought about an era of mass communication in Eur"
+  },
+  {
+   "topic": "Marathon",
+   "text": "The marathon is a long-distance foot race with a distance of 42.195 kilometres (c. 26.22 mi), usually run as a road race, but the distance can be covered on trail routes. The marathon can be completed by running or with a run/walk strategy. There are also wheelchair divisions. More than 800 marathons are held worldwide each year, with the vast majority of competitors being recreational athletes, as larger marathons can have tens of thousands of participants. A creation of the French philologist Michel Bréal inspired by a story from Ancient Greece, the marathon was one of the original modern Ol"
+  },
+  {
+   "topic": "Octopus",
+   "text": "An octopus (pl.: octopuses or octopodes) is a soft-bodied, eight-limbed mollusc of the order Octopoda (, ok-TOP-ə-də). The order consists of some 300 species and is grouped within the class Cephalopoda with squids, cuttlefish, and nautiloids. Like other cephalopods, an octopus is bilaterally symmetric with two eyes and a beaked mouth at the centre point of the eight limbs. An octopus can radically deform its shape, enabling it to squeeze through small gaps. They trail their appendages behind them as they swim backwards. The siphon is used for respiration and locomotion (by water jet propulsion"
+  },
+  {
+   "topic": "Ceramic",
+   "text": "A ceramic is any of the various hard, brittle, heat-resistant, and corrosion-resistant materials made by shaping and then firing an inorganic, nonmetallic material, such as clay, at a high temperature. Common examples are earthenware, porcelain, and brick. The earliest ceramics made by humans were fired clay bricks used for building house walls and other structures. Other pottery objects such as pots, vessels, vases and figurines were made from clay, either by itself or mixed with other materials like silica, hardened by sintering in fire. Later, ceramics were glazed and fired to create smooth"
+  },
+  {
+   "topic": "Submarine",
+   "text": "A submarine (often shortened to sub) is a watercraft capable of independent operation underwater. (It differs from a submersible, which has more limited underwater capability.) The term \"submarine\" is also sometimes used historically or informally to refer to remotely operated vehicles and robots, or to medium-sized or smaller vessels (such as the midget submarine and the wet sub). Submarines are referred to as boats rather than ships regardless of their size. Although experimental submarines had been built earlier, submarine design took off during the 19th century, and submarines were adopted"
+  },
+  {
+   "topic": "Origami",
+   "text": "Origami (折り紙) is the art and technique of folding paper. It also refers to the two- and three-dimensional forms created in the process. The use of the term has been extended in modern times to include other materials such as metal, textiles, and it is also used in the biological sciences to describe folded structures like DNA. Although the word origami has Japanese roots, the practice itself is universal and its origin remains unknown. The goal is to transform a flat square sheet of paper into a finished sculpture through folding and sculpting techniques. Modern origami practitioners generally"
+  },
+  {
+   "topic": "Desert",
+   "text": "A desert is a landscape where little precipitation occurs and, consequently, living conditions create unique biomes and ecosystems. The lack of vegetation exposes the unprotected surface of the ground to denudation. About one-third of the land surface of the Earth is arid or semi-arid. This includes much of the polar regions, where little precipitation occurs, and which are sometimes called polar deserts or \"cold deserts\". Deserts can be classified by the amount of precipitation that falls, by the temperature that prevails, by the causes of desertification or by their geographical location. De"
+  },
+  {
+   "topic": "Violin",
+   "text": "The violin, sometimes referred to as a fiddle, is a wooden chordophone, and is the smallest, and thus highest-pitched instrument (soprano) in regular use in the violin family. Smaller violin-type instruments exist, including the violino piccolo and the pochette, but these are virtually unused. Most violins have a hollow wooden body, and commonly have four strings (sometimes five), usually tuned in perfect fifths with notes G3, D4, A4, E5, and are most commonly played by drawing a bow across the strings. The violin can also be played by plucking the strings with the fingers (pizzicato) and, in "
+  },
+  {
+   "topic": "Vaccine",
+   "text": "A vaccine is a biological preparation that provides active acquired immunity to a particular infectious or malignant disease. The safety and effectiveness of vaccines has been widely studied and verified. A vaccine typically contains an agent that resembles a disease-causing microorganism and is often made from weakened or killed forms of the microbe, its toxins, or one of its surface proteins. The agent stimulates the immune system to recognize the agent as a threat, destroy it, and recognize further and destroy any of the microorganisms associated with that agent that it may encounter in the"
+  },
+  {
+   "topic": "Cathedral",
+   "text": "A cathedral is a church that contains the cathedra (Greek for 'seat') of a bishop, thus serving as the central church of a diocese, conference, or episcopate. Churches with the function of \"cathedral\" are usually specific to those Christian denominations with an episcopal hierarchy, such as the Catholic, Eastern Orthodox, Anglican, and some Lutheran churches. Church buildings embodying the functions of a cathedral first appeared in Italy, Gaul, Spain, and North Africa in the 4th century, but cathedrals did not become universal within the Western Catholic Church until the 12th century, by which"
+  },
+  {
+   "topic": "Telescope",
+   "text": "A telescope is a device used to observe distant objects by their emission, absorption, or reflection of electromagnetic radiation. Originally, it was an optical instrument using lenses, curved mirrors, or a combination of both to observe distant objects – an optical telescope. Nowadays, the word \"telescope\" is defined as a wide range of instruments capable of detecting different regions of the electromagnetic spectrum, and in some cases other types of detectors. The first known practical telescopes were refracting telescopes with glass lenses and were invented in the Netherlands at the beginni"
+  },
+  {
+   "topic": "Tea",
+   "text": "Tea is an aromatic beverage prepared by infusion of hot or boiling fresh water with fresh or cured leaves of Camellia sinensis, an evergreen shrub native to East Asia that originated in the borderlands of southwestern China, northeast India and northern Myanmar. Tea has a stimulant effect in humans, primarily due to its caffeine content. After plain drinking water, tea is the most widely consumed beverage in the world. There are many varieties of tea according to differences in cultivars, processing and blends; some have a cooling, slightly bitter and astringent flavor, while others have taste"
+  },
+  {
+   "topic": "Chemistry",
+   "text": "Chemistry is the scientific study of the properties and behavior of matter. It is a physical science within the natural sciences that studies matter: composition, structure, properties, behavior and the changes they undergo during reactions with other substances. Chemistry also addresses the nature of chemical bonds in chemical compounds. In the scope of its subject, chemistry occupies an intermediate position between physics and biology. It is sometimes called the central science because it provides a foundation for understanding both basic and applied scientific disciplines at a fundamental "
+  },
+  {
+   "topic": "Earth science",
+   "text": "Earth science or geoscience includes all fields of natural science related to planet Earth. This is a branch of science dealing with the physical, chemical, and biological complex constitutions and synergistic linkages of Earth's four spheres: the biosphere, hydrosphere/cryosphere, atmosphere, and geosphere (or lithosphere). Earth science can be generalized into planetary science, a more recent branch of science."
+  },
+  {
+   "topic": "Quantum mechanics",
+   "text": "Quantum mechanics, also known as quantum physics, is the fundamental physical theory that describes the behavior of matter and of light; the behaviors it models typically occur at and below the scale of atoms, and have often been described as counterintuitive. Its concepts and methods have been applied across many disciplines, including quantum chemistry, quantum biology, quantum field theory, quantum technology, and quantum information science. Quantum mechanics can describe many systems that classical physics cannot. Classical physics can describe many aspects of nature at an ordinary (macro"
+  },
+  {
+   "topic": "Molecule",
+   "text": "A molecule is a group of two or more atoms that are held together by attractive forces known as chemical bonds; depending on context, the term may or may not include ions that satisfy this criterion. In quantum physics, organic chemistry, and biochemistry, the distinction from ions is dropped and molecule is often used when referring to polyatomic ions. A molecule may be homonuclear, that is, it consists of atoms of one chemical element, e.g. two atoms in the oxygen molecule (O2); or it may be heteronuclear, a chemical compound composed of more than one element, e.g. water (two hydrogen atoms "
+  },
+  {
+   "topic": "Atom",
+   "text": "Atoms are the basic particles of the chemical elements and the fundamental building blocks of matter. An atom consists of a nucleus of protons and generally neutrons, surrounded by an electromagnetically bound swarm of electrons. The chemical elements are distinguished from each other by the number of protons that are in their atoms. For example, any atom that contains 11 protons is sodium, and any atom that contains 29 protons is copper. Atoms with the same number of protons but a different number of neutrons are called isotopes of the same element. Atoms are extremely small, typically around"
+  },
+  {
+   "topic": "Cell (biology)",
+   "text": "The cell is the basic structural and functional unit of all forms of life or organisms. The term comes from the Latin word cellula meaning 'small room'. A biological cell basically consists of a semipermeable cell membrane enclosing cytoplasm that contains genetic material. Most cells are only visible under a microscope. Except for highly-differentiated cell types (examples include red blood cells and gametes) most cells are capable of replication, and protein synthesis. Some types of cell are motile. Cells emerged on Earth about four billion years ago. All organisms are grouped into prokaryot"
+  },
+  {
+   "topic": "Evolution",
+   "text": "Evolution is the change in the heritable characteristics of biological populations over successive generations. It happens when individuals in a population vary in their genetic characteristics and in the numbers of their surviving offspring. Mutation introduces new genetic variation, and processes such as genetic drift, gene flow, and natural selection result in some genetic variants becoming more or less common over time. Evolution is often defined as a change in the frequency of alleles (the variants of a gene found at a specific locus) in a population. In common parlance, evolution is ofte"
+  },
+  {
+   "topic": "Virus",
+   "text": "A virus is a submicroscopic infectious agent that replicates only inside the living cells of an organism. Viruses infect all life forms, from animals and plants to microorganisms, including bacteria and archaea. Viruses are found in almost every ecosystem on Earth and are the most numerous type of biological entity. Since the first discovery of a virus, the tobacco mosaic virus, in the 1890s, more than 16,000 of the millions of virus species have been described in detail. The study of viruses is known as virology, a subspeciality of microbiology. When infected, a host cell is often forced to r"
+  },
+  {
+   "topic": "Bacteria",
+   "text": "Bacteria are ubiquitous, mostly free-living organisms often consisting of one biological cell. They constitute a large domain of prokaryotic microorganisms. Typically a few micrometres in length, bacteria were among the first life forms to appear on Earth, and are present in most of its habitats. Bacteria inhabit the air, soil, water, acidic hot springs, radioactive waste, and the deep biosphere of Earth's crust. Bacteria play a vital role in many stages of the nutrient cycle by recycling nutrients and the fixation of nitrogen from the atmosphere. The nutrient cycle includes the decomposition "
+  },
+  {
+   "topic": "Protein",
+   "text": "Proteins are large biomolecules and macromolecules that comprise one or more long chains of amino acid residues. Proteins perform a vast array of functions within organisms, including catalysing metabolic reactions, DNA replication, responding to stimuli, providing structure to cells and organisms, and transporting molecules from one location to another. Proteins differ from one another primarily in their sequence of amino acids, which is dictated by the nucleotide sequence of their genes, and which usually results in protein folding into a specific 3D structure that determines its activity. A"
+  },
+  {
+   "topic": "DNA",
+   "text": "Deoxyribonucleic acid (; DNA) is a polymer composed of two polynucleotide chains that coil around each other in a double helical structure. DNA carries genetic instructions for the development, functioning, growth and reproduction of all known organisms and many viruses. DNA and ribonucleic acid (RNA) are the two nucleic acids found in all known living organisms. The two DNA strands are series of monomeric units called nucleotides. Each nucleotide is composed of one of four nitrogen-containing nucleobases (cytosine [C], guanine [G], adenine [A] or thymine [T]), a deoxyribose sugar, and a phosp"
+  },
+  {
+   "topic": "Ecosystem",
+   "text": "An ecosystem (or ecological system) is a system formed by organisms in interaction with their environment, where the biotic and abiotic components are linked together through nutrient cycles and energy flows. Ecosystems are controlled by external and internal factors. External factors—including climate—control the ecosystem's structure, but are not influenced by it. By contrast, internal factors control and are controlled by ecosystem processes; these include decomposition, the types of species present, root competition, shading, disturbance, and succession. While external factors generally de"
+  },
+  {
+   "topic": "Climate",
+   "text": "Climate is the long-term weather pattern in a region, typically averaged over 30 years. More rigorously, it is the mean and variability of meteorological variables over a time spanning from months to millions of years. Some of the meteorological variables that are commonly measured are temperature, humidity, atmospheric pressure, wind, and precipitation. In a broader sense, climate is the state of the components of the climate system, including the atmosphere, hydrosphere, cryosphere, lithosphere and biosphere and the interactions between them. The climate of a location is affected by its lati"
+  },
+  {
+   "topic": "Engineering",
+   "text": "Engineering is the practice of systematically applying natural science and mathematics to design and improve systems, devices, or processes that solve problems under constraints. It is typically motivated by satisfying human needs, resulting in creations such as bridges, engines, smartphones, pacemakers, the internet, spacecraft, and washing machines. Engineering involves balancing competing demands such as safety, performance, aesthetics, cost, and time, while operating within fundamental limits such as the laws of physics. The traditional disciplines of engineering are civil, mechanical, ele"
+  },
+  {
+   "topic": "Computer science",
+   "text": "Computer science is the study of computation, information, and automation, together with their associated phenomena. Included broadly in the sciences, computer science spans theoretical disciplines (such as algorithms, theory of computation, and information theory) to applied disciplines (including the design and implementation of hardware and software). An expert in the field is known as a computer scientist. Algorithms and data structures are central to computer science. The theory of computation concerns abstract models of computation and general classes of problems that can be solved using"
+  },
+  {
+   "topic": "Algorithm",
+   "text": "In mathematics and computer science, an algorithm ( ) is a finite sequence of mathematically rigorous instructions, typically used to solve a class of specific problems or to perform a computation. Algorithms are used as specifications for performing calculations and data processing. More advanced algorithms can use conditionals to divert the code execution through various routes (referred to as automated decision-making) and deduce valid inferences (referred to as automated reasoning), achieving automation eventually. Using human characteristics as descriptors of machines in metaphorical ways"
+  },
+  {
+   "topic": "Logic",
+   "text": "Logic is the study of correct reasoning. It includes both formal and informal logic. Formal logic is the study of deductively valid inferences or logical truths. It examines how conclusions follow from premises based on the structure of arguments alone, independent of their topic and content. Informal logic is associated with informal fallacies, critical thinking, and argumentation theory. Informal logic examines arguments expressed in natural language whereas formal logic uses formal language. When used as a countable noun, the term \"a logic\" refers to a specific logical formal system that ar"
+  },
+  {
+   "topic": "Number theory",
+   "text": "Number theory is a branch of mathematics devoted primarily to the study of the integers and arithmetic functions. Number theorists study prime numbers as well as the properties of mathematical objects constructed from integers (for example, rational numbers), or defined as generalizations of the integers (for example, algebraic integers). Integers can be considered either in themselves or as solutions to equations (Diophantine geometry). Questions in number theory can often be understood through the study of analytical objects, such as the Riemann zeta function, that encode properties of the i"
+  },
+  {
+   "topic": "Medicine",
+   "text": "Medicine is the science and practice of caring for patients, managing the diagnosis, prognosis, prevention, treatment and palliation of their injury or disease, while promoting their health. Medicine encompasses a variety of health care practices which evolved to maintain and restore health through the prevention and treatment of illness and infection. Contemporary medicine applies biomedical sciences, biomedical research, genetics, and medical technology to diagnose, treat, and prevent injury and disease, typically through various pharmaceuticals or surgery, but also through therapies such as"
+  },
+  {
+   "topic": "Psychology",
+   "text": "Psychology is the scientific study of the mind and behavior. Its subject matter includes the behavior of humans and nonhumans, both conscious and unconscious phenomena, and mental processes such as thoughts, feelings, and motives. Psychology is an academic discipline of broad scope, crossing the boundaries between the natural and social sciences. A professional practitioner or researcher involved in the discipline is called a psychologist. Some psychologists can also be classified as behavioral or cognitive scientists. Some psychologists attempt to understand the role of mental functions in in"
+  },
+  {
+   "topic": "Anthropology",
+   "text": "Anthropology is the scientific study of humanity that crosses biology and sociology, concerned with human behavior, human biology, cultures, societies, and linguistics, in both the present and past, including archaic humans. Social anthropology studies patterns of behavior, while cultural anthropology studies cultural meaning, including norms and values. The term sociocultural anthropology is commonly used today. Linguistic anthropology studies how language influences social life. Biological (or physical) anthropology studies the biology and evolution of humans and their close primate relative"
+  },
+  {
+   "topic": "Political science",
+   "text": "Political science (sometimes abbreviated as poli sci) is a field which aims to study the scientific aspect of politics. It deals with systems of governance and power, and the analysis of political activities, political thought, political behavior, and associated constitutions and laws. Specialists in the field are political scientists. Unlike political philosophy, which is primarily normative and evaluates politics through value judgments, political science emphasizes descriptive and explanatory means of articulating what is and favors empirical evidence over ethical judgements. Political scie"
+  },
+  {
+   "topic": "Literature",
+   "text": "Literature is a concept in the humanities and the arts with an array of related meanings, all revolving around works of writing: knowledge, thinking, narratives, entertainment, and other forms of human culture collectively that are written down. any single collection of written works, whether print or digital. any written work, particularly of fiction, regarded as being literary—highly respected, artistically and culturally—especially certain novels, plays, and poems. In the sense of the first definition, literature is any ideas, information, or other human thinking that is recorded, preserved"
+  },
+  {
+   "topic": "Poetry",
+   "text": "Poetry (from the Greek word poiesis, \"making\") is a form of literary art that uses rhythmic and often other musical and aesthetic qualities of language to evoke mental images, meanings, and feelings. A particular instance of poetry is a poem and is written by a poet. Poets use a variety of techniques called poetic devices, such as assonance, alliteration, consonance, euphony and cacophony, onomatopoeia, rhythm (via metre), rhyme schemes (patterns in the type and placement of a phoneme group) and sound symbolism, to produce sonically striking effects. While these intentionally crafted devices a"
+  },
+  {
+   "topic": "Grammar",
+   "text": "In linguistics, grammar is the system of rules that governs how a natural language is structured and used, as evidenced by its speakers or writers. Grammar rules may concern the use of clauses, phrases, and words. The term may also refer to the study of such rules, a subject that includes phonology, morphology, and syntax, together with phonetics, semantics, and pragmatics. There are in effect two different ways to study grammar: traditional grammar and theoretical grammar. Fluency in a particular language variety involves a speaker internalizing these rules, many or most of which are acquired"
+  },
+  {
+   "topic": "History",
+   "text": "History is the systematic study of the past, focusing primarily on the human past. As an academic discipline, it analyses and interprets evidence to construct narratives about what happened and explain why it happened. Some theorists categorize history as a social science, while others see it as part of the humanities or consider it a hybrid discipline. Similar debates surround the purpose of history—for example, whether its main aim is theoretical, to uncover the truth, or practical, to learn lessons from the past. In a more general sense, the term history refers not to an academic field but "
+  },
+  {
+   "topic": "Archaeology",
+   "text": "Archaeology or archeology is the study of human activity through the recovery and analysis of material culture. The archaeological record consists of artifacts, architecture, biofacts or ecofacts, sites, and cultural landscapes. Archaeology can be considered both a social science and a branch of the humanities. It is usually considered a rigorous specialized sub academic discipline of anthropology (in North America – the four-field approach), but may also be classified as part history or geography. The discipline involves surveying, excavation and eventually analysis of data collected, to lear"
+  },
+  {
+   "topic": "Painting",
+   "text": "Painting is a visual art, characterized by the practice of applying paint, pigment, color, or other medium to a solid surface. The medium is commonly applied to the base with a brush. Other implements, such as palette knives, sponges, airbrushes, the artist's fingers, or even a dripping technique that uses gravity may be used. One who produces paintings is called a painter. In art, the term \"painting\" describes both the act and the result of the action (the final work is called \"a painting\"). The support for paintings includes such surfaces as walls, paper, canvas, wood, glass, lacquer, potter"
+  },
+  {
+   "topic": "Music theory",
+   "text": "Music theory is the study of theoretical frameworks for understanding the practices and possibilities of music. The Oxford Companion to Music describes three interrelated uses of the term \"music theory\": The first refers to the \"rudiments\" needed to understand music notation such as key signatures, time signatures, and rhythmic notation; the second is a study of scholars' views on music from antiquity to the present; the third is a sub-topic of musicology that \"seeks to define processes and general principles in music\". The musicological approach to theory differs from musical analysis \"in tha"
+  },
+  {
+   "topic": "Electromagnetism",
+   "text": "In physics, electromagnetism is an interaction that occurs between particles with electric charge via electromagnetic fields. The electromagnetic force is one of the four fundamental forces of nature. It is the dominant force in the interactions of atoms and molecules. Electromagnetism describes and relates the three distinct but closely intertwined phenomena of electricity, magnetism, and optics. In the study of electromagnetism these phenomena are described by the 3 sub-disciplines: electrostatics, magnetostatics, and electrodynamics. The electromagnetic force is responsible for many chemica"
+  },
+  {
+   "topic": "Fluid dynamics",
+   "text": "In physics, physical chemistry, and engineering, fluid dynamics is a subdiscipline of fluid mechanics that describes the flow of fluids – liquids and gases. It has several subdisciplines, including aerodynamics (the study of air and other gases in motion) and hydrodynamics (the study of water and other liquids in motion). Fluid dynamics has a wide range of applications, including calculating forces and moments on aircraft, determining the mass flow rate of petroleum through pipelines, predicting weather patterns, understanding nebulae in interstellar space, understanding large scale geophysica"
+  },
+  {
+   "topic": "Oceanography",
+   "text": "Oceanography (from Ancient Greek ὠκεανός (ōkeanós) 'ocean' and γραφή (graphḗ) 'writing'), also known as oceanology, sea science, ocean science, and marine science, is the scientific study of the ocean, including its physics, chemistry, biology, and geology. It is an Earth science, which covers a wide range of topics, including ocean currents, waves, and geophysical fluid dynamics; fluxes of various chemical substances and physical properties within the ocean and across its boundaries; ecosystem dynamics; and plate tectonics and seabed geology. Oceanographers draw upon a wide range of disciplin"
+  },
+  {
+   "topic": "Meteorology",
+   "text": "Meteorology is the scientific study of the Earth's atmosphere and short-term atmospheric phenomena (i.e., weather), with a focus on weather forecasting. It has applications in the military, aviation, energy production, transport, agriculture, construction, weather warnings, and disaster management. Along with climatology, atmospheric physics, atmospheric chemistry, and aeronomy, meteorology forms the broader field of the atmospheric sciences. The interactions between Earth's atmosphere and its oceans (notably El Niño and La Niña) are studied in the interdisciplinary field of hydrometeorology. "
+  },
+  {
+   "topic": "Pharmacology",
+   "text": "Pharmacology is the science of drugs and medications, including a substance's origin, composition and interaction with biological systems; specifically through pharmacokinetics, pharmacodynamics, therapeutic use, and toxicology. The discipline examines these interactions through pharmacokinetics (what the body does to the drug) and pharmacodynamics (what the drug does to the body), both of which determine how a substance alters normal or abnormal biochemical function. Substances with medicinal properties are classified as pharmaceuticals, while the term drug encompasses any chemical agent that"
+  },
+  {
+   "topic": "Physiology",
+   "text": "Physiology (; from Ancient Greek φύσις (phúsis) 'nature, origin' and -λογία (-logía) 'study of') is the scientific study of functions and mechanisms in a living system. As a subdiscipline of biology, physiology focuses on how organisms, organ systems, individual organs, cells, and biomolecules carry out chemical and physical functions in a living system. According to the classes of organisms, the field can be divided into medical physiology, animal physiology, plant physiology, cell physiology, and comparative physiology. Central to physiological functioning are biophysical and biochemical pro"
+  },
+  {
+   "topic": "Anatomy",
+   "text": "Anatomy (from Ancient Greek ἀνατομή (anatomḗ) 'dissection') is the branch of morphology concerned with the study of the internal and external structure of organisms and their parts. Anatomy is a branch of natural science that deals with the structural organization of living things. It is an old science, having its beginnings in prehistoric times. Anatomy is inherently tied to developmental biology, embryology, comparative anatomy, evolutionary biology, and phylogeny, as these are the processes by which anatomy is generated, both over immediate and long-term timescales. Anatomy and physiology, "
+  },
+  {
+   "topic": "Neuroscience",
+   "text": "Neuroscience is the scientific study of the nervous system (central nervous system, or the brain and spinal cord, and peripheral nervous system, or the nerves and ganglia), its functions, and its disorders. It is a multidisciplinary science that combines physiology, anatomy, molecular biology, developmental biology, cytology, psychology, physics, computer science, chemistry, medicine, statistics, and mathematical modeling to understand the fundamental and emergent properties of neurons, glia, and neural circuits. The understanding of the biological basis of learning, memory, behavior, percepti"
+  },
+  {
+   "topic": "Mineral",
+   "text": "In geology and mineralogy, a mineral or mineral species is, broadly speaking, a solid substance with a fairly well-defined chemical composition and a specific crystal structure that occurs naturally in pure form. The geological definition of mineral normally excludes compounds that occur only in living organisms. However, some minerals are often biogenic (such as calcite) or chemically organic compounds (such as mellite). Moreover, living organisms often synthesize inorganic minerals (such as hydroxylapatite) that also occur in rocks. The concept of mineral is distinct from rock, which is any "
+  }
+ ],
+ "topics": [
+  {
+   "id": "Photosynthesis",
+   "split": "heldout",
+   "question": "What actually is Photosynthesis, beyond the mentions I keep seeing?",
+   "answer": "Photosynthesis is a system of biological processes by which photopigment-bearing autotrophic organisms, such as most plants, algae and cyanobacteria, convert light energy—typically from sunlight—into the chemical energy necessary to fuel their metabolism",
+   "topic": "biological processes",
+   "text": "A biological process is a process necessary for an organism to live, and therefore shapes its capacity to interact with its environment. Biological processes are made of many chemical reactions or other events that are involved in the persistence and transformation of life forms."
+  },
+  {
+   "id": "Thermodynamics",
+   "split": "dev",
+   "question": "What actually is Thermodynamics, beyond the mentions I keep seeing?",
+   "answer": "Thermodynamics is a branch of physics that deals with heat, work, and temperature, and their relation to energy, entropy, and the physical properties of matter and radiation",
+   "topic": "physics",
+   "text": "Physics is the scientific study of matter, its fundamental constituents, its motion and behavior through space and time, and the related entities of energy and force. It is one of the most fundamental scientific disciplines. Physics is one of the oldest academic disciplines. Over much of the past two millennia, physics, chemistry, biology, and certain branches of mathematics were part of natural philosophy, but during the Scientific Revolution in the 17th century, these natural sciences branched into separate research endeavors. Physics intersects with many interdisciplinary areas of research,"
+  },
+  {
+   "id": "Sonnet",
+   "split": "heldout",
+   "question": "What actually is Sonnet, beyond the mentions I keep seeing?",
+   "answer": "A sonnet is a fixed poetic form with a structure traditionally consisting of fourteen lines adhering to a set rhyming scheme",
+   "topic": "poetic form",
+   "text": "Poetry (from the Greek word poiesis, \"making\") is a form of literary art that uses rhythmic and often other musical and aesthetic qualities of language to evoke mental images, meanings, and feelings. A particular instance of poetry is a poem and is written by a poet. Poets use a variety of techniques called poetic devices, such as assonance, alliteration, consonance, euphony and cacophony, onomatopoeia, rhythm (via metre), rhyme schemes (patterns in the type and placement of a phoneme group) and sound symbolism, to produce sonically striking effects. While these intentionally crafted devices a"
+  },
+  {
+   "id": "Meiosis",
+   "split": "dev",
+   "question": "What actually is Meiosis, beyond the mentions I keep seeing?",
+   "answer": "Meiosis ( ) is a special type of cell division of germ cells in sexually-reproducing organisms that produces the gametes: the sperm or egg cells",
+   "topic": "cell division",
+   "text": "Cell division is the process by which a parent cell divides into two daughter cells. Cell division usually occurs as part of a larger cell cycle in which the cell grows and replicates its chromosome(s) before dividing. In eukaryotes, there are two distinct types of cell division: a vegetative division (mitosis), producing daughter cells genetically identical to the parent cell, and a cell division that produces haploid gametes for sexual reproduction (meiosis), reducing the number of chromosomes from two of each type in the diploid parent cell to one of each type in the daughter cells. Mitosis"
+  },
+  {
+   "id": "Democracy",
+   "split": "heldout",
+   "question": "What actually is Democracy, beyond the mentions I keep seeing?",
+   "answer": "Democracy is a form of government in which political power is vested in the people of a certain state",
+   "topic": "government",
+   "text": "A government is the system or group of people which lead a state. As such, it is responsible for directing the only entity whose use of force is socially acceptable. Governments have come in many forms, whether dominated by one person (autocracy), a small ruling class (oligarchy), or the masses (democracy). The main types of modern political systems recognized are democracies, totalitarian regimes, and authoritarian regimes, with a variety of hybrid regimes and some exceptions, such as monarchies which preserve pre-modern forms of traditional legitimacy."
+  },
+  {
+   "id": "Algebra",
+   "split": "heldout",
+   "question": "What actually is Algebra, beyond the mentions I keep seeing?",
+   "answer": "Algebra is a branch of mathematics that deals with abstract systems, known as algebraic structures, and the manipulation of expressions within those systems",
+   "topic": "mathematics",
+   "text": "Mathematics is a field of knowledge concerned with abstract concepts such as numbers, geometric shapes, sets, functions, and probabilities. It uses logical reasoning and proof to study and establish their properties, often expressed as theorems, formulas, and equations. Mathematics is widely used to model and solve problems in science, engineering, technology, economics, and everyday life. There are many areas of mathematics, including number theory (the study of integers and their properties), algebra (the study of operations and the structures they form), geometry (the study of shapes and sp"
+  },
+  {
+   "id": "Erosion",
+   "split": "heldout",
+   "question": "What actually is Erosion, beyond the mentions I keep seeing?",
+   "answer": "Erosion is the action of surface processes (such as water flow or wind) that removes soil, rock, or dissolved material from one location on the Earth's crust and then transports it to another location where it is deposited",
+   "topic": "water flow",
+   "text": "Environmental flows describe the quantity, timing, and quality of water flows required to sustain freshwater and estuarine ecosystems and the human livelihoods and well being that depend on these ecosystems. In the Indian context river flows required for cultural and spiritual needs assumes significance. Through implementation of environmental flows, water managers strive to achieve a flow regime, or pattern, that provides for human uses and maintains the essential processes required to support healthy river ecosystems. Environmental flows do not necessarily require restoring the natural, pris"
+  },
+  {
+   "id": "Aspirin",
+   "split": "heldout",
+   "question": "What actually is Aspirin, beyond the mentions I keep seeing?",
+   "answer": "Aspirin () is the genericized trademark for acetylsalicylic acid (ASA), a nonsteroidal anti-inflammatory drug (NSAID) used to reduce pain, fever, and inflammation, and as an antithrombotic",
+   "topic": "acetylsalicylic acid",
+   "text": "Aspirin () is the genericized trademark for acetylsalicylic acid (ASA), a nonsteroidal anti-inflammatory drug (NSAID) used to reduce pain, fever, and inflammation, and as an antithrombotic. Aspirin is used to treat inflammatory conditions including Kawasaki disease, pericarditis, and rheumatic fever. Aspirin is also used long term to reduce the chance of heart attack, ischaemic stroke, and blood clots occurring in people considered to be at high risk for such events. For pain or fever, effects typically begin within 30 minutes. Aspirin works similarly to other NSAIDs but also suppresses the no"
+  },
+  {
+   "id": "Osmosis",
+   "split": "heldout",
+   "question": "What actually is Osmosis, beyond the mentions I keep seeing?",
+   "answer": "Osmosis (, US also ) is the spontaneous net movement of solvent molecules through a selectively permeable membrane from a region of high water potential (region of lower solute concentration) to a region of low water potential (region of higher solute concentration), in the direc",
+   "topic": "selectively permeable membrane",
+   "text": "Semipermeable membrane is a type of synthetic or biologic, polymeric membrane that allows certain molecules or ions to pass through it by osmosis, electroosmosis, electrodialysis, or gaseous permeation. The rate of passage depends on the pressure, concentration, and temperature of the molecules or solutes on either side, as well as the permeability of the membrane to each solute. Depending on the membrane and the solute, permeability may depend on solute size, solubility, properties, or chemistry. How the membrane is constructed to be selective in its permeability will determine the rate and t"
+  },
+  {
+   "id": "Phonology",
+   "split": "heldout",
+   "question": "What actually is Phonology, beyond the mentions I keep seeing?",
+   "answer": "Phonology (formerly also phonemics or phonematics) is the branch of linguistics that concerns how languages organize the foundational elements that make their words",
+   "topic": "linguistics",
+   "text": "Linguistics is the scientific study of language. Specific areas of linguistic description and analysis are syntax (rules governing the structure of sentences), semantics (meaning), morphology (structure of words), phonetics (speech sounds and equivalent manual gestures in sign languages), phonology (the abstract sound system of a particular language, and analogous systems of sign languages), and pragmatics (how the context of use contributes to meaning). Subdisciplines such as biolinguistics (the study of the biological variables and evolution of language) and psycholinguistics (the study of p"
+  },
+  {
+   "id": "Geometry",
+   "split": "dev",
+   "question": "What actually is Geometry, beyond the mentions I keep seeing?",
+   "answer": "Geometry is a branch of mathematics concerned with properties of space such as the distance, shape, size, and relative position of figures",
+   "topic": "relative position",
+   "text": "In geometry, a position or position vector, also known as location vector or radius vector, is a Euclidean vector that represents a point P in space. Its length represents the distance in relation to an arbitrary reference origin O, and its direction represents the angular orientation with respect to given reference axes. Usually denoted x, r, or s, it corresponds to the straight line segment from O to P. In other words, it is the displacement or translation that maps the origin to P: 𝐫=OP→. The term position vector is used mostly in the fields of differential geometry, mechanics and occasiona"
+  },
+  {
+   "id": "Quicksort",
+   "split": "heldout",
+   "question": "What actually is Quicksort, beyond the mentions I keep seeing?",
+   "answer": "Quicksort is an efficient, general-purpose sorting algorithm",
+   "topic": "efficient",
+   "text": "Efficiency is the often measurable ability to avoid making mistakes or wasting materials, energy, efforts, money, and time while performing a task. In a more general sense, it is the ability to do things well, successfully, and without waste. In more mathematical or scientific terms, it signifies the level of performance that uses the least inputs to achieve the highest amount of output. It often specifically comprises the capability of a specific application of effort to produce a specific outcome with a minimum amount or quantity of waste, expense, or unnecessary effort. Efficiency refers to"
+  },
+  {
+   "id": "Glucose",
+   "split": "heldout",
+   "question": "What actually is Glucose, beyond the mentions I keep seeing?",
+   "answer": "Glucose is a sugar with the molecular formula C6H12O6",
+   "topic": "sugar",
+   "text": "Sugar is a class of sweet-tasting, soluble carbohydrates, many of which are used in food. Simple sugars, also called monosaccharides, include glucose, fructose and galactose. Compound sugars, also called disaccharides or double sugars, are molecules made of two bonded monosaccharides; common examples are sucrose (glucose + fructose), lactose (glucose + galactose) and maltose (two molecules of glucose). White sugar is almost pure sucrose. During digestion, compound sugars are hydrolysed into simple sugars. Longer chains of saccharides are not regarded as sugars, and are called oligosaccharides "
+  },
+  {
+   "id": "Calculus",
+   "split": "heldout",
+   "question": "What actually is Calculus, beyond the mentions I keep seeing?",
+   "answer": "Calculus is the branch of mathematics that studies continuous change, and is the principal precursor of modern mathematical analysis",
+   "topic": "mathematics",
+   "text": "Mathematics is a field of knowledge concerned with abstract concepts such as numbers, geometric shapes, sets, functions, and probabilities. It uses logical reasoning and proof to study and establish their properties, often expressed as theorems, formulas, and equations. Mathematics is widely used to model and solve problems in science, engineering, technology, economics, and everyday life. There are many areas of mathematics, including number theory (the study of integers and their properties), algebra (the study of operations and the structures they form), geometry (the study of shapes and sp"
+  },
+  {
+   "id": "Insulin",
+   "split": "heldout",
+   "question": "What actually is Insulin, beyond the mentions I keep seeing?",
+   "answer": "Insulin ( ; from Latin insula 'island') is a peptide hormone produced by beta cells of the pancreatic islets encoded in humans by the insulin (INS) gene",
+   "topic": "peptide hormone",
+   "text": "Peptide hormones are hormones composed of peptide molecules. These hormones influence the endocrine system of animals, including humans. Most hormones are classified as either amino-acid-based hormones (amines, peptides, or proteins) or steroid hormones. Amino-acid-based hormones are water-soluble and act on target cells via second messenger systems, whereas steroid hormones, being lipid-soluble, diffuse through plasma membranes to interact directly with intracellular receptors in the cell nucleus. Like all peptides, peptide hormones are synthesized in cells from amino acids based on mRNA tran"
+  },
+  {
+   "id": "Epistemology",
+   "split": "dev",
+   "question": "What actually is Epistemology, beyond the mentions I keep seeing?",
+   "answer": "Epistemology is the branch of philosophy that examines the nature, origin, and limits of knowledge",
+   "topic": "philosophy",
+   "text": "Philosophy (from Ancient Greek philosophía, lit. 'love of wisdom') is a systematic study of general and fundamental questions concerning topics like existence, knowledge, mind, reason, language, and value. It is a rational and critical inquiry that reflects on its methods and assumptions. Historically, many of the individual sciences, such as physics and psychology, formed part of philosophy. However, they are considered separate academic disciplines in the modern sense of the term. Influential traditions in the history of philosophy include Western, Arabic–Persian, Indian, and Chinese philoso"
+  },
+  {
+   "id": "Cryptography",
+   "split": "heldout",
+   "question": "What actually is Cryptography, beyond the mentions I keep seeing?",
+   "answer": "Cryptography, or cryptology, is the practice and study of techniques for secure communication in the presence of adversarial behavior",
+   "topic": "secure communication",
+   "text": "Secure communication is when two entities are communicating and do not want a third party to listen in. For this to be the case, the entities need to communicate in a way that is unsusceptible to eavesdropping or interception. Secure communication includes means by which people can share information with varying degrees of certainty that third parties cannot intercept what is said. Other than spoken face-to-face communication with no possible eavesdropper, it is probable that no communication is guaranteed to be secure in this sense, although practical obstacles such as legislation, resources,"
+  },
+  {
+   "id": "Enzyme",
+   "split": "heldout",
+   "question": "What actually is Enzyme, beyond the mentions I keep seeing?",
+   "answer": "An enzyme is a biological macromolecule, usually a protein, that acts as a biological catalyst, accelerating chemical reactions without being consumed in the process",
+   "topic": "biological macromolecule",
+   "text": "A macromolecule is a \"molecule of high relative molecular mass, the structure of which essentially comprises the multiple repetition of units derived, actually or conceptually, from molecules of low relative molecular mass.\" Polymers, which are often used in many consumer goods, are examples of macromolecules. Common macromolecules are biopolymers (RNA and DNA, proteins, and carbohydrates), polyolefins (polyethylene) and polyamides (nylon)."
+  },
+  {
+   "id": "Topology",
+   "split": "heldout",
+   "question": "What actually is Topology, beyond the mentions I keep seeing?",
+   "answer": "Topology (from the Greek words τόπος, 'place, location', and λόγος, 'study') is the branch of mathematics concerned with the properties of a geometric object that are preserved under continuous deformations, such as stretching, twisting, crumpling, and bending; that is, without c",
+   "topic": "geometric object",
+   "text": "Geometry is a branch of mathematics concerned with properties of space such as the distance, shape, size, and relative position of figures. Geometry is, along with arithmetic, one of the oldest branches of mathematics. A mathematician who works in the field of geometry is called a geometer. Until the 19th century, geometry was almost exclusively devoted to Euclidean geometry, which includes the notions of point, line, plane, distance, angle, surface, and curve, as fundamental concepts. Originally developed to model the physical world, geometry has applications in almost all sciences, and also "
+  },
+  {
+   "id": "Tectonics",
+   "split": "heldout",
+   "question": "What actually is Tectonics, beyond the mentions I keep seeing?",
+   "answer": "Tectonics (from Ancient Greek τεκτονικός tektonikós 'pertaining to building' via Latin tectonicus) are the processes that result in the structure and properties of Earth's crust and its evolution through time",
+   "topic": "processes",
+   "text": "A process is a series or set of activities that interact to produce a result; it may occur once-only or be recurrent or periodic. Things called a process include:"
+  },
+  {
+   "id": "Capitalism",
+   "split": "dev",
+   "question": "What actually is Capitalism, beyond the mentions I keep seeing?",
+   "answer": "Capitalism is an economic system based on the private ownership of the means of production and its use for the purpose of obtaining profit",
+   "topic": "economic system",
+   "text": "An economic system, or economic order, is a system of production, resource allocation and distribution of goods and services within an economy. It includes the combination of the various institutions, agencies, entities, decision-making processes, and patterns of consumption that comprise the economic structure of a given community. An economic system is a type of social system. The mode of production is a related concept. All economic systems must confront and solve the four fundamental economic problems: What kinds and quantities of goods shall be produced: This fundamental economic problem "
+  },
+  {
+   "id": "Metaphor",
+   "split": "heldout",
+   "question": "What actually is Metaphor, beyond the mentions I keep seeing?",
+   "answer": "A metaphor is a figure of speech that, for literary effect, refers to one thing by mentioning another",
+   "topic": "speech",
+   "text": "Speech is the use of the human voice as a medium for language. Spoken language combines vowel and consonant sounds to form units of meaning like words, which belong to a language's lexicon. There are many different intentional speech acts, such as informing, declaring, asking, persuading, directing; acts may vary in various aspects like enunciation, intonation, loudness, and tempo to convey meaning. Individuals may also unintentionally communicate aspects of their social position through speech, such as sex, age, place of origin, physiological and mental condition, education, and experiences. "
+  },
+  {
+   "id": "Set theory",
+   "split": "heldout",
+   "question": "What actually is Set theory, beyond the mentions I keep seeing?",
+   "answer": "Set theory is the branch of mathematical logic that studies sets, which can be informally described as collections of unique objects",
+   "topic": "mathematical logic",
+   "text": "Mathematical logic is the study of logic within mathematics. This is commonly done by means of formal systems called formal logics that define rules of reasoning and the axioms they satisfy. Major subareas include model theory, proof theory, set theory, and recursion theory (also known as computability theory). Research in mathematical logic commonly addresses the mathematical properties of formal systems of logic such as their expressive or deductive power. However, it can also include usage of logic to characterize correct mathematical reasoning or to establish foundations of mathematics. Si"
+  },
+  {
+   "id": "Fermentation",
+   "split": "dev",
+   "question": "What actually is Fermentation, beyond the mentions I keep seeing?",
+   "answer": "Fermentation is a type of anaerobic metabolism that harnesses the redox potential of the reactants to make adenosine triphosphate (ATP) and organic end products",
+   "topic": "anaerobic metabolism",
+   "text": "Anaerobic respiration is respiration using inorganic electron acceptors other than molecular oxygen (O2) in its electron transport chain. It differs from fermentation, a biochemical reaction which transfers electrons to organic compounds.. In aerobic organisms, electrons are shuttled to an electron transport chain, and the final electron acceptor is oxygen. Molecular oxygen is an excellent electron acceptor. Anaerobes instead use less-oxidizing (in either thermodynamic or kinetics sense) substances such as nitrate (NO−3), fumarate (C4H2O2−4), sulfate (SO2−4), or elemental sulfur (S), among oth"
+  },
+  {
+   "id": "Semantics",
+   "split": "heldout",
+   "question": "What actually is Semantics, beyond the mentions I keep seeing?",
+   "answer": "Semantics is the study of linguistic meaning",
+   "topic": "linguistic meaning",
+   "text": "Semantics is the study of linguistic meaning. It examines what meaning is, how words get their meaning, and how the meaning of a complex expression depends on its parts. Part of this process involves the distinction between sense and reference. Sense is given by the ideas and concepts associated with an expression while reference is the object to which an expression points. Semantics contrasts with syntax, which studies the rules that dictate how to create grammatically correct sentences, and pragmatics, which investigates how people use language in communication. Semantics, together with synt"
+  },
+  {
+   "id": "Antibody",
+   "split": "heldout",
+   "question": "What actually is Antibody, beyond the mentions I keep seeing?",
+   "answer": "An antibody (Ab), or immunoglobulin (Ig), is a large protein belonging to the immunoglobulin superfamily which is used by the immune system to identify and neutralize antigens such as those that exist on bacteria and virus cells, including those that cause disease",
+   "topic": "immunoglobulin superfamily",
+   "text": "The immunoglobulin superfamily (IgSF) is a large protein superfamily of cell surface and soluble proteins that are involved in the recognition, binding, or adhesion processes of cells. Molecules are categorized as members of this superfamily based on shared structural features with immunoglobulins (also known as antibodies); they all possess a domain known as an immunoglobulin domain or fold. Members of the IgSF include cell surface antigen receptors, co-receptors and co-stimulatory molecules of the immune system, molecules involved in antigen presentation to lymphocytes, cell adhesion molecul"
+  },
+  {
+   "id": "Rhetoric",
+   "split": "heldout",
+   "question": "What actually is Rhetoric, beyond the mentions I keep seeing?",
+   "answer": "Rhetoric is the art of persuasion",
+   "topic": "persuasion",
+   "text": "Persuasion is the act of influencing a person's beliefs, attitudes, intentions, motivations, or behavior. Research on persuasion and its affects is of interest to many fields, and is a frequent topic in the specialty of social psychology. Persuasion usually affects the decision making of an individual, and it is aimed at a variety of groups, including consumers, voters, and others."
+  },
+  {
+   "id": "Transistor",
+   "split": "heldout",
+   "question": "What actually is Transistor, beyond the mentions I keep seeing?",
+   "answer": "A transistor is a semiconductor device used to amplify or switch electrical signals and power",
+   "topic": "semiconductor device",
+   "text": "A semiconductor device is an electronic component that relies on the electronic properties of a semiconductor material (e.g., silicon, germanium, gallium arsenide, and organic semiconductors) for its function. Its conductivity lies between those of conductors and insulators. Semiconductor devices have replaced vacuum tubes in most applications. They conduct electric current in the solid state, rather than as free electrons across a vacuum (typically liberated by thermionic emission) or as free electrons and ions through an ionized gas. Semiconductor devices are manufactured both as single disc"
+  },
+  {
+   "id": "Immunology",
+   "split": "dev",
+   "question": "What actually is Immunology, beyond the mentions I keep seeing?",
+   "answer": "Immunology is a branch of biology and medicine that covers the study of immune systems in all organisms",
+   "topic": "biology",
+   "text": "Biology is the scientific study of life and living organisms. It is a broad natural science that encompasses a wide range of fields and unifying principles that explain the structure, function, growth, origin, evolution, and distribution of life. Central to biology are five fundamental themes: the cell as the basic unit of life, genes and heredity as the basis of inheritance, evolution as the driver of biological diversity, energy transformation for sustaining life processes, and homeostasis, the maintenance of internal stability. Biology examines life across multiple levels of organization, f"
+  },
+  {
+   "id": "Taxonomy",
+   "split": "dev",
+   "question": "What actually is Taxonomy, beyond the mentions I keep seeing?",
+   "answer": "Taxonomy is a practice and science concerned with classification or categorization",
+   "topic": "classification",
+   "text": "Classification is the activity of assigning objects to some pre-existing classes or categories. This is distinct from the task of establishing the classes themselves (for example through cluster analysis). As well as 'category', synonyms or near-synonyms for 'class' include 'type', 'species', 'forms', 'order', 'concept', 'taxon', 'group', 'identification' and 'division'. The meaning of the word 'classification' (and its synonyms) may take on one of several related meanings. It may encompass both classification and the creation of classes, as for example in 'the task of categorizing pages in Wi"
+  },
+  {
+   "id": "Metallurgy",
+   "split": "heldout",
+   "question": "What actually is Metallurgy, beyond the mentions I keep seeing?",
+   "answer": "Metallurgy is a domain of materials science and engineering that studies the physical and chemical behavior of metallic elements, their inter-metallic compounds, and their mixtures, which are known as alloys",
+   "topic": "materials science",
+   "text": "Materials science is an interdisciplinary field concerned with understanding the relationships between the structure of materials and their properties and using this knowledge to design materials for specific applications. The internal structure of a material—from atomic arrangements to microscopic features—strongly influences its mechanical, electrical, thermal, and optical behavior. In engineering practice, materials science and engineering are often described through the processing–structure–properties–performance paradigm, in which processing determines structure, structure determines prop"
+  },
+  {
+   "id": "Sociology",
+   "split": "heldout",
+   "question": "What actually is Sociology, beyond the mentions I keep seeing?",
+   "answer": "Sociology is the scientific study of human society that focuses on human social behaviour, patterns of social relationships, social interaction, and aspects of culture associated with everyday life",
+   "topic": "scientific study",
+   "text": "Scientific study is a creative action to increase knowledge and science by systematically collecting, interpreting, and evaluating data. According to the hypothetico-deductive paradigm, it should encompass: The contextualization of the problem; A hypothesis for explaining the problem considering existing theoretical approaches; A verification of the hypotheses by an experiment; Analysis of the test outcome. Scientific study involves scientific theory, scientific method, scientific models, experiments and physical situations. It may refer to: Scientific method, a body of techniques for investig"
+  },
+  {
+   "id": "Astronomy",
+   "split": "heldout",
+   "question": "What actually is Astronomy, beyond the mentions I keep seeing?",
+   "answer": "Astronomy is a natural science that studies celestial objects and the phenomena that occur in the cosmos",
+   "topic": "natural science",
+   "text": "Natural science or empirical science is a branch of science concerned with the description, understanding, and prediction of natural phenomena, based on empirical evidence from observation and experimentation. Mechanisms such as peer review and reproducibility of findings are used to try to ensure the validity of scientific advances. Natural science can be divided into two main branches: life science and physical science. Life science is alternatively known as biology. Physical science is subdivided into physics, astronomy, Earth science, and chemistry. These branches of natural science may be"
+  },
+  {
+   "id": "Epidemiology",
+   "split": "heldout",
+   "question": "What actually is Epidemiology, beyond the mentions I keep seeing?",
+   "answer": "Epidemiology is the study of diseases and disorders in a human population",
+   "topic": "human population",
+   "text": "A human population is the set of people living in a particular geographic area, increasing or decreasing in size over time, but in human biology, a human population may be defined more precisely as \"a group of individuals who are more likely to mate among themselves than among others\", which is influenced by a number of social and cultural factors. Thus, a larger geographic population can be considered as made of smaller breeding populations that coexist together, but in practice, a population is usually defined by a geographic area, which can be based on a settlement, or larger territories (a"
+  },
+  {
+   "id": "Botany",
+   "split": "dev",
+   "question": "What actually is Botany, beyond the mentions I keep seeing?",
+   "answer": "Botany, also called plant science, is the branch of natural science and biology that studies the growth, reproduction and evolution of plants over the last 3.5 billion years of life on earth",
+   "topic": "natural science",
+   "text": "Natural science or empirical science is a branch of science concerned with the description, understanding, and prediction of natural phenomena, based on empirical evidence from observation and experimentation. Mechanisms such as peer review and reproducibility of findings are used to try to ensure the validity of scientific advances. Natural science can be divided into two main branches: life science and physical science. Life science is alternatively known as biology. Physical science is subdivided into physics, astronomy, Earth science, and chemistry. These branches of natural science may be"
+  },
+  {
+   "id": "Anemia",
+   "split": "heldout",
+   "question": "What actually is Anemia, beyond the mentions I keep seeing?",
+   "answer": "Anemia (also spelt anaemia in British English) is a blood disorder in which the blood has a reduced ability to carry oxygen",
+   "topic": "blood disorder",
+   "text": "Hematologic diseases are disorders which primarily affect the blood and blood-forming organs. Hematologic diseases include rare genetic disorders, anemia, HIV, sickle cell disease and complications from chemotherapy or transfusions."
+  },
+  {
+   "id": "Polymer",
+   "split": "dev",
+   "question": "What actually is Polymer, beyond the mentions I keep seeing?",
+   "answer": "A polymer () is a substance or material that consists of very large molecules, or macromolecules, that are constituted by many repeating subunits derived from one or more species of monomers",
+   "topic": "material",
+   "text": "A material is a substance or mixture of substances that constitutes an object. Materials can be pure or impure, living or non-living matter. Materials can be classified on the basis of their physical and chemical properties, or on their geological origin or biological function. Materials science is the study of materials, their properties, and their applications. Raw materials can be processed in different ways to influence their properties, by purification, shaping or the introduction of other materials. New materials can be produced from raw materials by synthesis. In industry, materials are"
+  },
+  {
+   "id": "Genetics",
+   "split": "dev",
+   "question": "What actually is Genetics, beyond the mentions I keep seeing?",
+   "answer": "Genetics is the study of genes, genetic variation, and heredity in organisms",
+   "topic": "genetic variation",
+   "text": "Genetic variation is the difference in DNA among individuals or the differences between populations among the same species. The multiple sources of genetic variation include mutation and genetic recombination. Mutations are the ultimate sources of genetic variation, but other mechanisms, such as genetic drift, contribute to it, as well."
+  },
+  {
+   "id": "Paleontology",
+   "split": "heldout",
+   "question": "What actually is Paleontology, beyond the mentions I keep seeing?",
+   "answer": "Paleontology or palaeontology is the scientific study of the life of the past, mainly but not exclusively through the study of fossils",
+   "topic": "scientific study",
+   "text": "Scientific study is a creative action to increase knowledge and science by systematically collecting, interpreting, and evaluating data. According to the hypothetico-deductive paradigm, it should encompass: The contextualization of the problem; A hypothesis for explaining the problem considering existing theoretical approaches; A verification of the hypotheses by an experiment; Analysis of the test outcome. Scientific study involves scientific theory, scientific method, scientific models, experiments and physical situations. It may refer to: Scientific method, a body of techniques for investig"
+  },
+  {
+   "id": "Combinatorics",
+   "split": "dev",
+   "question": "What actually is Combinatorics, beyond the mentions I keep seeing?",
+   "answer": "Combinatorics is an area of mathematics primarily concerned with counting, both as a means and as an end to obtaining results, and certain properties of finite structures",
+   "topic": "mathematics",
+   "text": "Mathematics is a field of knowledge concerned with abstract concepts such as numbers, geometric shapes, sets, functions, and probabilities. It uses logical reasoning and proof to study and establish their properties, often expressed as theorems, formulas, and equations. Mathematics is widely used to model and solve problems in science, engineering, technology, economics, and everyday life. There are many areas of mathematics, including number theory (the study of integers and their properties), algebra (the study of operations and the structures they form), geometry (the study of shapes and sp"
+  },
+  {
+   "id": "Ribosome",
+   "split": "heldout",
+   "question": "What actually is Ribosome, beyond the mentions I keep seeing?",
+   "answer": "A ribosome () is a ribonucleoprotein particle found in most cells that synthesizes proteins by translating genetic information encoded in messenger RNA (mRNA)",
+   "topic": "ribonucleoprotein particle",
+   "text": "A ribonucleoprotein particle (RNP) is a complex formed between RNA and RNA-binding proteins (RBPs). The term RNP foci can also be used to denote intracellular compartments involved in processing of RNA transcripts."
+  },
+  {
+   "id": "Migraine",
+   "split": "heldout",
+   "question": "What actually is Migraine, beyond the mentions I keep seeing?",
+   "answer": "Migraine is a neurological disorder that causes moderate-to-severe headaches",
+   "topic": "neurological disorder",
+   "text": "A neurological disorder is any disorder of the nervous system. Structural, biochemical or electrical abnormalities in the brain, spinal cord, or other nerves can result in a range of symptoms. Examples of symptoms include paralysis, muscle weakness, poor coordination, loss of sensation, seizures, confusion, pain, tauopathies, and altered levels of consciousness. There are many recognized neurological disorders; some are relatively common, but many are rare. Interventions for neurological disorders include preventive measures, lifestyle changes, physiotherapy or other therapy, neurorehabilitati"
+  },
+  {
+   "id": "Optics",
+   "split": "dev",
+   "question": "What actually is Optics, beyond the mentions I keep seeing?",
+   "answer": "Optics is the branch of physics that studies the behaviour, manipulation, and detection of electromagnetic radiation, including its interactions with matter and instruments that use or detect it",
+   "topic": "physics",
+   "text": "Physics is the scientific study of matter, its fundamental constituents, its motion and behavior through space and time, and the related entities of energy and force. It is one of the most fundamental scientific disciplines. Physics is one of the oldest academic disciplines. Over much of the past two millennia, physics, chemistry, biology, and certain branches of mathematics were part of natural philosophy, but during the Scientific Revolution in the 17th century, these natural sciences branched into separate research endeavors. Physics intersects with many interdisciplinary areas of research,"
+  },
+  {
+   "id": "Linguistics",
+   "split": "heldout",
+   "question": "What actually is Linguistics, beyond the mentions I keep seeing?",
+   "answer": "Linguistics is the scientific study of language",
+   "topic": "scientific study",
+   "text": "Scientific study is a creative action to increase knowledge and science by systematically collecting, interpreting, and evaluating data. According to the hypothetico-deductive paradigm, it should encompass: The contextualization of the problem; A hypothesis for explaining the problem considering existing theoretical approaches; A verification of the hypotheses by an experiment; Analysis of the test outcome. Scientific study involves scientific theory, scientific method, scientific models, experiments and physical situations. It may refer to: Scientific method, a body of techniques for investig"
+  },
+  {
+   "id": "Combustion",
+   "split": "heldout",
+   "question": "What actually is Combustion, beyond the mentions I keep seeing?",
+   "answer": "Combustion, or burning, is a high-temperature exothermic redox chemical reaction between a fuel (the reductant) and an oxidant, usually atmospheric oxygen, that produces oxidized, often gaseous products, in a mixture termed as smoke",
+   "topic": "atmospheric oxygen",
+   "text": "Atmospheric chemistry is a branch of atmospheric science that studies the chemistry of the Earth's atmosphere and that of other planets. This multidisciplinary approach of research draws on environmental chemistry, physics, meteorology, computer modeling, oceanography, geology and volcanology, climatology and other disciplines to understand both natural and human-induced changes in atmospheric composition. Key areas of research include the behavior of trace gasses, the formation of pollutants, and the role of aerosols and greenhouse gasses. Through a combination of observations, laboratory exp"
+  },
+  {
+   "id": "Game theory",
+   "split": "heldout",
+   "question": "What actually is Game theory, beyond the mentions I keep seeing?",
+   "answer": "Game theory is the field of economics that models strategic interactions between rational agents as \"games\" between \"players\"",
+   "topic": "economics",
+   "text": "Economics () is a social science that studies the production, distribution, and consumption of goods and services. Economics focuses on the behaviour and interactions of economic agents and how economies work. Microeconomics analyses what is viewed as the basic elements of economies, including individual agents and markets, their interactions, and the outcomes of those interactions. Individual agents may include households, firms, buyers, and sellers. Macroeconomics analyses economies as systems where production, distribution, consumption, savings, and investment expenditure interact; and the "
+  },
+  {
+   "id": "Zoology",
+   "split": "dev",
+   "question": "What actually is Zoology, beyond the mentions I keep seeing?",
+   "answer": "Zoology ( zoh-OL-ə-jee, UK also zoo-) is the scientific study of animals",
+   "topic": "scientific study",
+   "text": "Scientific study is a creative action to increase knowledge and science by systematically collecting, interpreting, and evaluating data. According to the hypothetico-deductive paradigm, it should encompass: The contextualization of the problem; A hypothesis for explaining the problem considering existing theoretical approaches; A verification of the hypotheses by an experiment; Analysis of the test outcome. Scientific study involves scientific theory, scientific method, scientific models, experiments and physical situations. It may refer to: Scientific method, a body of techniques for investig"
+  },
+  {
+   "id": "Aesthetics",
+   "split": "heldout",
+   "question": "What actually is Aesthetics, beyond the mentions I keep seeing?",
+   "answer": "Aesthetics is the branch of philosophy that studies beauty, taste, and related phenomena",
+   "topic": "philosophy",
+   "text": "Philosophy (from Ancient Greek philosophía, lit. 'love of wisdom') is a systematic study of general and fundamental questions concerning topics like existence, knowledge, mind, reason, language, and value. It is a rational and critical inquiry that reflects on its methods and assumptions. Historically, many of the individual sciences, such as physics and psychology, formed part of philosophy. However, they are considered separate academic disciplines in the modern sense of the term. Influential traditions in the history of philosophy include Western, Arabic–Persian, Indian, and Chinese philoso"
+  },
+  {
+   "id": "Semiconductor",
+   "split": "dev",
+   "question": "What actually is Semiconductor, beyond the mentions I keep seeing?",
+   "answer": "A semiconductor is a material with electrical conductivity between that of a conductor and an insulator",
+   "topic": "electrical conductivity",
+   "text": "In physics, electrical resistivity and electrical conductivity are two intrinsic properties of materials that measure a material's local, intrinsic ability to conduct electric current. They are reciprocals of each other, so each can be deduced from the other. They are usually numbers or scalar fields, but can be generalized to tensor quantities when the material is non-isotropic, or to complex quantities in the setting of time-varying currents. Electrical resistivity (also called volume resistivity or specific electrical resistance) is a fundamental specific property of a material that measure"
+  },
+  {
+   "id": "Mycology",
+   "split": "heldout",
+   "question": "What actually is Mycology, beyond the mentions I keep seeing?",
+   "answer": "Mycology is the branch of biology concerned with the study of fungi, including their taxonomy, genetics, biochemical properties, and use by humans",
+   "topic": "biology",
+   "text": "Biology is the scientific study of life and living organisms. It is a broad natural science that encompasses a wide range of fields and unifying principles that explain the structure, function, growth, origin, evolution, and distribution of life. Central to biology are five fundamental themes: the cell as the basic unit of life, genes and heredity as the basis of inheritance, evolution as the driver of biological diversity, energy transformation for sustaining life processes, and homeostasis, the maintenance of internal stability. Biology examines life across multiple levels of organization, f"
+  },
+  {
+   "id": "Acoustics",
+   "split": "heldout",
+   "question": "What actually is Acoustics, beyond the mentions I keep seeing?",
+   "answer": "Acoustics is a branch of continuum mechanics that deals with the study of mechanical waves in gases, liquids, and solids including topics such as vibration, sound, ultrasound and infrasound",
+   "topic": "continuum mechanics",
+   "text": "Continuum mechanics is a branch of mechanics that deals with the deformation of and transmission of forces through materials modeled as a continuous medium (also called a continuum) rather than as discrete particles. Continuum mechanics deals with deformable bodies, as opposed to rigid bodies. A continuum model assumes that the substance of the object completely fills the space it occupies. While ignoring the fact that matter is made of atoms, this provides a sufficiently accurate description of matter on length scales much greater than that of inter-atomic distances. The concept of a continuo"
+  }
+ ],
+ "programs": [
+  {
+   "id": "statistics.median_low:0",
+   "split": "dev",
+   "versions": [
+    {
+     "kind": "original",
+     "code": "from statistics import median_low\nmedian_low([1, 3, 5])\nmedian_low([1, 3, 5, 7])",
+     "exits": 0
+    },
+    {
+     "kind": "drop_statement",
+     "code": "from statistics import median_low\nmedian_low([1, 3, 5, 7])",
+     "exits": 0
+    },
+    {
+     "kind": "misspell_name",
+     "code": "from statistics import median_low\nmedian_low([1, 3, 5])\nmeedian_low([1, 3, 5, 7])",
+     "exits": 1
+    },
+    {
+     "kind": "zero",
+     "code": "from statistics import median_low\nmedian_low([1, 3, 0])\nmedian_low([1, 3, 5, 7])",
+     "exits": 0
+    },
+    {
+     "kind": "quote_number",
+     "code": "from statistics import median_low\nmedian_low([1, '3', 5])\nmedian_low([1, 3, 5, 7])",
+     "exits": 1
+    }
+   ]
+  },
+  {
+   "id": "statistics.kde:0",
+   "split": "dev",
+   "versions": [
+    {
+     "kind": "original",
+     "code": "from statistics import kde\nsample = [-2.1, -1.3, -0.4, 1.9, 5.1, 6.2]\nf_hat = kde(sample, h=1.5)\narea = sum((f_hat(x) for x in range(-20, 20)))\nround(area, 4)\nfor x in range(-6, 11):\n    density = f_hat(x)\n    plot = ' ' * int(density * 400) + 'x'\n    print(f'{x:2}: {density:.3f} {plot}')",
+     "exits": 0
+    },
+    {
+     "kind": "drop_statement",
+     "code": "from statistics import kde\nsample = [-2.1, -1.3, -0.4, 1.9, 5.1, 6.2]\narea = sum((f_hat(x) for x in range(-20, 20)))\nround(area, 4)\nfor x in range(-6, 11):\n    density = f_hat(x)\n    plot = ' ' * int(density * 400) + 'x'\n    print(f'{x:2}: {density:.3f} {plot}')",
+     "exits": 1
+    },
+    {
+     "kind": "misspell_name",
+     "code": "from statistics import kde\nsample = [-2.1, -1.3, -0.4, 1.9, 5.1, 6.2]\nf_hat = kde(sample, h=1.5)\narea = sum((f_hat(x) for x in range(-20, 20)))\nround(area, 4)\nfor x in range(-6, 11):\n    density = f_hat(x)\n    plot = ' ' * int(density * 400) + 'x'\n    print(f'{x:2}: {density:.3f} {plott}')",
+     "exits": 1
+    },
+    {
+     "kind": "zero",
+     "code": "from statistics import kde\nsample = [-2.1, -0, -0.4, 1.9, 5.1, 6.2]\nf_hat = kde(sample, h=1.5)\narea = sum((f_hat(x) for x in range(-20, 20)))\nround(area, 4)\nfor x in range(-6, 11):\n    density = f_hat(x)\n    plot = ' ' * int(density * 400) + 'x'\n    print(f'{x:2}: {density:.3f} {plot}')",
+     "exits": 0
+    },
+    {
+     "kind": "quote_number",
+     "code": "from statistics import kde\nsample = [-2.1, -1.3, -0.4, 1.9, 5.1, 6.2]\nf_hat = kde(sample, h=1.5)\narea = sum((f_hat(x) for x in range(-20, 20)))\nround(area, 4)\nfor x in range(-6, 11):\n    density = f_hat(x)\n    plot = ' ' * int(density * '400') + 'x'\n    print(f'{x:2}: {density:.3f} {plot}')",
+     "exits": 1
+    }
+   ]
+  },
+  {
+   "id": "statistics.harmonic_mean:0",
+   "split": "dev",
+   "versions": [
+    {
+     "kind": "original",
+     "code": "from statistics import harmonic_mean\nharmonic_mean([40, 60])\nharmonic_mean([40, 60], weights=[5, 30])",
+     "exits": 0
+    },
+    {
+     "kind": "drop_statement",
+     "code": "from statistics import harmonic_mean\nharmonic_mean([40, 60])",
+     "exits": 0
+    },
+    {
+     "kind": "misspell_name",
+     "code": "from statistics import harmonic_mean\nharmoniic_mean([40, 60])\nharmonic_mean([40, 60], weights=[5, 30])",
+     "exits": 1
+    },
+    {
+     "kind": "zero",
+     "code": "from statistics import harmonic_mean\nharmonic_mean([40, 60])\nharmonic_mean([0, 60], weights=[5, 30])",
+     "exits": 0
+    },
+    {
+     "kind": "quote_number",
+     "code": "from statistics import harmonic_mean\nharmonic_mean([40, 60])\nharmonic_mean(['40', 60], weights=[5, 30])",
+     "exits": 1
+    }
+   ]
+  },
+  {
+   "id": "statistics.median_high:0",
+   "split": "dev",
+   "versions": [
+    {
+     "kind": "original",
+     "code": "from statistics import median_high\nmedian_high([1, 3, 5])\nmedian_high([1, 3, 5, 7])",
+     "exits": 0
+    },
+    {
+     "kind": "drop_statement",
+     "code": "from statistics import median_high\nmedian_high([1, 3, 5, 7])",
+     "exits": 0
+    },
+    {
+     "kind": "misspell_name",
+     "code": "from statistics import median_high\nmmedian_high([1, 3, 5])\nmedian_high([1, 3, 5, 7])",
+     "exits": 1
+    },
+    {
+     "kind": "zero",
+     "code": "from statistics import median_high\nmedian_high([1, 3, 5])\nmedian_high([0, 3, 5, 7])",
+     "exits": 0
+    },
+    {
+     "kind": "quote_number",
+     "code": "from statistics import median_high\nmedian_high(['1', 3, 5])\nmedian_high([1, 3, 5, 7])",
+     "exits": 1
+    }
+   ]
+  },
+  {
+   "id": "statistics.linear_regression:0",
+   "split": "dev",
+   "versions": [
+    {
+     "kind": "original",
+     "code": "from statistics import NormalDist, linear_regression\nx = [1, 2, 3, 4, 5]\nnoise = NormalDist().samples(5, seed=42)\ny = [3 * x[i] + 2 + noise[i] for i in range(5)]\nlinear_regression(x, y)\ny = [3 * x[i] + noise[i] for i in range(5)]",
+     "exits": 0
+    },
+    {
+     "kind": "drop_statement",
+     "code": "from statistics import NormalDist, linear_regression\nx = [1, 2, 3, 4, 5]\nnoise = NormalDist().samples(5, seed=42)\ny = [3 * x[i] + 2 + noise[i] for i in range(5)]\ny = [3 * x[i] + noise[i] for i in range(5)]",
+     "exits": 0
+    },
+    {
+     "kind": "misspell_name",
+     "code": "from statistics import NormalDist, linear_regression\nx = [1, 2, 3, 4, 5]\nnoise = NormalDist().samples(5, seed=42)\ny = [3 * x[i] + 2 + noise[i] for i in range(5)]\nlinear_regression(x, y)\ny = [3 * x[ii] + noise[i] for i in range(5)]",
+     "exits": 1
+    },
+    {
+     "kind": "zero",
+     "code": "from statistics import NormalDist, linear_regression\nx = [0, 2, 3, 4, 5]\nnoise = NormalDist().samples(5, seed=42)\ny = [3 * x[i] + 2 + noise[i] for i in range(5)]\nlinear_regression(x, y)\ny = [3 * x[i] + noise[i] for i in range(5)]",
+     "exits": 0
+    },
+    {
+     "kind": "quote_number",
+     "code": "from statistics import NormalDist, linear_regression\nx = [1, 2, 3, '4', 5]\nnoise = NormalDist().samples(5, seed=42)\ny = [3 * x[i] + 2 + noise[i] for i in range(5)]\nlinear_regression(x, y)\ny = [3 * x[i] + noise[i] for i in range(5)]",
+     "exits": 1
+    }
+   ]
+  },
+  {
+   "id": "statistics.kde_random:0",
+   "split": "dev",
+   "versions": [
+    {
+     "kind": "original",
+     "code": "from statistics import kde_random\ndata = [-2.1, -1.3, -0.4, 1.9, 5.1, 6.2]\nrand = kde_random(data, h=1.5, seed=8675309)\nnew_selections = [rand() for i in range(10)]\n[round(x, 1) for x in new_selections]",
+     "exits": 0
+    },
+    {
+     "kind": "drop_statement",
+     "code": "from statistics import kde_random\ndata = [-2.1, -1.3, -0.4, 1.9, 5.1, 6.2]\nrand = kde_random(data, h=1.5, seed=8675309)\nnew_selections = [rand() for i in range(10)]",
+     "exits": 0
+    },
+    {
+     "kind": "misspell_name",
+     "code": "from statistics import kde_random\ndata = [-2.1, -1.3, -0.4, 1.9, 5.1, 6.2]\nrand = kde_random(data, h=1.5, seed=8675309)\nnew_selections = [rand() for i in range(10)]\n[round(x, 1) for x in new_selectionss]",
+     "exits": 1
+    },
+    {
+     "kind": "zero",
+     "code": "from statistics import kde_random\ndata = [-2.1, -0, -0.4, 1.9, 5.1, 6.2]\nrand = kde_random(data, h=1.5, seed=8675309)\nnew_selections = [rand() for i in range(10)]\n[round(x, 1) for x in new_selections]",
+     "exits": 0
+    },
+    {
+     "kind": "quote_number",
+     "code": "from statistics import kde_random\ndata = [-2.1, -1.3, -0.4, 1.9, 5.1, 6.2]\nrand = kde_random(data, h=1.5, seed=8675309)\nnew_selections = [rand() for i in range(10)]\n[round(x, '1') for x in new_selections]",
+     "exits": 1
+    }
+   ]
+  },
+  {
+   "id": "statistics._rank:0",
+   "split": "dev",
+   "versions": [
+    {
+     "kind": "original",
+     "code": "from statistics import _rank, itemgetter\ndata = [31, 56, 31, 25, 75, 18]\n_rank(data)\n_rank([3.5, 5.0, 3.5, 2.0, 6.0, 1.0])\ngoals = [('eagles', 45), ('bears', 48), ('lions', 44)]\n_rank(goals, key=itemgetter(1), reverse=True)",
+     "exits": 0
+    },
+    {
+     "kind": "drop_statement",
+     "code": "from statistics import _rank, itemgetter\n_rank(data)\n_rank([3.5, 5.0, 3.5, 2.0, 6.0, 1.0])\ngoals = [('eagles', 45), ('bears', 48), ('lions', 44)]\n_rank(goals, key=itemgetter(1), reverse=True)",
+     "exits": 1
+    },
+    {
+     "kind": "misspell_name",
+     "code": "from statistics import _rank, itemgetter\ndata = [31, 56, 31, 25, 75, 18]\n_rankk(data)\n_rank([3.5, 5.0, 3.5, 2.0, 6.0, 1.0])\ngoals = [('eagles', 45), ('bears', 48), ('lions', 44)]\n_rank(goals, key=itemgetter(1), reverse=True)",
+     "exits": 1
+    },
+    {
+     "kind": "zero",
+     "code": "from statistics import _rank, itemgetter\ndata = [31, 56, 31, 25, 75, 18]\n_rank(data)\n_rank([0, 5.0, 3.5, 2.0, 6.0, 1.0])\ngoals = [('eagles', 45), ('bears', 48), ('lions', 44)]\n_rank(goals, key=itemgetter(1), reverse=True)",
+     "exits": 0
+    },
+    {
+     "kind": "quote_number",
+     "code": "from statistics import _rank, itemgetter\ndata = [31, 56, 31, 25, 75, 18]\n_rank(data)\n_rank(['3.5', 5.0, 3.5, 2.0, 6.0, 1.0])\ngoals = [('eagles', 45), ('bears', 48), ('lions', 44)]\n_rank(goals, key=itemgetter(1), reverse=True)",
+     "exits": 1
+    }
+   ]
+  },
+  {
+   "id": "statistics.median_grouped:0",
+   "split": "dev",
+   "versions": [
+    {
+     "kind": "original",
+     "code": "from statistics import Counter, median, median_grouped\ndemographics = Counter({25: 172, 35: 484, 45: 387, 55: 22, 65: 6})\ndata = list(demographics.elements())\nmedian(data)\nround(median_grouped(data, interval=10), 1)",
+     "exits": 0
+    },
+    {
+     "kind": "drop_statement",
+     "code": "from statistics import Counter, median, median_grouped\ndemographics = Counter({25: 172, 35: 484, 45: 387, 55: 22, 65: 6})\ndata = list(demographics.elements())\nround(median_grouped(data, interval=10), 1)",
+     "exits": 0
+    },
+    {
+     "kind": "misspell_name",
+     "code": "from statistics import Counter, median, median_grouped\ndeemographics = Counter({25: 172, 35: 484, 45: 387, 55: 22, 65: 6})\ndata = list(demographics.elements())\nmedian(data)\nround(median_grouped(data, interval=10), 1)",
+     "exits": 1
+    },
+    {
+     "kind": "zero",
+     "code": "from statistics import Counter, median, median_grouped\ndemographics = Counter({25: 172, 35: 484, 0: 387, 55: 22, 65: 6})\ndata = list(demographics.elements())\nmedian(data)\nround(median_grouped(data, interval=10), 1)",
+     "exits": 0
+    },
+    {
+     "kind": "quote_number",
+     "code": "from statistics import Counter, median, median_grouped\ndemographics = Counter({25: 172, 35: 484, 45: 387, 55: '22', 65: 6})\ndata = list(demographics.elements())\nmedian(data)\nround(median_grouped(data, interval=10), 1)",
+     "exits": 1
+    }
+   ]
+  },
+  {
+   "id": "statistics.mode:1",
+   "split": "dev",
+   "versions": [
+    {
+     "kind": "original",
+     "code": "from statistics import mode\nmode(['red', 'blue', 'blue', 'red', 'green', 'red', 'red'])\nmode(['red', 'red', 'green', 'blue', 'blue'])",
+     "exits": 0
+    },
+    {
+     "kind": "drop_statement",
+     "code": "from statistics import mode\nmode(['red', 'red', 'green', 'blue', 'blue'])",
+     "exits": 0
+    },
+    {
+     "kind": "misspell_name",
+     "code": "from statistics import mode\nmodee(['red', 'blue', 'blue', 'red', 'green', 'red', 'red'])\nmode(['red', 'red', 'green', 'blue', 'blue'])",
+     "exits": 1
+    }
+   ]
+  },
+  {
+   "id": "statistics.multimode:0",
+   "split": "dev",
+   "versions": [
+    {
+     "kind": "original",
+     "code": "from statistics import multimode\nmultimode('aabbbbbbbbcc')\nmultimode('aabbbbccddddeeffffgg')\nmultimode('')",
+     "exits": 0
+    },
+    {
+     "kind": "drop_statement",
+     "code": "from statistics import multimode\nmultimode('aabbbbbbbbcc')\nmultimode('aabbbbccddddeeffffgg')",
+     "exits": 0
+    },
+    {
+     "kind": "misspell_name",
+     "code": "from statistics import multimode\nmultimoode('aabbbbbbbbcc')\nmultimode('aabbbbccddddeeffffgg')\nmultimode('')",
+     "exits": 1
+    }
+   ]
+  },
+  {
+   "id": "statistics:0",
+   "split": "dev",
+   "versions": [
+    {
+     "kind": "original",
+     "code": "from statistics import mean, median, median_grouped, stdev\nmean([-1.0, 2.5, 3.25, 5.75])\nmedian([2, 3, 4, 5])\nmedian_grouped([2, 2, 3, 3, 3, 4])\nstdev([2.5, 3.25, 5.5, 11.25, 11.75])\ndata = [1, 2, 2, 4, 4, 4, 5, 6]",
+     "exits": 0
+    },
+    {
+     "kind": "drop_statement",
+     "code": "from statistics import mean, median, median_grouped, stdev\nmedian([2, 3, 4, 5])\nmedian_grouped([2, 2, 3, 3, 3, 4])\nstdev([2.5, 3.25, 5.5, 11.25, 11.75])\ndata = [1, 2, 2, 4, 4, 4, 5, 6]",
+     "exits": 0
+    },
+    {
+     "kind": "misspell_name",
+     "code": "from statistics import mean, median, median_grouped, stdev\nmean([-1.0, 2.5, 3.25, 5.75])\nmedian([2, 3, 4, 5])\nmedian_grouped([2, 2, 3, 3, 3, 4])\nsttdev([2.5, 3.25, 5.5, 11.25, 11.75])\ndata = [1, 2, 2, 4, 4, 4, 5, 6]",
+     "exits": 1
+    },
+    {
+     "kind": "zero",
+     "code": "from statistics import mean, median, median_grouped, stdev\nmean([-1.0, 2.5, 3.25, 5.75])\nmedian([2, 3, 4, 5])\nmedian_grouped([2, 2, 3, 3, 3, 4])\nstdev([2.5, 3.25, 5.5, 11.25, 11.75])\ndata = [1, 0, 2, 4, 4, 4, 5, 6]",
+     "exits": 0
+    },
+    {
+     "kind": "quote_number",
+     "code": "from statistics import mean, median, median_grouped, stdev\nmean([-1.0, 2.5, 3.25, 5.75])\nmedian([2, 3, 4, 5])\nmedian_grouped([2, 2, 3, 3, 3, 4])\nstdev([2.5, 3.25, 5.5, 11.25, 11.75])\ndata = [1, 2, 2, 4, 4, '4', 5, 6]",
+     "exits": 0
+    }
+   ]
+  },
+  {
+   "id": "statistics.covariance:0",
+   "split": "dev",
+   "versions": [
+    {
+     "kind": "original",
+     "code": "from statistics import covariance\nx = [1, 2, 3, 4, 5, 6, 7, 8, 9]\ny = [1, 2, 3, 1, 2, 3, 1, 2, 3]\ncovariance(x, y)\nz = [9, 8, 7, 6, 5, 4, 3, 2, 1]\ncovariance(x, z)",
+     "exits": 0
+    },
+    {
+     "kind": "drop_statement",
+     "code": "from statistics import covariance\ny = [1, 2, 3, 1, 2, 3, 1, 2, 3]\ncovariance(x, y)\nz = [9, 8, 7, 6, 5, 4, 3, 2, 1]\ncovariance(x, z)",
+     "exits": 1
+    },
+    {
+     "kind": "misspell_name",
+     "code": "from statistics import covariance\nx = [1, 2, 3, 4, 5, 6, 7, 8, 9]\ny = [1, 2, 3, 1, 2, 3, 1, 2, 3]\ncovvariance(x, y)\nz = [9, 8, 7, 6, 5, 4, 3, 2, 1]\ncovariance(x, z)",
+     "exits": 1
+    },
+    {
+     "kind": "zero",
+     "code": "from statistics import covariance\nx = [1, 2, 3, 4, 5, 6, 7, 8, 9]\ny = [1, 2, 3, 1, 2, 3, 1, 2, 3]\ncovariance(x, y)\nz = [9, 0, 7, 6, 5, 4, 3, 2, 1]\ncovariance(x, z)",
+     "exits": 0
+    },
+    {
+     "kind": "quote_number",
+     "code": "from statistics import covariance\nx = [1, 2, 3, 4, 5, 6, 7, 8, 9]\ny = [1, 2, 3, 1, 2, 3, 1, 2, 3]\ncovariance(x, y)\nz = [9, 8, 7, 6, 5, '4', 3, 2, 1]\ncovariance(x, z)",
+     "exits": 1
+    }
+   ]
+  },
+  {
+   "id": "typing.get_args:0",
+   "split": "heldout",
+   "versions": [
+    {
+     "kind": "original",
+     "code": "from typing import Dict, T, Tuple, TypeVar, Union, get_args\nT = TypeVar('T')\nassert get_args(Dict[str, int]) == (str, int)\nassert get_args(int) == ()\nassert get_args(Union[int, Union[T, int], str][int]) == (int, str)\nassert get_args(Union[int, Tuple[T, int]][str]) == (int, Tuple[str, int])",
+     "exits": 0
+    },
+    {
+     "kind": "drop_statement",
+     "code": "from typing import Dict, T, Tuple, TypeVar, Union, get_args\nT = TypeVar('T')\nassert get_args(Dict[str, int]) == (str, int)\nassert get_args(int) == ()\nassert get_args(Union[int, Union[T, int], str][int]) == (int, str)",
+     "exits": 0
+    },
+    {
+     "kind": "misspell_name",
+     "code": "from typing import Dict, T, Tuple, TypeVar, Union, get_args\nT = TypeVar('T')\nassert get_args(Dict[str, int]) == (str, int)\nassert get_args(intt) == ()\nassert get_args(Union[int, Union[T, int], str][int]) == (int, str)\nassert get_args(Union[int, Tuple[T, int]][str]) == (int, Tuple[str, int])",
+     "exits": 1
+    }
+   ]
+  },
+  {
+   "id": "decimal.Context.logical_or:4",
+   "split": "heldout",
+   "versions": [
+    {
+     "kind": "original",
+     "code": "from decimal import Decimal, ExtendedContext\nExtendedContext.logical_or(Decimal('1100'), Decimal('1010'))\nExtendedContext.logical_or(Decimal('1110'), Decimal('10'))\nExtendedContext.logical_or(110, 1101)\nExtendedContext.logical_or(Decimal(110), 1101)\nExtendedContext.logical_or(110, Decimal(1101))",
+     "exits": 0
+    },
+    {
+     "kind": "drop_statement",
+     "code": "from decimal import Decimal, ExtendedContext\nExtendedContext.logical_or(Decimal('1110'), Decimal('10'))\nExtendedContext.logical_or(110, 1101)\nExtendedContext.logical_or(Decimal(110), 1101)\nExtendedContext.logical_or(110, Decimal(1101))",
+     "exits": 0
+    },
+    {
+     "kind": "misspell_name",
+     "code": "from decimal import Decimal, ExtendedContext\nExtendedContext.logical_or(Deciimal('1100'), Decimal('1010'))\nExtendedContext.logical_or(Decimal('1110'), Decimal('10'))\nExtendedContext.logical_or(110, 1101)\nExtendedContext.logical_or(Decimal(110), 1101)\nExtendedContext.logical_or(110, Decimal(1101))",
+     "exits": 1
+    },
+    {
+     "kind": "zero",
+     "code": "from decimal import Decimal, ExtendedContext\nExtendedContext.logical_or(Decimal('1100'), Decimal('1010'))\nExtendedContext.logical_or(Decimal('1110'), Decimal('10'))\nExtendedContext.logical_or(110, 1101)\nExtendedContext.logical_or(Decimal(110), 0)\nExtendedContext.logical_or(110, Decimal(1101))",
+     "exits": 0
+    },
+    {
+     "kind": "quote_number",
+     "code": "from decimal import Decimal, ExtendedContext\nExtendedContext.logical_or(Decimal('1100'), Decimal('1010'))\nExtendedContext.logical_or(Decimal('1110'), Decimal('10'))\nExtendedContext.logical_or(110, '1101')\nExtendedContext.logical_or(Decimal(110), 1101)\nExtendedContext.logical_or(110, Decimal(1101))",
+     "exits": 1
+    }
+   ]
+  },
+  {
+   "id": "pickletools.read_uint4:1",
+   "split": "heldout",
+   "versions": [
+    {
+     "kind": "original",
+     "code": "from pickletools import io, read_uint4\nread_uint4(io.BytesIO(b'\\xff\\x00\\x00\\x00'))\nread_uint4(io.BytesIO(b'\\x00\\x00\\x00\\x80')) == 2 ** 31",
+     "exits": 0
+    },
+    {
+     "kind": "drop_statement",
+     "code": "from pickletools import io, read_uint4\nread_uint4(io.BytesIO(b'\\xff\\x00\\x00\\x00'))",
+     "exits": 0
+    },
+    {
+     "kind": "misspell_name",
+     "code": "from pickletools import io, read_uint4\nread_uint4(ioo.BytesIO(b'\\xff\\x00\\x00\\x00'))\nread_uint4(io.BytesIO(b'\\x00\\x00\\x00\\x80')) == 2 ** 31",
+     "exits": 1
+    },
+    {
+     "kind": "zero",
+     "code": "from pickletools import io, read_uint4\nread_uint4(io.BytesIO(b'\\xff\\x00\\x00\\x00'))\nread_uint4(io.BytesIO(b'\\x00\\x00\\x00\\x80')) == 2 ** 0",
+     "exits": 0
+    },
+    {
+     "kind": "quote_number",
+     "code": "from pickletools import io, read_uint4\nread_uint4(io.BytesIO(b'\\xff\\x00\\x00\\x00'))\nread_uint4(io.BytesIO(b'\\x00\\x00\\x00\\x80')) == 2 ** '31'",
+     "exits": 1
+    }
+   ]
+  },
+  {
+   "id": "collections.Counter.__init__:2",
+   "split": "heldout",
+   "versions": [
+    {
+     "kind": "original",
+     "code": "from collections import Counter\nc = Counter({'a': 4, 'b': 2})\nc = Counter(a=4, b=2)",
+     "exits": 0
+    },
+    {
+     "kind": "drop_statement",
+     "code": "from collections import Counter\nc = Counter(a=4, b=2)",
+     "exits": 0
+    },
+    {
+     "kind": "misspell_name",
+     "code": "from collections import Counter\ncc = Counter({'a': 4, 'b': 2})\nc = Counter(a=4, b=2)",
+     "exits": 0
+    },
+    {
+     "kind": "zero",
+     "code": "from collections import Counter\nc = Counter({'a': 4, 'b': 0})\nc = Counter(a=4, b=2)",
+     "exits": 0
+    },
+    {
+     "kind": "quote_number",
+     "code": "from collections import Counter\nc = Counter({'a': 4, 'b': '2'})\nc = Counter(a=4, b=2)",
+     "exits": 0
+    }
+   ]
+  },
+  {
+   "id": "typing.ParamSpec:0",
+   "split": "heldout",
+   "versions": [
+    {
+     "kind": "original",
+     "code": "from typing import ParamSpec\nP = ParamSpec('P')\nP.__name__",
+     "exits": 0
+    },
+    {
+     "kind": "drop_statement",
+     "code": "from typing import ParamSpec\nP.__name__",
+     "exits": 1
+    },
+    {
+     "kind": "misspell_name",
+     "code": "from typing import ParamSpec\nPP = ParamSpec('P')\nP.__name__",
+     "exits": 1
+    }
+   ]
+  },
+  {
+   "id": "collections.namedtuple:0",
+   "split": "heldout",
+   "versions": [
+    {
+     "kind": "original",
+     "code": "from collections import namedtuple\nPoint = namedtuple('Point', ['x', 'y'])\nPoint.__doc__\np = Point(11, y=22)\np[0] + p[1]\nx, y = p",
+     "exits": 0
+    },
+    {
+     "kind": "drop_statement",
+     "code": "from collections import namedtuple\nPoint.__doc__\np = Point(11, y=22)\np[0] + p[1]\nx, y = p",
+     "exits": 1
+    },
+    {
+     "kind": "misspell_name",
+     "code": "from collections import namedtuple\nPoint = namedtuple('Point', ['x', 'y'])\nPoint.__doc__\npp = Point(11, y=22)\np[0] + p[1]\nx, y = p",
+     "exits": 1
+    },
+    {
+     "kind": "zero",
+     "code": "from collections import namedtuple\nPoint = namedtuple('Point', ['x', 'y'])\nPoint.__doc__\np = Point(11, y=22)\np[0] + p[0]\nx, y = p",
+     "exits": 0
+    },
+    {
+     "kind": "quote_number",
+     "code": "from collections import namedtuple\nPoint = namedtuple('Point', ['x', 'y'])\nPoint.__doc__\np = Point(11, y=22)\np[0] + p['1']\nx, y = p",
+     "exits": 1
+    }
+   ]
+  },
+  {
+   "id": "decimal.Context.logical_invert:2",
+   "split": "heldout",
+   "versions": [
+    {
+     "kind": "original",
+     "code": "from decimal import Decimal, ExtendedContext\nExtendedContext.logical_invert(Decimal('111111111'))\nExtendedContext.logical_invert(Decimal('101010101'))\nExtendedContext.logical_invert(1101)",
+     "exits": 0
+    },
+    {
+     "kind": "drop_statement",
+     "code": "from decimal import Decimal, ExtendedContext\nExtendedContext.logical_invert(Decimal('111111111'))\nExtendedContext.logical_invert(Decimal('101010101'))",
+     "exits": 0
+    },
+    {
+     "kind": "misspell_name",
+     "code": "from decimal import Decimal, ExtendedContext\nExtendedContext.logical_invert(Decimal('111111111'))\nExtendedContext.logical_invert(Decimal('101010101'))\nExtendedCContext.logical_invert(1101)",
+     "exits": 1
+    },
+    {
+     "kind": "zero",
+     "code": "from decimal import Decimal, ExtendedContext\nExtendedContext.logical_invert(Decimal('111111111'))\nExtendedContext.logical_invert(Decimal('101010101'))\nExtendedContext.logical_invert(0)",
+     "exits": 0
+    },
+    {
+     "kind": "quote_number",
+     "code": "from decimal import Decimal, ExtendedContext\nExtendedContext.logical_invert(Decimal('111111111'))\nExtendedContext.logical_invert(Decimal('101010101'))\nExtendedContext.logical_invert('1101')",
+     "exits": 1
+    }
+   ]
+  },
+  {
+   "id": "typing.ParamSpecKwargs:0",
+   "split": "heldout",
+   "versions": [
+    {
+     "kind": "original",
+     "code": "from typing import ParamSpec\nP = ParamSpec('P')\nP.kwargs.__origin__ is P",
+     "exits": 0
+    },
+    {
+     "kind": "drop_statement",
+     "code": "from typing import ParamSpec\nP.kwargs.__origin__ is P",
+     "exits": 1
+    },
+    {
+     "kind": "misspell_name",
+     "code": "from typing import ParamSpec\nP = ParamSpec('P')\nP.kwargs.__origin__ is PP",
+     "exits": 1
+    }
+   ]
+  },
+  {
+   "id": "difflib.SequenceMatcher.get_opcodes:0",
+   "split": "heldout",
+   "versions": [
+    {
+     "kind": "original",
+     "code": "from difflib import SequenceMatcher\na = 'qabxcd'\nb = 'abycdf'\ns = SequenceMatcher(None, a, b)\nfor tag, i1, i2, j1, j2 in s.get_opcodes():\n    print('%7s a[%d:%d] (%s) b[%d:%d] (%s)' % (tag, i1, i2, a[i1:i2], j1, j2, b[j1:j2]))",
+     "exits": 0
+    },
+    {
+     "kind": "drop_statement",
+     "code": "from difflib import SequenceMatcher\nb = 'abycdf'\ns = SequenceMatcher(None, a, b)\nfor tag, i1, i2, j1, j2 in s.get_opcodes():\n    print('%7s a[%d:%d] (%s) b[%d:%d] (%s)' % (tag, i1, i2, a[i1:i2], j1, j2, b[j1:j2]))",
+     "exits": 1
+    },
+    {
+     "kind": "misspell_name",
+     "code": "from difflib import SequenceMatcher\na = 'qabxcd'\nb = 'abycdf'\ns = SequenceMatcher(None, a, b)\nfor tag, i1, i2, j1, j2 in s.get_opcodes():\n    print('%7s a[%d:%d] (%s) b[%d:%d] (%s)' % (tag, i1, i2, a[i1:i2], j1, jj2, b[j1:j2]))",
+     "exits": 1
+    }
+   ]
+  },
+  {
+   "id": "pickletools.read_bytes1:1",
+   "split": "heldout",
+   "versions": [
+    {
+     "kind": "original",
+     "code": "from pickletools import io, read_bytes1\nread_bytes1(io.BytesIO(b'\\x00'))\nread_bytes1(io.BytesIO(b'\\x03abcdef'))",
+     "exits": 0
+    },
+    {
+     "kind": "drop_statement",
+     "code": "from pickletools import io, read_bytes1\nread_bytes1(io.BytesIO(b'\\x00'))",
+     "exits": 0
+    },
+    {
+     "kind": "misspell_name",
+     "code": "from pickletools import io, read_bytes1\nread_bytes1(io.BytesIO(b'\\x00'))\nread_bytees1(io.BytesIO(b'\\x03abcdef'))",
+     "exits": 1
+    }
+   ]
+  },
+  {
+   "id": "difflib.SequenceMatcher.ratio:0",
+   "split": "heldout",
+   "versions": [
+    {
+     "kind": "original",
+     "code": "from difflib import SequenceMatcher\ns = SequenceMatcher(None, 'abcd', 'bcde')\ns.ratio()\ns.quick_ratio()\ns.real_quick_ratio()",
+     "exits": 0
+    },
+    {
+     "kind": "drop_statement",
+     "code": "from difflib import SequenceMatcher\ns.ratio()\ns.quick_ratio()\ns.real_quick_ratio()",
+     "exits": 1
+    },
+    {
+     "kind": "misspell_name",
+     "code": "from difflib import SequenceMatcher\ns = SequenceMatcher(None, 'abcd', 'bcde')\ns.ratio()\ns.quick_ratio()\nss.real_quick_ratio()",
+     "exits": 1
+    }
+   ]
+  },
+  {
+   "id": "collections.Counter.subtract:0",
+   "split": "heldout",
+   "versions": [
+    {
+     "kind": "original",
+     "code": "from collections import Counter\nc = Counter('which')\nc.subtract('witch')\nc.subtract(Counter('watch'))\nc['h']\nc['w']",
+     "exits": 0
+    },
+    {
+     "kind": "drop_statement",
+     "code": "from collections import Counter\nc.subtract('witch')\nc.subtract(Counter('watch'))\nc['h']\nc['w']",
+     "exits": 1
+    },
+    {
+     "kind": "misspell_name",
+     "code": "from collections import Counter\nc = Counter('which')\nc.subtract('witch')\nc.subtract(Counter('watch'))\ncc['h']\nc['w']",
+     "exits": 1
+    }
+   ]
+  },
+  {
+   "id": "fractions.Fraction.limit_denominator:1",
+   "split": "heldout",
+   "versions": [
+    {
+     "kind": "original",
+     "code": "from fractions import Fraction\nFraction('3.141592653589793').limit_denominator(100)\nFraction(4321, 8765).limit_denominator(10000)",
+     "exits": 0
+    },
+    {
+     "kind": "drop_statement",
+     "code": "from fractions import Fraction\nFraction(4321, 8765).limit_denominator(10000)",
+     "exits": 0
+    },
+    {
+     "kind": "misspell_name",
+     "code": "from fractions import Fraction\nFrraction('3.141592653589793').limit_denominator(100)\nFraction(4321, 8765).limit_denominator(10000)",
+     "exits": 1
+    },
+    {
+     "kind": "zero",
+     "code": "from fractions import Fraction\nFraction('3.141592653589793').limit_denominator(100)\nFraction(4321, 8765).limit_denominator(0)",
+     "exits": 1
+    },
+    {
+     "kind": "quote_number",
+     "code": "from fractions import Fraction\nFraction('3.141592653589793').limit_denominator(100)\nFraction(4321, 8765).limit_denominator('10000')",
+     "exits": 1
+    }
+   ]
+  },
+  {
+   "id": "difflib.IS_LINE_JUNK:0",
+   "split": "heldout",
+   "versions": [
+    {
+     "kind": "original",
+     "code": "from difflib import IS_LINE_JUNK\nIS_LINE_JUNK('\\n')\nIS_LINE_JUNK('  #   \\n')\nIS_LINE_JUNK('hello\\n')",
+     "exits": 0
+    },
+    {
+     "kind": "drop_statement",
+     "code": "from difflib import IS_LINE_JUNK\nIS_LINE_JUNK('  #   \\n')\nIS_LINE_JUNK('hello\\n')",
+     "exits": 0
+    },
+    {
+     "kind": "misspell_name",
+     "code": "from difflib import IS_LINE_JUNK\nIS_LINE_JUNK('\\n')\nIS_LINE_JUNNK('  #   \\n')\nIS_LINE_JUNK('hello\\n')",
+     "exits": 1
+    }
+   ]
+  },
+  {
+   "id": "pickletools.read_stringnl:3",
+   "split": "heldout",
+   "versions": [
+    {
+     "kind": "original",
+     "code": "from pickletools import io, read_stringnl\nread_stringnl(io.BytesIO(b'\\n'), stripquotes=False)\nread_stringnl(io.BytesIO(b\"''\\n\"))\nread_stringnl(io.BytesIO(b\"'a\\\\n\\\\\\\\b\\\\x00c\\\\td'\" + b\"\\n'e'\"))",
+     "exits": 0
+    },
+    {
+     "kind": "drop_statement",
+     "code": "from pickletools import io, read_stringnl\nread_stringnl(io.BytesIO(b'\\n'), stripquotes=False)\nread_stringnl(io.BytesIO(b\"''\\n\"))",
+     "exits": 0
+    },
+    {
+     "kind": "misspell_name",
+     "code": "from pickletools import io, read_stringnl\nread_stringgnl(io.BytesIO(b'\\n'), stripquotes=False)\nread_stringnl(io.BytesIO(b\"''\\n\"))\nread_stringnl(io.BytesIO(b\"'a\\\\n\\\\\\\\b\\\\x00c\\\\td'\" + b\"\\n'e'\"))",
+     "exits": 1
+    }
+   ]
+  },
+  {
+   "id": "decimal.Context.logical_and:0",
+   "split": "heldout",
+   "versions": [
+    {
+     "kind": "original",
+     "code": "from decimal import Decimal, ExtendedContext\nExtendedContext.logical_and(Decimal('0'), Decimal('0'))\nExtendedContext.logical_and(Decimal('0'), Decimal('1'))\nExtendedContext.logical_and(Decimal('1'), Decimal('0'))\nExtendedContext.logical_and(Decimal('1'), Decimal('1'))\nExtendedContext.logical_and(Decimal('1100'), Decimal('1010'))",
+     "exits": 0
+    },
+    {
+     "kind": "drop_statement",
+     "code": "from decimal import Decimal, ExtendedContext\nExtendedContext.logical_and(Decimal('0'), Decimal('0'))\nExtendedContext.logical_and(Decimal('0'), Decimal('1'))\nExtendedContext.logical_and(Decimal('1'), Decimal('0'))\nExtendedContext.logical_and(Decimal('1'), Decimal('1'))",
+     "exits": 0
+    },
+    {
+     "kind": "misspell_name",
+     "code": "from decimal import Decimal, ExtendedContext\nExtenddedContext.logical_and(Decimal('0'), Decimal('0'))\nExtendedContext.logical_and(Decimal('0'), Decimal('1'))\nExtendedContext.logical_and(Decimal('1'), Decimal('0'))\nExtendedContext.logical_and(Decimal('1'), Decimal('1'))\nExtendedContext.logical_and(Decimal('1100'), Decimal('1010'))",
+     "exits": 1
+    }
+   ]
+  },
+  {
+   "id": "difflib.restore:0",
+   "split": "heldout",
+   "versions": [
+    {
+     "kind": "original",
+     "code": "from difflib import ndiff, restore\ndiff = ndiff('one\\ntwo\\nthree\\n'.splitlines(keepends=True), 'ore\\ntree\\nemu\\n'.splitlines(keepends=True))\ndiff = list(diff)\nprint(''.join(restore(diff, 1)), end='')\nprint(''.join(restore(diff, 2)), end='')",
+     "exits": 0
+    },
+    {
+     "kind": "drop_statement",
+     "code": "from difflib import ndiff, restore\ndiff = ndiff('one\\ntwo\\nthree\\n'.splitlines(keepends=True), 'ore\\ntree\\nemu\\n'.splitlines(keepends=True))\nprint(''.join(restore(diff, 1)), end='')\nprint(''.join(restore(diff, 2)), end='')",
+     "exits": 0
+    },
+    {
+     "kind": "misspell_name",
+     "code": "from difflib import ndiff, restore\ndiff = ndiff('one\\ntwo\\nthree\\n'.splitlines(keepends=True), 'ore\\ntree\\nemu\\n'.splitlines(keepends=True))\ndiff = list(diff)\nprint(''.join(restore(diiff, 1)), end='')\nprint(''.join(restore(diff, 2)), end='')",
+     "exits": 1
+    },
+    {
+     "kind": "zero",
+     "code": "from difflib import ndiff, restore\ndiff = ndiff('one\\ntwo\\nthree\\n'.splitlines(keepends=True), 'ore\\ntree\\nemu\\n'.splitlines(keepends=True))\ndiff = list(diff)\nprint(''.join(restore(diff, 1)), end='')\nprint(''.join(restore(diff, 0)), end='')",
+     "exits": 1
+    },
+    {
+     "kind": "quote_number",
+     "code": "from difflib import ndiff, restore\ndiff = ndiff('one\\ntwo\\nthree\\n'.splitlines(keepends=True), 'ore\\ntree\\nemu\\n'.splitlines(keepends=True))\ndiff = list(diff)\nprint(''.join(restore(diff, 1)), end='')\nprint(''.join(restore(diff, '2')), end='')",
+     "exits": 0
+    }
+   ]
+  },
+  {
+   "id": "difflib.SequenceMatcher.set_seq1:0",
+   "split": "heldout",
+   "versions": [
+    {
+     "kind": "original",
+     "code": "from difflib import SequenceMatcher\ns = SequenceMatcher(None, 'abcd', 'bcde')\ns.ratio()\ns.set_seq1('bcde')\ns.ratio()",
+     "exits": 0
+    },
+    {
+     "kind": "drop_statement",
+     "code": "from difflib import SequenceMatcher\ns = SequenceMatcher(None, 'abcd', 'bcde')\ns.set_seq1('bcde')\ns.ratio()",
+     "exits": 0
+    },
+    {
+     "kind": "misspell_name",
+     "code": "from difflib import SequenceMatcher\nss = SequenceMatcher(None, 'abcd', 'bcde')\ns.ratio()\ns.set_seq1('bcde')\ns.ratio()",
+     "exits": 1
+    }
+   ]
+  },
+  {
+   "id": "pickletools.read_string1:1",
+   "split": "heldout",
+   "versions": [
+    {
+     "kind": "original",
+     "code": "from pickletools import io, read_string1\nread_string1(io.BytesIO(b'\\x00'))\nread_string1(io.BytesIO(b'\\x03abcdef'))",
+     "exits": 0
+    },
+    {
+     "kind": "drop_statement",
+     "code": "from pickletools import io, read_string1\nread_string1(io.BytesIO(b'\\x03abcdef'))",
+     "exits": 0
+    },
+    {
+     "kind": "misspell_name",
+     "code": "from pickletools import io, read_string1\nread_string1(io.BytesIO(b'\\x00'))\nread_string1(ioo.BytesIO(b'\\x03abcdef'))",
+     "exits": 1
+    }
+   ]
+  },
+  {
+   "id": "enum._simple_enum:1",
+   "split": "heldout",
+   "versions": [
+    {
+     "kind": "original",
+     "code": "from enum import Enum, _simple_enum, auto\n@_simple_enum(Enum)\nclass Color:\n    RED = auto()\n    GREEN = auto()\n    BLUE = auto()\nColor",
+     "exits": 0
+    },
+    {
+     "kind": "drop_statement",
+     "code": "from enum import Enum, _simple_enum, auto\nColor",
+     "exits": 1
+    },
+    {
+     "kind": "misspell_name",
+     "code": "from enum import Enum, _simple_enum, auto\n@_simple_enum(Enum)\nclass Color:\n    RED = auuto()\n    GREEN = auto()\n    BLUE = auto()\nColor",
+     "exits": 1
+    }
+   ]
+  },
+  {
+   "id": "pickletools.read_decimalnl_long:1",
+   "split": "heldout",
+   "versions": [
+    {
+     "kind": "original",
+     "code": "from pickletools import io, read_decimalnl_long\nread_decimalnl_long(io.BytesIO(b'1234L\\n56'))\nread_decimalnl_long(io.BytesIO(b'123456789012345678901234L\\n6'))",
+     "exits": 0
+    },
+    {
+     "kind": "drop_statement",
+     "code": "from pickletools import io, read_decimalnl_long\nread_decimalnl_long(io.BytesIO(b'123456789012345678901234L\\n6'))",
+     "exits": 0
+    },
+    {
+     "kind": "misspell_name",
+     "code": "from pickletools import io, read_decimalnl_long\nread_decimalnl_long(iio.BytesIO(b'1234L\\n56'))\nread_decimalnl_long(io.BytesIO(b'123456789012345678901234L\\n6'))",
+     "exits": 1
+    }
+   ]
+  },
+  {
+   "id": "difflib.SequenceMatcher.set_seqs:0",
+   "split": "heldout",
+   "versions": [
+    {
+     "kind": "original",
+     "code": "from difflib import SequenceMatcher\ns = SequenceMatcher()\ns.set_seqs('abcd', 'bcde')\ns.ratio()",
+     "exits": 0
+    },
+    {
+     "kind": "drop_statement",
+     "code": "from difflib import SequenceMatcher\ns.set_seqs('abcd', 'bcde')\ns.ratio()",
+     "exits": 1
+    },
+    {
+     "kind": "misspell_name",
+     "code": "from difflib import SequenceMatcher\nss = SequenceMatcher()\ns.set_seqs('abcd', 'bcde')\ns.ratio()",
+     "exits": 1
+    }
+   ]
+  },
+  {
+   "id": "collections.Counter.__isub__:0",
+   "split": "heldout",
+   "versions": [
+    {
+     "kind": "original",
+     "code": "from collections import Counter\nc = Counter('abbbc')\nc -= Counter('bccd')\nc",
+     "exits": 0
+    },
+    {
+     "kind": "drop_statement",
+     "code": "from collections import Counter\nc = Counter('abbbc')\nc -= Counter('bccd')",
+     "exits": 0
+    },
+    {
+     "kind": "misspell_name",
+     "code": "from collections import Counter\nc = Counter('abbbc')\nc -= Countter('bccd')\nc",
+     "exits": 1
+    }
+   ]
+  },
+  {
+   "id": "decimal.Context.logical_xor:0",
+   "split": "heldout",
+   "versions": [
+    {
+     "kind": "original",
+     "code": "from decimal import Decimal, ExtendedContext\nExtendedContext.logical_xor(Decimal('0'), Decimal('0'))\nExtendedContext.logical_xor(Decimal('0'), Decimal('1'))\nExtendedContext.logical_xor(Decimal('1'), Decimal('0'))\nExtendedContext.logical_xor(Decimal('1'), Decimal('1'))\nExtendedContext.logical_xor(Decimal('1100'), Decimal('1010'))",
+     "exits": 0
+    },
+    {
+     "kind": "drop_statement",
+     "code": "from decimal import Decimal, ExtendedContext\nExtendedContext.logical_xor(Decimal('0'), Decimal('0'))\nExtendedContext.logical_xor(Decimal('0'), Decimal('1'))\nExtendedContext.logical_xor(Decimal('1'), Decimal('0'))\nExtendedContext.logical_xor(Decimal('1'), Decimal('1'))",
+     "exits": 0
+    },
+    {
+     "kind": "misspell_name",
+     "code": "from decimal import Decimal, ExtendedContext\nExtendedContext.logical_xor(Decimal('0'), Decimal('0'))\nExtendedContext.logical_xor(Decimal('0'), Decimal('1'))\nExtendedContext.logical_xor(DDecimal('1'), Decimal('0'))\nExtendedContext.logical_xor(Decimal('1'), Decimal('1'))\nExtendedContext.logical_xor(Decimal('1100'), Decimal('1010'))",
+     "exits": 1
+    }
+   ]
+  },
+  {
+   "id": "collections.Counter.__ior__:0",
+   "split": "heldout",
+   "versions": [
+    {
+     "kind": "original",
+     "code": "from collections import Counter\nc = Counter('abbb')\nc |= Counter('bcc')\nc",
+     "exits": 0
+    },
+    {
+     "kind": "drop_statement",
+     "code": "from collections import Counter\nc = Counter('abbb')\nc |= Counter('bcc')",
+     "exits": 0
+    },
+    {
+     "kind": "misspell_name",
+     "code": "from collections import Counter\ncc = Counter('abbb')\nc |= Counter('bcc')\nc",
+     "exits": 1
+    }
+   ]
+  },
+  {
+   "id": "difflib.SequenceMatcher.set_seq2:0",
+   "split": "heldout",
+   "versions": [
+    {
+     "kind": "original",
+     "code": "from difflib import SequenceMatcher\ns = SequenceMatcher(None, 'abcd', 'bcde')\ns.ratio()\ns.set_seq2('abcd')\ns.ratio()",
+     "exits": 0
+    },
+    {
+     "kind": "drop_statement",
+     "code": "from difflib import SequenceMatcher\ns.ratio()\ns.set_seq2('abcd')\ns.ratio()",
+     "exits": 1
+    },
+    {
+     "kind": "misspell_name",
+     "code": "from difflib import SequenceMatcher\ns = SequenceMatcher(None, 'abcd', 'bcde')\nss.ratio()\ns.set_seq2('abcd')\ns.ratio()",
+     "exits": 1
+    }
+   ]
+  },
+  {
+   "id": "pickletools.read_uint2:1",
+   "split": "heldout",
+   "versions": [
+    {
+     "kind": "original",
+     "code": "from pickletools import io, read_uint2\nread_uint2(io.BytesIO(b'\\xff\\x00'))\nread_uint2(io.BytesIO(b'\\xff\\xff'))",
+     "exits": 0
+    },
+    {
+     "kind": "drop_statement",
+     "code": "from pickletools import io, read_uint2\nread_uint2(io.BytesIO(b'\\xff\\x00'))",
+     "exits": 0
+    },
+    {
+     "kind": "misspell_name",
+     "code": "from pickletools import io, read_uint2\nread_uint2(io.BytesIO(b'\\xff\\x00'))\nread_uint2(iio.BytesIO(b'\\xff\\xff'))",
+     "exits": 1
+    }
+   ]
+  },
+  {
+   "id": "difflib.Differ._fancy_replace:0",
+   "split": "heldout",
+   "versions": [
+    {
+     "kind": "original",
+     "code": "from difflib import Differ\nd = Differ()\nresults = d._fancy_replace(['abcDefghiJkl\\n'], 0, 1, ['abcdefGhijkl\\n'], 0, 1)\nprint(''.join(results), end='')",
+     "exits": 0
+    },
+    {
+     "kind": "drop_statement",
+     "code": "from difflib import Differ\nd = Differ()\nprint(''.join(results), end='')",
+     "exits": 1
+    },
+    {
+     "kind": "misspell_name",
+     "code": "from difflib import Differ\nd = Differ()\nresults = dd._fancy_replace(['abcDefghiJkl\\n'], 0, 1, ['abcdefGhijkl\\n'], 0, 1)\nprint(''.join(results), end='')",
+     "exits": 1
+    },
+    {
+     "kind": "quote_number",
+     "code": "from difflib import Differ\nd = Differ()\nresults = d._fancy_replace(['abcDefghiJkl\\n'], 0, 1, ['abcdefGhijkl\\n'], '0', 1)\nprint(''.join(results), end='')",
+     "exits": 1
+    }
+   ]
+  },
+  {
+   "id": "typing.get_protocol_members:1",
+   "split": "heldout",
+   "versions": [
+    {
+     "kind": "original",
+     "code": "from typing import Protocol, get_protocol_members\nclass P(Protocol):\n\n    def a(self) -> str:\n        ...\n    b: int\nget_protocol_members(P) == frozenset({'a', 'b'})",
+     "exits": 0
+    },
+    {
+     "kind": "drop_statement",
+     "code": "from typing import Protocol, get_protocol_members\nget_protocol_members(P) == frozenset({'a', 'b'})",
+     "exits": 1
+    },
+    {
+     "kind": "misspell_name",
+     "code": "from typing import Protocol, get_protocol_members\nclass P(Protocol):\n\n    def a(self) -> str:\n        ...\n    b: iint\nget_protocol_members(P) == frozenset({'a', 'b'})",
+     "exits": 1
+    }
+   ]
+  },
+  {
+   "id": "pickletools.read_long1:3",
+   "split": "heldout",
+   "versions": [
+    {
+     "kind": "original",
+     "code": "from pickletools import io, read_long1\nread_long1(io.BytesIO(b'\\x02\\xff\\x7f'))\nread_long1(io.BytesIO(b'\\x02\\x00\\xff'))\nread_long1(io.BytesIO(b'\\x02\\x00\\x80'))",
+     "exits": 0
+    },
+    {
+     "kind": "drop_statement",
+     "code": "from pickletools import io, read_long1\nread_long1(io.BytesIO(b'\\x02\\x00\\xff'))\nread_long1(io.BytesIO(b'\\x02\\x00\\x80'))",
+     "exits": 0
+    },
+    {
+     "kind": "misspell_name",
+     "code": "from pickletools import io, read_long1\nread_long1(iio.BytesIO(b'\\x02\\xff\\x7f'))\nread_long1(io.BytesIO(b'\\x02\\x00\\xff'))\nread_long1(io.BytesIO(b'\\x02\\x00\\x80'))",
+     "exits": 1
+    }
+   ]
+  }
+ ]
+}

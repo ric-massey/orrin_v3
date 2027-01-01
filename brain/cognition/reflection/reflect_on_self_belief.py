@@ -20,6 +20,7 @@ from brain.paths import (
     SELF_BELIEF_REVISIONS_FILE,
 )
 from brain.utils.failure_counter import record_failure
+from brain.utils.llm_gate import llm_callable_by
 _log = get_logger(__name__)
 
 NEUTRAL_REFLECT_FILE = NEUTRAL_REFLECTION_COUNT_JSON
@@ -44,7 +45,7 @@ def save_neutral_count(count: int) -> None:
         record_failure("reflect_on_self_belief.save_neutral_count", _e)
 
 
-# ── Core value evolution — symbolic first, gated_generate last resort ─────────
+# ── Core value proposal — LLM tool only ───────────────────────────────────────
 
 def evolve_core_value(self_model: dict) -> str:
     try:
@@ -56,12 +57,12 @@ def evolve_core_value(self_model: dict) -> str:
             old_values = []
             self_model["core_values"] = old_values
 
-        # Primary: derive value from causal graph (no LLM)
-        from brain.symbolic.symbolic_cognition import derive_core_value as _dcv
-        out = _dcv()
-
-        # Last resort: gated_generate
-        if not out or not out.get("value"):
+        # Only the LLM tool can propose a NEW value. The causal graph used to: it named
+        # one after its strongest edge ("look outward-driven impasse signal rises"),
+        # which is a cause-and-effect fact, not something he holds. With no LLM he
+        # keeps the values he has; propose_value_revision still revises them.
+        out: dict = {}
+        if llm_callable_by("evolve_core_value"):
             prompt = (
                 "You are an AGI designed for self-growth. "
                 "Invent a new core value (short phrase) or mutate an existing one, justify briefly.\n"
@@ -284,9 +285,9 @@ def reflect_on_self_beliefs():
             save_neutral_count(neutral_count)
 
         if neutral_count >= 3:
-            update_working_memory("🔥 Neutral streak — forcing symbolic value evolution.")
-            msg = evolve_core_value(self_model)
-            update_working_memory(msg)
+            if llm_callable_by("evolve_core_value"):
+                update_working_memory("🔥 Neutral streak — asking whether a new value is due.")
+                update_working_memory(evolve_core_value(self_model))
             save_neutral_count(0)
 
         self_model_maintenance_cycle()

@@ -21,6 +21,9 @@ from brain.loop.constants import _OUTWARD_FNS
 
 Context = Dict[str, Any]
 
+# Rolling accuracy moves a few hundredths per probe, so 0.05 gained pays 0.5.
+_GAIN_SCALE = 10.0
+
 
 def shape_cognition_reward(
     context: Context,
@@ -365,3 +368,11 @@ def shape_cognition_reward(
         record_failure("ORRIN_loop.run_cognitive_loop.23", _e)
 
     return float(reward)
+
+
+def learned_or_shaped(fn_result: Any, shaped: float, noop: bool) -> float:
+    """The final reward. A result that reports `learning_gain` (the grounding probe)
+    is paid for that gain alone, never for having run; a no-op is paid nothing."""
+    if isinstance(fn_result, dict) and "learning_gain" in fn_result:
+        return max(0.0, min(1.0, float(fn_result["learning_gain"] or 0.0) * _GAIN_SCALE))
+    return 0.0 if noop else shaped

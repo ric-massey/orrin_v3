@@ -246,6 +246,9 @@ def wipe_to_newborn(ctx: RuntimeContext) -> None:
         for p in DATA_DIR.iterdir():
             if p.name in seeds:
                 continue  # keep the newborn baseline
+            if p.name == "language" and p.is_dir():
+                _newborn.wipe_language_keep_organ(p)   # the organ outlives a life
+                continue
             try:
                 shutil.rmtree(p, ignore_errors=True) if p.is_dir() else p.unlink(missing_ok=True)
             except Exception as e:

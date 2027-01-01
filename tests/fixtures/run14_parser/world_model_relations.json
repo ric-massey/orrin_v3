@@ -1,0 +1,87 @@
+[
+ {
+  "subject": "world",
+  "predicate": "is_a",
+  "object": "totality"
+ },
+ {
+  "subject": "world",
+  "predicate": "is_a",
+  "object": "customarily"
+ },
+ {
+  "subject": "experience",
+  "predicate": "is_a",
+  "object": "commonly"
+ },
+ {
+  "subject": "concept",
+  "predicate": "is_a",
+  "object": "central"
+ },
+ {
+  "subject": "mechanics",
+  "predicate": "is_a",
+  "object": "quantum"
+ },
+ {
+  "subject": "spacetime",
+  "predicate": "is_a",
+  "object": "directly"
+ },
+ {
+  "subject": "mathematics",
+  "predicate": "is_a",
+  "object": "field"
+ },
+ {
+  "subject": "mathematics",
+  "predicate": "is_a",
+  "object": "widely"
+ },
+ {
+  "subject": "tools",
+  "predicate": "is_a",
+  "object": "really"
+ },
+ {
+  "subject": "living",
+  "predicate": "is_a",
+  "object": "daily"
+ },
+ {
+  "subject": "observatory",
+  "predicate": "is_a",
+  "object": "dashboard"
+ },
+ {
+  "subject": "lightly",
+  "predicate": "has",
+  "object": "mostly"
+ },
+ {
+  "subject": "resolve",
+  "predicate": "has",
+  "object": "mostly"
+ },
+ {
+  "subject": "machine",
+  "predicate": "is_a",
+  "object": "moderate"
+ },
+ {
+  "subject": "actually",
+  "predicate": "is_a",
+  "object": "mathematical"
+ },
+ {
+  "subject": "actually",
+  "predicate": "is_a",
+  "object": "early"
+ },
+ {
+  "subject": "actually",
+  "predicate": "is_a",
+  "object": "overdosing"
+ }
+]

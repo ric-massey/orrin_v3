@@ -80,7 +80,7 @@ def test_render_happy_path_passes_faithful_output(monkeypatch):
     import brain.cognition.language.native_lm as native_lm
     # organ returns prefix + a faithful continuation
     monkeypatch.setattr(native_lm, "generate",
-                        lambda prompt="", length=60, temperature=0.8:
+                        lambda prompt="", length=60, temperature=0.8, **kw:
                         prefix + " I felt stuck, so I searched my own files.")
     out = cr.render_from_thought(_thought())
     assert out == "I felt stuck, so I searched my own files."
@@ -92,6 +92,6 @@ def test_render_rejects_unfaithful_output(monkeypatch):
     import brain.cognition.language.native_lm as native_lm
     # fluent but unrelated → fails reconstruction → rejected (caller keeps template)
     monkeypatch.setattr(native_lm, "generate",
-                        lambda prompt="", length=60, temperature=0.8:
+                        lambda prompt="", length=60, temperature=0.8, **kw:
                         prefix + " The weather is pleasant in spring this year.")
     assert cr.render_from_thought(_thought()) is None

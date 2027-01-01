@@ -10,6 +10,7 @@ mouth now chooses a TYPED intent, each requiring a concrete referent:
 
     answer_user           — live user input (handled upstream by speech_gate)
     greet_return          — the person just came back after an absence (P3)
+    share_diary           — something that happened since he last said so
     share_artifact        — a credited effect produced this cycle / recently
     share_finding         — a recent research-typed long-memory finding
     state_blocker         — the committed goal is blocked on something nameable
@@ -157,6 +158,22 @@ def _finding_kernel(context: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     return None
 
 
+def _diary_kernel(context: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """Something that actually happened since he last said so — a diary line
+    ("I tried to write code 16 times, it wouldn't let me")."""
+    from brain.cognition.language.diary import next_entry
+    entry = next_entry("speaker")
+    if not entry:
+        return None
+    ev = entry["event"]
+    return {
+        "intent": "share_diary",
+        "seed": str(entry["line"]),
+        "referent": {"type": str(ev.get("kind") or "event"),
+                     "handle": str(ev.get("act") or ev.get("topic") or ev.get("title") or "")},
+    }
+
+
 def _blocker_kernel(context: Dict[str, Any]) -> Optional[Dict[str, Any]]:
     """The committed goal is blocked on something concrete and nameable."""
     goal = bound_goal(context)
@@ -211,7 +228,7 @@ def choose_content_kernel(context: Dict[str, Any]) -> Dict[str, Any]:
     reached only when nothing concrete exists to speak about."""
     if not isinstance(context, dict):
         return {"intent": "express_state", "seed": None, "referent": None}
-    for picker in (_reunion_kernel, _artifact_kernel, _finding_kernel,
+    for picker in (_reunion_kernel, _diary_kernel, _artifact_kernel, _finding_kernel,
                    _blocker_kernel, _question_kernel, _host_pressure_kernel):
         try:
             kernel = picker(context)

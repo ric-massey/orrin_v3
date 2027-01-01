@@ -57,6 +57,12 @@ echo "[run] Python: $PYTHON"
 echo "[run] Log:    $LOG"
 echo "[run] Build:  $ORRIN_BUILD_SHA"
 echo "[run] Cycle sleep: ${CYCLE_SLEEP}s"
+if "$PYTHON" -c "import spacy; spacy.load('en_core_web_sm')" >/dev/null 2>&1; then
+    echo "[run] Sentence parser: en_core_web_sm loaded"
+else
+    echo "[run] WARNING: sentence parser missing — fact extraction will find far less."
+    echo "[run]          Install with: $PYTHON -m spacy download en_core_web_sm"
+fi
 # E3 (Run 11 §8): the lifespan band is consumed only when a FRESH life rolls
 # (first boot after reset), so it must be set at launch time or the default
 # 1-2yr band silently wins and natural death never lands inside the run.

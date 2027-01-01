@@ -16,6 +16,39 @@ interpretation**.
 
 ---
 
+## Next-run gate: parser and meaning (2026-12-23)
+
+Added to the rows below for the next life. Tests are built from Run 14's own files
+(`tests/fixtures/run14_parser/`). `scripts/score_life.py` prints every row.
+
+| # | Observable | Run 14 | Pass |
+|---|---|---|---|
+| P1 | `is_a` objects that are an adverb, determiner or pronoun | many | 0 |
+| P2 | `related_to` share of stored relations | 58 % (116 / 201) | falls |
+| P3 | `external` / `untrusted` / `source` in `concepts.json` | present | absent |
+| P4 | neighbour topics starting with a pronoun, determiner or verb | ~half | 0 |
+| P5 | "X is a Y" from a person stored with `source=user:<id>` | 0 | every one |
+| P6 | unfamiliar words that produced "What's X?"; answers stored | 0; 0 | > 0; every answer given |
+| P7 | sentence parser loaded at boot (`parser_status.json`, boot log) | unknown | logged, loaded |
+| P8 | facts flagged as clashing | not recorded | reported; read each one |
+| G1 | accuracy of `probe_code_world` on commands never run before, against chance | never ran | above chance by ≥ 0.10 |
+| W1 | research goals failed "no URLs to fetch" while a site was rate limiting | 13 failed on HTTP 429 | 0 |
+
+**Choosing what to look into (2026-12-24, `cognition/topic_worth.py`)**
+
+| # | Observable | Run 14 | Pass |
+|---|---|---|---|
+| D1 | research goals and lookups on the old fallback-list topics | 10 of the 10 topics had research goals | 0 unless he met the topic himself |
+| D2 | declines with stated reasons (`decision_record.jsonl`) | 0 | > 0, and none without a reason |
+| D3 | research choices citing a goal, thread, aspiration, value, demand, opinion or Ric | not measured | > 50 % |
+| D4 | share of finished research that answered its question, first half of the life against second | not measured | rises |
+| D5 | cycles before the first research choice in a new life | list-fed | read it: with no list he must meet a topic first |
+
+P6 needs someone to talk to him. Say a word he will not know, answer the question, and
+ask "what is X?" later.
+
+---
+
 ## Run 14 gate (2026-10-08 — Phase B of `POST_RUN13_MASTER_PLAN_2026-10-07.md`)
 
 Built 2026-10-08 in seven clusters (`eadcaf5` … `6c9584e`); each item has a test built
@@ -167,6 +200,22 @@ and the Run 13 greens hold (Growth: ≥ 1 prediction-scored answer, rung climb c
 distinct questions, structured reuse ≥ 1). "An answer cited later" is no longer a green:
 it was topic overlap counted after the pick (F4), and is reported as `topic_recurrences`.
 
+
+**Knowledge changes what he does (BUGS #8, built 2026-12-24; for the next life).** Scored by
+`scripts/score_life.py` (`K_*` rows). Every route writes `knowledge_decisions.jsonl`: what he did
+with the knowledge, what the same code would have done without it, and the outcome once known.
+
+| Observable | Run 14 | Pass |
+|---|---|---|
+| Knowledge-changed decisions, all routes (`K_routes`, `K_changed_all_routes`) | 0 | > 0, each audited by hand (`K_changed_to_audit`): right reason, and better than the pick without it |
+| `probe_code_world` held-out accuracy (`K_probe`) | none | logged, above its own `chance`, and the concept persists across a restart |
+| Real code runs changed by a grounded prediction (`code_run`) | 0 | reported |
+| Re-asks of a confirmed answer (`K_reasks_of_a_confirmed_answer`) | 1 of 81 (computed 2026-12-24) | does not rise as confirmed answers grow |
+| Replies to Ric that use a stored answer | 0 | > 0 |
+| Drive-expectation rows (`drive_expectations.json`); drives relieved without an outcome | 0; every run | > 0; none |
+| `probe_code_world` share of picks | none | < 15 % |
+| Learning gate E9 / E6 | not built | built: both pass on held-out, see below |
+
 **What a Run 14 pass means — and does not (F12, 2026-11-02).** This gate is
 *operational*: the feed runs, memory is about his world, rewards are honest, the
 instruments work. It cannot show that Orrin learned. Code changed between every pair of
@@ -235,8 +284,47 @@ What this does not show: E5's answers are written to describe actions; Orrin's r
 answers are mostly facts about the world, and on Run 13's 17 none fires (the fixture is
 `tests/fixtures/run13/answered_questions.json`). The matcher has no sense of sign — an
 answer saying an action is *costly* would boost it if it fired — and it reads words, not
-meaning. Watch `decisions_changed` in Run 14 and audit every flip by hand. E6 and E9 are
-not built. Until one passes, "Orrin learns" is a hypothesis.
+meaning. Watch `decisions_changed` in Run 14 and audit every flip by hand. (Update
+2026-12-24: sign exists for what Ric says about an action, `action_labels.py`; the matcher
+for his own answers still has none. E6 and E9 are built, below.)
+
+**E9 and E6 are built, and both pass on held-out, 2026-12-24.** `brain/eval/e9_experience.py`,
+run with `.venv/bin/python scripts/run_e9.py` (scratch data dir). Five arms run his own code on
+the same situations: before the experience, the same experience with learning switched off
+(frozen), after it, after it in a new process (restart), and after it with the learned state
+deleted (removed). The situations are not written for the test: standard-library docstring
+programs with seeded one-edit slips, and Wikipedia articles (`scripts/build_e9_situations.py`).
+Full result (code at `615f9ea`): `docs/learning_gate/E9_heldout_2026-12-24.json`.
+
+| Held-out, 5 seeds | before | frozen | after | restart | removed | after − frozen |
+|---|---|---|---|---|---|---|
+| code: run or skip a real program (30 programs, 105 versions) | 0.537 | 0.537 | 0.817 | 0.817 | 0.537 | +0.280 [+0.219, +0.344] |
+| reading: name 4 words an unread article will use (36 articles) | 0.069 | 0.069 | 0.201 | 0.201 | 0.069 | +0.132 [+0.049, +0.215] |
+
+In the reading family the right answer also beats an answer about another subject by +0.161
+[+0.097, +0.229]. **E6:** finding a version that runs costs 191 real runs instead of 245 (−22 %,
+against a 20 % bar) at the same correctness; prediction accuracy 0.907 against 0.543 for the
+best constant guess.
+
+How it was set, so the numbers can be weighed:
+- The pass rule and situations were committed before anything was scored, and held-out was run once.
+- Dev changed the reading route twice (content words only; the answer's words ranked by how
+  often his readings use them). In between, dev passed only because the control had nothing to
+  guess from, so the controls were made stronger (58 background readings; the other-answer
+  control) and dev failed again. At the freeze, dev read: code +0.182 PASS; reading +0.117
+  [−0.017, +0.250] FAIL; E6 −17 % FAIL. Held-out came out better than dev, and E6 cleared its
+  bar by two points: treat E6 as marginal until it is repeated on new programs.
+- Two of the 33 article subjects recur; counted once each, the reading gain is +0.136 [+0.046, +0.227].
+
+What it does **not** show:
+- **The code skill is one skill.** On held-out (seed 0) he skips 36 of 40 failures made by a
+  dropped line or a misspelled name, and 0 of 8 made by a wrong number or a number turned to text. He never skipped a program that runs.
+- **The reading skill is small**: about 0.8 of 4 words, against 0.3.
+- The experience was given to him (12 probes, clean first-sentence answers). In Run 14 only 7 of
+  58 stored answers would count as answers, so a real life supplies far less.
+- It is not evidence about any life. The claim it supports is: *these two routes improve with
+  experience, keep it across a restart, and lose it when the learned state is deleted.* The
+  research-choice, reply, label and expectation routes are not in E9.
 
 ---
 
@@ -504,6 +592,33 @@ up front (this run: symbolic-only; the promoted exemplars are offline
 scrape-stitches, hence gate item (d)).
 
 ---
+
+## Run 14 result — 2026-11-03/04 life: **NOT PASSED** — Feed 🔴 · Memory 🔴 (world share) · Reward honesty 🔴 (B24) · learning contract ✅ as built
+
+Build `9d7d1fc`, symbolic-only, 14,671 cycles, one segment. **Killed at ~23.9 h of a
+27.8 h life by the host**: the Claude desktop app switched account and stopped every
+terminal it hosted, Orrin's included; no cleanup ran. Verdict, measurements and the
+fix list: `docs/Behavioral Evaluation & Runtime Diagnostics/demo_runs/2026-11-03-run/DEMO_RUN_2026-11-03.md`.
+
+| Row | Run 13 | Run 14 | |
+|---|---|---|---|
+| B11 orphan repairs / waiting-goal focus / resolved predictions | 18 / 53–78 % / 3 | 0 / 0 % / 5 | ✅ |
+| B11 characterize share of WAL rows | 96 % | 42.6 % | 🔴 |
+| B20, B13, B6 neighbours, B14, B22, B27, B28 | | all pass | ✅ |
+| B6 longest daemon silence (`[step_exec]`; the compacted WAL cannot show it) | 247 min | 61.0 min | 🔴 |
+| B7 research no-op / B5 max round / B4 junk concepts | 95 % / 21 / many | ~86 % / 7 / ~25 of 60 | 🔴 |
+| B1/B3 self-log summaries / own-file perceptions | 74 % / 32 | 4.1 % / 0 | ✅ |
+| B3 world findings share | 2.8 % | **7.3 %** | 🔴 |
+| B8, B15, B16, B17, B23 | | pass | ✅ |
+| B24 top rule hits per cycle | ~7.2 | 8.29 | 🔴 |
+| B10 breaker / B9 pumps per hour | 48 % / ~170 | 33 % / 621 (each +0.003) | 🔴 |
+| B25, B26 | | pass | ✅ |
+| F1, F2, F3, R1 | | pass | ✅ |
+| A1 answer-informed / changed | — | 1 / 0 | reported |
+
+B2 and B19 were not measured; B18 was not reached (no natural death). The transformer
+began this life at step 0 (the 2026-11-02 smoke lives overwrote it); fixed with this
+capture, `tests/brain/test_data_dir_isolation.py`.
 
 ## Run 13 result — 2026-10-06/08 life: **NOT PASSED** — Lifecycle ✅ · Health ✅ · **Growth ✅ (first time)** · Feed 🔴 · Honesty 🔴 · Skeptic 🔴
 

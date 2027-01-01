@@ -122,9 +122,21 @@ def reset_bands_for_resize(reason: str = "") -> None:
     log_private(f"[body_sense] re-baselining body after resize ({reason}) — partial infancy")
 
 
-def read_vitals() -> Dict[str, float]:
-    """Read raw process vitals. Returns dict with rss_mb, fd_pct, cpu_util, latency_ms."""
+def read_vitals(context: Dict[str, Any] | None = None) -> Dict[str, float]:
+    """Read raw process vitals: rss_mb, fd_pct, cpu_util, and latency_ms.
+
+    latency_ms is the previous cycle's think() duration, which only the loop knows,
+    so it is read from `context["last_cycle_duration"]`. It is omitted when unknown
+    (the first cycle). Every vital in _BAND_SPECS must be supplied here: one that
+    never arrives keeps in_infancy() true, and the felt body silent, for a whole life."""
     vitals: Dict[str, float] = {}
+
+    try:
+        cycle_s = float((context or {}).get("last_cycle_duration") or 0.0)
+    except (TypeError, ValueError):  # intentional: malformed persisted value → unknown
+        cycle_s = 0.0
+    if cycle_s > 0.0:
+        vitals["latency_ms"] = cycle_s * 1000.0
 
     # RSS via resource module (POSIX fallback when psutil is unavailable)
     try:
@@ -354,7 +366,7 @@ def update_body_sense(context: Dict[str, Any]) -> Dict[str, Any]:
     Writes body_sense to context and persists to BODY_SENSE_FILE.
     Returns the body_sense dict.
     """
-    vitals = read_vitals()
+    vitals = read_vitals(context)
     felt   = compute_body_states(vitals)
 
     # Load prior body_sense to carry streak counter forward
@@ -404,6 +416,7 @@ def update_body_sense(context: Dict[str, Any]) -> Dict[str, Any]:
             "rss_mb": round(vitals.get("rss_mb", 0.0), 1),
             "cpu_util": round(vitals.get("cpu_util", 0.0), 3),
             "fd_pct": round(vitals.get("fd_pct", 0.0), 3),
+            "latency_ms": round(vitals.get("latency_ms", 0.0), 1),
             "phase": body_sense["phase"],
             "states": felt,
             "last_fn": context.get("last_function_chosen"),

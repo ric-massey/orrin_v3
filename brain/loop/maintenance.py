@@ -325,6 +325,10 @@ def periodic_housekeeping(context: Context) -> Context:
         except Exception as _e:
             record_failure("ORRIN_loop.run_cognitive_loop.41", _e)
 
+    if cycle_num > 0 and cycle_num % 25 == 0:
+        from brain.cognition.diary import write_due_entries
+        write_due_entries()   # polls the clock; writes once per finished hour
+
     if cycle_num > 0 and cycle_num % 100 == 0:
         try:
             _dump_failure_summary()

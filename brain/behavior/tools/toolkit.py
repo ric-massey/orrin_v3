@@ -26,10 +26,10 @@ from brain.paths import (
     TOOL_CATALOG_JSON,
     TOOL_REQUESTS_FILE,
     WORKING_MEMORY_FILE,
-    ROOT_DIR,                                            # cwd for sandbox so imports resolve
     ensure_files,
 )
 from brain.utils.timeutils import now_iso_z
+from brain.utils.polite_http import USER_AGENT
 
 # Set once after the first web_search call finds no SERPER_API_KEY, so the
 # expected "key not set" state is noted a single time rather than per call.
@@ -150,8 +150,16 @@ def execute_python_code(code_string: str, *, timeout: float = 5.0, cwd: str | No
         "returncode": int
       }
     """
-    # run in repo root so absolute/relative imports like `from think...` work
-    res = run_python(code_string, timeout=timeout, cwd=cwd or str(ROOT_DIR))
+    # What earlier runs taught is asked first (BUGS #8). A confident failure
+    # prediction skips the run and tells the caller which features to revise.
+    from brain.cognition.grounding.code_world import _consult, _learn_from_run
+    advice = _consult(code_string)
+    if advice["skip"]:
+        log_activity(f"Skipped a code run: {advice['reason']}")
+        return {"success": False, "skipped": True, "error": advice["reason"], "output": "",
+                "stderr": advice["reason"], "returncode": None}
+    res = run_python(code_string, timeout=timeout, cwd=cwd)
+    _learn_from_run(code_string, res, advice)
     ok = bool(res.get("ok"))
     out = {
         "success": ok,
@@ -256,7 +264,7 @@ def scrape_text(url: str) -> str:
     resp = _http_with_retries(
         "GET",
         url,
-        headers={"User-Agent": "OrrinBot/1.0 (ethical AGI; contact: ric.massey@gmail.com)"},
+        headers={"User-Agent": USER_AGENT},
         timeout=12,
     )
     resp.raise_for_status()

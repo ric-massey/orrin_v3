@@ -20,7 +20,7 @@ as success. Still grounded: every weight moves only toward what actually happene
 from __future__ import annotations
 
 import math
-from typing import Dict, Iterable, List
+from typing import Any, Dict, Iterable, List
 
 
 class GroundedConcept:
@@ -64,6 +64,27 @@ class GroundedConcept:
             w = self._w.get(f, 0.0)
             self._w[f] = w + self.lr * err - self.l2 * w
         # L2 only nudges weights of features actually present (cheap, keeps the map small).
+
+    # ── persistence (the learned state survives a restart) ───────────────────
+    def to_dict(self) -> Dict[str, Any]:
+        return {"name": self.name, "lr": self.lr, "l2": self.l2, "bias": self._bias,
+                "w": dict(self._w), "seen": dict(self._seen), "episodes": self.episodes}
+
+    @classmethod
+    def from_dict(cls, data: Dict[str, Any]) -> "GroundedConcept":
+        c = cls(str(data.get("name") or "command_succeeds"),
+                lr=float(data.get("lr", 0.3)), l2=float(data.get("l2", 1e-4)))
+        c._bias = float(data.get("bias", 0.0))
+        c._w = {str(k): float(v) for k, v in (data.get("w") or {}).items()}
+        c._seen = {str(k): int(v) for k, v in (data.get("seen") or {}).items()}
+        c.episodes = int(data.get("episodes", 0))
+        return c
+
+    def failure_signs(self, features: Iterable[str], min_evidence: int) -> List[str]:
+        """The present features that argue for failure on enough real outcomes. Empty
+        means a low prediction rests on the base rate or on thin evidence."""
+        return sorted(f for f in set(features)
+                      if self._w.get(f, 0.0) < 0 and self._seen.get(f, 0) >= min_evidence)
 
     # ── introspection (the concept is a SIGNATURE, not a string) ──────────────
     def signature(self, min_evidence: int = 2) -> Dict[str, Dict[str, float]]:

@@ -150,6 +150,8 @@ class ScoreInputs:
     # decision, and the candidate its answer describes (brain/cognition/answer_use.py).
     answer_row: Optional[Dict[str, Any]] = None
     answer_boost: Dict[str, float] = field(default_factory=dict)
+    # Signed terms learned from outcomes, by route (selection/knowledge_terms.py).
+    knowledge: Dict[str, Dict[str, float]] = field(default_factory=dict)
 
 
 def score_candidates(
@@ -320,7 +322,8 @@ def score_candidates(
                     s_boredom -= _W_BOREDOM_CAT * (_think_share - 0.6)
 
         s_answer = _W_ANSWER * float(si.answer_boost.get(name, 0.0))
-        total = s_answer + (w_dir * s_dir) + (w_goal * s_goal) + (w_emo * s_emo) + (w_novel * s_nov) + (w_band * s_band) + (w_drive * s_drv) + s_attn + s_energy + s_help + s_emo_route + s_chain + s_neuro + s_emo_mode + s_outward + s_reach + s_type_recruit + s_goal_recruit + s_goal_lens + s_recruit + s_explore + s_satiety + s_curio + s_evc + s_workspace + s_uncon_damp + s_value + s_boredom
+        s_know = sum(t.get(name, 0.0) for t in si.knowledge.values())
+        total = s_answer + s_know + (w_dir * s_dir) + (w_goal * s_goal) + (w_emo * s_emo) + (w_novel * s_nov) + (w_band * s_band) + (w_drive * s_drv) + s_attn + s_energy + s_help + s_emo_route + s_chain + s_neuro + s_emo_mode + s_outward + s_reach + s_type_recruit + s_goal_recruit + s_goal_lens + s_recruit + s_explore + s_satiety + s_curio + s_evc + s_workspace + s_uncon_damp + s_value + s_boredom
 
         # A4 (RUN4_FIX_PLAN §1.3, S9): the multiplicative scaler is KEPT as the
         # secondary nudge behind Fix 1's additive term. For a MATURE action, the
@@ -483,7 +486,7 @@ def score_candidates(
             except Exception as exc:
                 record_failure("select_function.fn_suppression", exc)
 
-        scored.append((name, total, {"dir": s_dir, "goal": s_goal, "emo": s_emo, "novel": s_nov, "band": s_band, "drive": s_drv, "attn": s_attn, "energy": s_energy, "help": s_help, "emo_route": s_emo_route, "chain": s_chain, "neuro": s_neuro, "emo_mode": s_emo_mode, "outward": s_outward, "goal_recruit": s_goal_recruit, "goal_lens": s_goal_lens, "explore": s_explore, "exploit": s_exploit, "satiety": s_satiety, "value": s_value, "answer": s_answer}))
+        scored.append((name, total, {"dir": s_dir, "goal": s_goal, "emo": s_emo, "novel": s_nov, "band": s_band, "drive": s_drv, "attn": s_attn, "energy": s_energy, "help": s_help, "emo_route": s_emo_route, "chain": s_chain, "neuro": s_neuro, "emo_mode": s_emo_mode, "outward": s_outward, "goal_recruit": s_goal_recruit, "goal_lens": s_goal_lens, "explore": s_explore, "exploit": s_exploit, "satiety": s_satiety, "value": s_value, "answer": s_answer, "knowledge": s_know}))
 
     return scored
 

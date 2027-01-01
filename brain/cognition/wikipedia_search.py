@@ -5,15 +5,12 @@ from brain.core.runtime_log import get_logger
 
 import json
 import re
-import ssl
 import time
 import urllib.parse
-import urllib.request
 from typing import Dict, Any, Optional
 
-from brain.paths import THREADS_FILE
-from brain.utils.json_utils import load_json
 from brain.utils.log import log_activity, log_private
+from brain.cognition.web_fetch import WebRefused, _get
 from brain.cog_memory.long_memory import update_long_memory
 from brain.utils.content_quarantine import quarantine_text, quarantine_extra
 from brain.utils.failure_counter import record_failure
@@ -22,36 +19,38 @@ _log = get_logger(__name__)
 _LAST_WIKI_TS: float = 0.0
 _MIN_INTERVAL_S: float = 300.0  # at most every 5 minutes
 _STRIP_TAGS = re.compile(r'<[^>]+>')
-_UA = "Orrin/1.0 (educational AI; https://github.com)"
-
-# Prefer certifi's bundle (macOS Python often lacks system root certs —
-# DATA_FILE_AUDIT 2026-06-11 §7: every _wiki_opensearch call failed with
-# CERTIFICATE_VERIFY_FAILED); without it, keep full verification (fail closed).
-_SSL_CTX = ssl.create_default_context()
-try:
-    import certifi
-    _SSL_CTX = ssl.create_default_context(cafile=certifi.where())
-except ImportError:
-    _log.warning(
-        "certifi not installed; using system cert store with full TLS verification. "
-        "If wiki lookups fail with certificate errors, install certifi — "
-        "verification will not be disabled."
-    )
 
 
-def wikipedia_search(context: Dict[str, Any] = None) -> str:
+def wikipedia_resting() -> bool:
+    """wikipedia_search is inside its own rest interval, so picking it does nothing."""
+    return time.time() - _LAST_WIKI_TS < _MIN_INTERVAL_S
+
+
+def wikipedia_search(context: Dict[str, Any] = None) -> Any:
     """Look up a Wikipedia article driven by current exploration_drive or active threads."""
     global _LAST_WIKI_TS
     now = time.time()
     if now - _LAST_WIKI_TS < _MIN_INTERVAL_S:
         return "Already searched Wikipedia recently — waiting before looking again."
 
+    from brain.cognition.findings import ANSWERED, findings_about
+    from brain.cognition.topic_worth import note_answer, withdraw
     context = context or {}
     query = _pick_query(context)
+    _LAST_WIKI_TS = now   # a lookup that finds nothing rests too
     if not query:
-        return "No query formed for Wikipedia."
+        return {"changed": False, "declined": True,
+                "reason": context.pop("_topic_declined", "") or "no topic worth looking into"}
 
-    result = _wiki_summary(query)
+    try:
+        result = _wiki_summary(query)
+    except WebRefused as exc:
+        withdraw(query, str(exc))
+        return "Wikipedia is refusing requests right now — waiting before looking again."
+    from brain.cognition.web_research import _record_topic_attempt, _settle_topic
+    _record_topic_attempt(query, success=bool(result))
+    learned, _facts = findings_about(query, result["summary"], "web:wikipedia") if result else (0.0, [])
+    note_answer(query, learned >= ANSWERED, actions=("wikipedia_search",))
     if not result:
         return f"Wikipedia had nothing for '{query}'."
 
@@ -70,19 +69,21 @@ def wikipedia_search(context: Dict[str, Any] = None) -> str:
     try:
         from brain.cognition.knowledge_graph import observe as _kg_observe
         _kg_observe(
-            f"{result['title']} {result['summary'][:1200]}",
-            source="wikipedia",
+            f"{result['title']}.\n{result['summary'][:1200]}",
+            source=f"web:wikipedia:{result['title']}",
             context=context,
         )
     except Exception as _e:
         record_failure("wikipedia_search.knowledge_graph", _e)
 
-    _LAST_WIKI_TS = now
     log_activity(f"[wikipedia_search] {result['title']}")
     text = f"Wikipedia on '{result['title']}': {result['summary'][:200]}"
     try:
         from brain.cognition.exploration_value import ReachOutcome, record_reach_outcome
-        gain = record_reach_outcome("wikipedia_search", text, None, context)
+        gain = record_reach_outcome("wikipedia_search", text, learned, context)
+        _settle_topic(context, gain)
+        from brain.cognition.answer_predictions import _note_reading
+        _note_reading(query, str(result["summary"]))
         context["_last_reach_outcome"] = ReachOutcome(
             "world", acted=True, is_external=True, info_gain=gain,
             created_memory=True, satisfied_curiosity=gain > 0.0,
@@ -94,40 +95,11 @@ def wikipedia_search(context: Dict[str, Any] = None) -> str:
 
 
 def _pick_query(context: Dict[str, Any]) -> str:
-    # Internal-state strings (self-prompts like "🌓 Shadow question: …", goal
-    # titles with dates, provenance wrappers) must never become lookup terms —
-    # same gates as web_research (FINDINGS 2026-06-12 data sweep §3/§10).
-    from brain.cognition.web_research import _is_concrete_topic, _is_external_subject
-
-    # Active thread titles first
-    try:
-        threads = load_json(THREADS_FILE, default_type=list) or []
-        for t in threads:
-            if isinstance(t, dict) and t.get("status") == "alive":
-                title = (t.get("title") or "").strip()
-                if title and _is_concrete_topic(title) and _is_external_subject(title):
-                    return title[:80]
-    except Exception as _e:
-        record_failure("wikipedia_search._pick_query", _e)
-
-    # Questions in working memory
-    wm = context.get("working_memory") or []
-    for e in reversed(wm[-8:]):
-        content = str(e.get("content", e) if isinstance(e, dict) else e)
-        if "?" in content and 10 < len(content) < 200:
-            q = content.replace("?", "").strip()
-            if len(q) > 5 and _is_concrete_topic(q) and _is_external_subject(q):
-                return q[:80]
-
-    # Core values as fallback
-    self_model = context.get("self_model") or {}
-    for v in (self_model.get("core_values") or [])[:1]:
-        val = v.get("value", v) if isinstance(v, dict) else str(v)
-        val = str(val).strip()
-        if val and _is_concrete_topic(val) and _is_external_subject(val):
-            return val[:60]
-
-    return ""
+    """research_topic's own choice of subject, sharing its recently-tried cache. This used
+    to fall back to his first core value: Run 14 got the "Growth" article 31 times and
+    955 failed lookups."""
+    from brain.cognition.web_research import _pick_topic
+    return _pick_topic(context, "wikipedia_search")
 
 
 def _wiki_summary(query: str, timeout: int = 8) -> Optional[Dict]:
@@ -135,12 +107,13 @@ def _wiki_summary(query: str, timeout: int = 8) -> Optional[Dict]:
     slug = urllib.parse.quote(query.replace(" ", "_"))
     url = f"https://en.wikipedia.org/api/rest_v1/page/summary/{slug}"
     try:
-        req = urllib.request.Request(url, headers={"User-Agent": _UA})
-        with urllib.request.urlopen(req, timeout=timeout, context=_SSL_CTX) as resp:
-            data = json.loads(resp.read())
+        raw = _get(url, timeout=timeout)
+        data = json.loads(raw) if raw else {}
         extract = data.get("extract", "")
         if extract:
             return {"title": data.get("title", query), "summary": extract[:600]}
+    except WebRefused:
+        raise
     except Exception as e:
         log_private(f"[wikipedia_search] direct lookup failed '{query}': {e}")
 
@@ -155,9 +128,8 @@ def _wiki_opensearch(query: str, timeout: int = 8) -> Optional[Dict]:
             f"https://en.wikipedia.org/w/api.php"
             f"?action=query&list=search&srsearch={q}&format=json&srlimit=1"
         )
-        req = urllib.request.Request(url, headers={"User-Agent": _UA})
-        with urllib.request.urlopen(req, timeout=timeout, context=_SSL_CTX) as resp:
-            data = json.loads(resp.read())
+        raw = _get(url, timeout=timeout)
+        data = json.loads(raw) if raw else {}
         results = data.get("query", {}).get("search", [])
         if not results:
             return None
@@ -171,6 +143,8 @@ def _wiki_opensearch(query: str, timeout: int = 8) -> Optional[Dict]:
                 log_private(f"[wikipedia_search] opensearch match '{title}' irrelevant to '{query}' — discarded")
                 return None
             return {"title": title, "summary": snippet[:400]}
+    except WebRefused:
+        raise
     except Exception as _e:
         record_failure("wikipedia_search._wiki_opensearch", _e)
     return None

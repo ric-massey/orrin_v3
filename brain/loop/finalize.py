@@ -154,6 +154,8 @@ def finalize_cycle(context: Context, result: Any, reward: Any, affect_state: Any
     _ran = context.get("_step_outcome")
     if isinstance(_ran, dict) and _ran.get("fn") and _ran.get("cycle") == context.get("_cycle_index"):
         _cycle_fn = str(_ran["fn"])
+    if context.pop("_declined_this_cycle", False):
+        _cycle_fn = ""      # nothing ran: no plasticity, demand relief or outward credit
     # Expose the chosen function so finalize.py's outward reward scorer can read it.
     context["last_function_chosen"] = _cycle_fn
 
@@ -192,9 +194,17 @@ def finalize_cycle(context: Context, result: Any, reward: Any, affect_state: Any
         record_failure("ORRIN_loop.drive_satisfy", _dse)
     try:
         from brain.motivation import substrate as _motiv_mod
-        _motiv_mod.evaluate_cycle_satisfaction(_cycle_fn, reward)
+        _relief = _motiv_mod.evaluate_cycle_satisfaction(_cycle_fn, context)
+        if _relief:
+            from brain.cognition.topic_worth import note_relief
+            note_relief(_cycle_fn, _relief)
     except Exception as _mse:
         record_failure("ORRIN_loop.motivation_satisfy", _mse)
+    try:
+        from brain.think.think_utils.selection.knowledge_terms import settle as _settle_knowledge
+        _settle_knowledge(context)
+    except Exception as _ke:
+        record_failure("ORRIN_loop.knowledge_settle", _ke)
     # Meta-controller threshold bandit: record outcome so UCB1 can adapt
     try:
         arm_id = context.get("_meta_ctrl_arm")
@@ -509,7 +519,7 @@ def persist_and_periodic(context: Context, _goals_api: Any, _mem_daemon: Any, _e
         _lang_user = bool((context.get("latest_user_input") or "").strip())
         if (not _lang_user) and get_cycle_count() % 100 == 0:
             from brain.cognition.language.acquisition import consolidate_language as _cl
-            _cl(steps=12)
+            _cl(steps=24)
 
         # Roll completed short-term goals up into the long-term aspirations
         # they serve, and protect those aspirations from being lost or

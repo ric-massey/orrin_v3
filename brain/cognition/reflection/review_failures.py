@@ -24,6 +24,7 @@ import re
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Set
 
+from brain.cognition.incident_review import review_incidents
 from brain.utils.json_utils import load_json, save_json
 from brain.utils.log import log_activity
 from brain.paths import DATA_DIR, LONG_MEMORY_FILE
@@ -92,6 +93,8 @@ def review_failures(context: Optional[Dict[str, Any]] = None) -> str:
     clustered failures' UUIDs). Runs only when >= _TRIGGER_DELTA new failures
     have accumulated since the last review.
     """
+    review_incidents(context)
+
     long_mem = load_json(LONG_MEMORY_FILE, default_type=list) or []
     failures = _failure_entries(long_mem)
     state = load_json(_REVIEW_STATE_FILE, default_type=dict) or {}

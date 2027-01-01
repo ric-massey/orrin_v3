@@ -28,6 +28,22 @@ from brain.utils.failure_counter import record_failure
 _log = get_logger(__name__)
 
 
+# Replies whose words follow from their thought (a diary event, the topic asked
+# about). Other replies carry content the thought object doesn't hold, so as
+# practice they would only teach noise and blur the gate's measurement.
+_PRACTISED_REPLIES = ("diary", "ask_term")
+
+
+def _practise(plan: Dict[str, Any], comprehension: Dict[str, Any], reply: str) -> None:
+    if plan.get("response_type") not in _PRACTISED_REPLIES or comprehension.get("term_quote"):
+        return
+    try:
+        from brain.cognition.language.practice import record, thought_from_plan
+        record(thought_from_plan(plan, comprehension), reply)
+    except Exception as _pe:
+        record_failure("speech_generator.practise", _pe)
+
+
 def generate_speech(
     user_input:    str,
     inner:         str,
@@ -60,6 +76,12 @@ def generate_speech(
             f"[speech] S1 intent={comprehension['intent']} "
             f"topics={comprehension['topics'][:3]}"
         )
+
+        # What this message taught, and any word in it he has no fact about.
+        from brain.cognition.term_learning import note_asked, prepare_turn
+        turn = prepare_turn(user_input, context)
+        comprehension.update(confirm_fact=turn["confirm"], unknown_term=turn["ask"],
+                             term_quote=turn["quote"], known_definition=turn["known"])
 
         # ── Stage 2: Memory Retrieval ─────────────────────────────────────────
         if memories is None:
@@ -107,13 +129,33 @@ def generate_speech(
         # Gated on maturity + a symbolic coherence check (see voice.lm_draft). A
         # no-op until schooling makes the organ fluent; then he speaks in his own
         # learned voice, with the template reply as the safe fallback.
-        try:
-            from brain.cognition.language.voice import lm_draft
-            own = lm_draft(context, plan, comprehension)
-            if own:
-                reply = own
-        except Exception as _ve:
-            record_failure("speech_generator.generate_speech.2", _ve)
+        own = ""
+        if isinstance(plan.get("diary_event"), dict):
+            # A diary reply in his own words once the organ's gate is open.
+            try:
+                from brain.cognition.language.diary import in_his_words
+                said = in_his_words(plan["diary_event"], reply)
+                if said["voice"] == "own":
+                    own = reply = said["line"]
+            except Exception as _de:
+                record_failure("speech_generator.diary_own_words", _de)
+        # These two carry one exact word or fact; a paraphrase would lose it.
+        if not own and plan["response_type"] not in ("ask_term", "confirm_fact"):
+            try:
+                from brain.cognition.language.voice import lm_draft
+                own = lm_draft(context, plan, comprehension)
+                if own:
+                    reply = own
+            except Exception as _ve:
+                record_failure("speech_generator.generate_speech.2", _ve)
+
+        # Practice: what he said (from the templates) becomes a sentence the
+        # native organ learns to say from the same thought.
+        if not own:
+            _practise(plan, comprehension, reply)
+
+        if plan["response_type"] == "ask_term":
+            note_asked(turn["ask"], context)
 
         # Stash plan + comprehension on context so speak_text can log them
         context["_last_speech_plan"]          = plan

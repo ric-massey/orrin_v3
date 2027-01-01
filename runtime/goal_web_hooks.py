@@ -10,6 +10,10 @@ from pathlib import Path
 
 _log = logging.getLogger(__name__)
 
+# Goal steps run on worker threads, so they can wait out a refusal (Run 14: 0-37 s).
+_SEARCH_PATIENCE_S = 45.0
+_PAGE_PATIENCE_S = 20.0
+
 _EMOTION_STATE_PATH = Path(__file__).resolve().parent.parent / "brain" / "data" / "emotion_state.json"
 
 
@@ -33,7 +37,8 @@ def get_emotional_state() -> dict:
 def goal_web_search(query: str, k: int = 5) -> list:
     """web_search(query, k) -> [{"title","url","snippet"}].
     Serper when a key is configured; otherwise Wikipedia article search — the
-    same capability the conscious lane already uses."""
+    same capability the conscious lane already uses. [] means the search ran and found
+    nothing; no answer raises (WebRefused when the site is refusing), so the step retries."""
     results: list = []
     try:
         from brain.behavior.tools.toolkit import web_search as _serper
@@ -49,28 +54,25 @@ def goal_web_search(query: str, k: int = 5) -> list:
         _log.warning("goal web_search (serper) failed: %s", _e)
     if results:
         return results
-    try:
-        import json as _json
-        import urllib.parse as _up
-        from brain.cognition.web_fetch import _get
-        q = _up.quote(str(query))
-        raw = _get(
-            "https://en.wikipedia.org/w/api.php"
-            f"?action=query&list=search&srsearch={q}&format=json"
-            f"&srlimit={max(1, int(k))}"
-        )
-        if raw:
-            for r in (_json.loads(raw).get("query") or {}).get("search") or []:
-                title = str(r.get("title") or "").strip()
-                if title:
-                    results.append({
-                        "title": title,
-                        "url": "https://en.wikipedia.org/wiki/"
-                               + _up.quote(title.replace(" ", "_")),
-                        "snippet": str(r.get("snippet") or ""),
-                    })
-    except Exception as _e:
-        _log.warning("goal web_search (wikipedia) failed: %s", _e)
+    import json as _json
+    import urllib.parse as _up
+    from brain.cognition.web_fetch import _get
+    raw = _get(
+        "https://en.wikipedia.org/w/api.php"
+        f"?action=query&list=search&srsearch={_up.quote(str(query))}&format=json"
+        f"&srlimit={max(1, int(k))}",
+        patience=_SEARCH_PATIENCE_S,
+    )
+    if raw is None:
+        raise RuntimeError("Wikipedia search gave no answer")
+    for r in (_json.loads(raw).get("query") or {}).get("search") or []:
+        title = str(r.get("title") or "").strip()
+        if title:
+            results.append({
+                "title": title,
+                "url": "https://en.wikipedia.org/wiki/" + _up.quote(title.replace(" ", "_")),
+                "snippet": str(r.get("snippet") or ""),
+            })
     return results
 
 
@@ -78,7 +80,7 @@ def goal_web_fetch(url: str, timeout: int | None = None) -> str:
     """Fetch a URL to plaintext for the research memo synthesizer (source
     material — the ledger's gates decide credit)."""
     from brain.cognition.web_fetch import _get, _html_to_text
-    raw = _get(str(url), timeout=int(timeout or 12))
+    raw = _get(str(url), timeout=int(timeout or 12), patience=_PAGE_PATIENCE_S)
     if not raw:
         return ""
     try:

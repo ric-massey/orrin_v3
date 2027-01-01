@@ -26,7 +26,10 @@ from brain.cognition.intrinsic_helpers import (
 )
 from brain.cognition.intrinsic_objectives import objective_pressure, _serves_aspiration
 from brain.utils.felt_lexicon import felt_label
-from brain.utils.topic_clean import clean_topic, is_junk_topic, own_titles
+from brain.cognition.fact_trust import usable
+from brain.cognition.language.parse import topic_phrase
+from brain.utils.topic_clean import own_titles, world_subject
+from brain.cognition.answer_topics import _RUNGS, _closed_rungs, _followups, _next_question, _stored
 
 
 def _rounds_exhausted(title: str) -> bool:
@@ -58,12 +61,12 @@ def _concept_deepening_goals(limit: int = 4) -> List[Dict]:
         for e in (g.get("entities") or {}).values():
             if not isinstance(e, dict) or e.get("type") != "concept":
                 continue
-            if float(e.get("confidence", 0) or 0) < 0.45:
+            if not usable(e):       # unconfirmed: kept in the graph, not researched
                 continue
             name = _strip_goal_scaffold(str(e.get("name", "")))
             if len(name) <= 3 or not _acceptable_goal_subject(name):
                 continue
-            if is_junk_topic(name, own_titles()):   # B4: chrome / fragments / own titles
+            if topic_phrase(name) is None:   # B4: chrome / fragments / own titles
                 continue
             key = name.lower()
             if key in seen:
@@ -110,13 +113,13 @@ def _concept_deepening_goals(limit: int = 4) -> List[Dict]:
         def _deepening_question(name: str) -> str:
             gap = gap_by_name.get(name, 0.5)
             if gap > 0.7:
-                return f"What actually is {name}, beyond the mentions I keep seeing?"
+                return _RUNGS[0].format(name)
             if gap > 0.4:
-                return f"What about {name} do I still not understand?"
+                return _RUNGS[1].format(name)
             # Run 12 §5 item 2: a well-covered topic asks what my notes MISS — scoreable
             # against prior claims. "What did I get wrong" was unanswerable symbolically
             # (a fetched definition can't correct a belief), so every stamp was hollow.
-            return f"What is there about {name} that my earlier notes on it are missing?"
+            return _RUNGS[2].format(name)
         return [
             _mk_goal(
                 f"Understand {name} more deeply",
@@ -505,16 +508,21 @@ _DEFINITIONAL_PREDICATES = frozenset({
     "is defined as", "is called", "is a type of", "is part of"})
 _CLAIMS_SCAN = 20
 _NEIGHBOUR_MAX_WORDS = 4
+# A real subject comes up again in what he read; a clause fragment is there once
+# (Run 14: "He repeatedly", "may specifically", "you end up showing").
+_NEIGHBOUR_MIN_NAMED = 3
 
 
-def _neighbour_topics(scan: int = _CLAIMS_SCAN) -> List[str]:
+def _neighbour_topics(scan: int = _CLAIMS_SCAN, goal_id: str = "") -> List[str]:
     """Clean subjects of definitional relations in the newest claims files that
-    are NOT the subject the claim's own question asked about. Newest first."""
+    are NOT the subject the claim's own question asked about. Newest first.
+    `goal_id` limits it to what that goal read."""
     import json as _json
     from brain.paths import GOALS_DIR
     from brain.utils.subject_terms import mentions, subject_terms
     try:
-        files = sorted((GOALS_DIR / "artifacts").glob("*/claims.json"),
+        where = re.sub(r"[^A-Za-z0-9_-]+", "-", goal_id)[:64] if goal_id else "*"
+        files = sorted((GOALS_DIR / "artifacts").glob(f"{where}/claims.json"),
                        key=lambda p: p.stat().st_mtime, reverse=True)[:scan]
     except OSError:
         return []
@@ -532,7 +540,9 @@ def _neighbour_topics(scan: int = _CLAIMS_SCAN) -> List[str]:
                 continue
             if str(r.get("predicate") or "").lower() not in _DEFINITIONAL_PREDICATES:
                 continue
-            name = clean_topic(str(r.get("subject") or ""), own, strict=True)
+            if int(r.get("named", _NEIGHBOUR_MIN_NAMED)) < _NEIGHBOUR_MIN_NAMED:
+                continue   # claims written before the count existed pass
+            name = topic_phrase(r.get("subject"), own)
             if not name or len(name.split()) > _NEIGHBOUR_MAX_WORDS:
                 continue
             if asked and mentions(asked, name):
@@ -565,30 +575,148 @@ def _neighbour_topic_goals(limit: int = 2) -> List[Dict]:
     return out
 
 
-def _seed_topic_goals(limit: int = 2) -> List[Dict]:
-    """B6 bootstrap (smoke life 2026-10-08): a newborn life has no claims and an
-    almost empty knowledge graph, so neighbour/concept generators offer nothing
-    and the daemon lane sat silent for the whole 2,000-cycle smoke life. When the
-    pool holds no research candidate, propose research on the curated starter
-    topics (web_research's fallback list) directly, appetite-weighted — the
-    daemon gets work without waiting for research_topic to be picked."""
-    from brain.cognition.intrinsic_helpers import topic_appetite
-    from brain.cognition.web_research import _INTERESTING_FALLBACKS
-    scored = [(t, topic_appetite(f"Understand {t} more deeply")) for t in _INTERESTING_FALLBACKS]
+def _answer_followup_goals(limit: int = 1) -> List[Dict]:
+    """The next topic a confirmed answer opened (answer_topics._followups). One per
+    pass: a chain of follow-ups must not crowd out every other source of topics."""
+    from brain.cognition.web_research import _topic_recently_tried
     out: List[Dict] = []
-    for topic in _weighted_sample(scored, limit):
-        out.append(_mk_goal(
+    for topic, row in _followups():
+        if _topic_recently_tried(topic) or not _acceptable_goal_subject(topic):
+            continue
+        goal = _mk_goal(
             f"Understand {topic} more deeply",
-            f"A starting topic: find out what is actually known about {topic} and "
-            f"write the sourced finding to long memory.",
+            f"My answer \"{str(row.get('answer') or '')[:120]}\" uses {topic}, which I have no "
+            f"answer on. Find out what {topic} actually is and write the finding to long memory.",
             driven_by="world_knowledge",
             milestones=[f"{topic} was researched from outside sources.",
                         f"A sourced finding about {topic} was written to long memory."],
             kind="research", requires_artifact=True,
             spec={"queries": [topic, f"{topic} explained"], "synth_kind": "memo"},
-            question=f"What actually is {topic}, beyond the mentions I keep seeing?",
-        ))
+            question=_RUNGS[0].format(topic),
+        )
+        if not _filter_pool([goal], _active_goal_titles(), time.time()):
+            continue            # already active, or asked enough times this life
+        goal["followup_of"] = str(row.get("question") or "")
+        out.append(goal)
+        if len(out) >= limit:
+            break
     return out
+
+
+def _use_answers(candidates: List[Dict]) -> List[Dict]:
+    """Candidates as his confirmed answers leave them: a question already answered at
+    its rung climbs to the next open one, or is dropped at the top."""
+    closed = _closed_rungs(_stored())
+    out: List[Dict] = []
+    for g in candidates:
+        asked = str(g.get("question") or "")
+        now = _next_question(asked, closed) if g.get("kind") == "research" and asked else asked
+        if now is None:
+            continue
+        out.append({**g, "question": now} if now != asked else g)
+    return out
+
+
+def _record_research_choice(context: Dict[str, Any], batch: List[Dict]) -> None:
+    """The first research question of this pass, next to the one the same candidates
+    gave without the stored answers. Settled when the goal closes (_settle_research)."""
+    was = context.pop("_research_without_answers", None)
+    first = next((g for g in batch if g.get("kind") == "research"), None)
+    if was is None or first is None:
+        return
+    from brain.utils.knowledge_decisions import record_decision
+    asked = str(first.get("question") or first.get("title") or "")
+    record_decision("research_topic", f"answer:{first.get('followup_of') or was['source']}",
+                    asked, was["question"], "research goal")
+
+
+def _met_in_conversation_goals(limit: int = 1) -> List[Dict]:
+    """Research on words a person used that he had no fact about
+    (cognition/term_learning.py records them when he asks "What's X?")."""
+    from brain.cognition.term_learning import curious_terms
+    out: List[Dict] = []
+    for term in curious_terms():
+        name = topic_phrase(term)
+        if not name or not _acceptable_goal_subject(name):
+            continue
+        out.append(_mk_goal(
+            f"Understand {name} more deeply",
+            f"{name} came up in conversation and I had nothing on it. Find out what it "
+            f"is from outside sources and write the finding to long memory.",
+            driven_by="world_knowledge",
+            milestones=[f"{name} was researched from outside sources.",
+                        f"A sourced finding about {name} was written to long memory."],
+            kind="research", requires_artifact=True,
+            spec={"queries": [name, f"{name} explained"], "synth_kind": "memo"},
+            # The ladder's own first rung: "What is X?" is a question answer_topics
+            # cannot read, so its answer was never confirmed or used.
+            question=_RUNGS[0].format(name),
+        ))
+        if len(out) >= limit:
+            break
+    return out
+
+
+# ── Which research is worth doing ──────────────────────────────────────────────
+# The verdicts on the pool built last, by goal title, so a birth can state its reasons.
+_judged: Dict[str, Any] = {}
+
+
+def _research_subject(g: Dict) -> str:
+    """The topic a research goal would look up, or '' for a question that names none
+    ("Are these genuinely useful, or selected by inertia?")."""
+    query = str(((g.get("spec") or {}).get("queries") or [""])[0])
+    title = _strip_goal_scaffold(str(g.get("title", "")))
+    named = world_subject(query) or world_subject(title)
+    return named or ("" if "?" in query + title else query or title)
+
+
+def _top_research(pool: List[Dict], context: Dict[str, Any]) -> Dict:
+    """The research goal `_worth_researching` would put first if it knew no stored
+    answers, or {}. Records nothing."""
+    from brain.cognition.topic_worth import rank
+    by_subject: Dict[str, Dict] = {}
+    for g in pool:
+        if str(g.get("kind", "")) == "research" and _research_subject(g):
+            by_subject.setdefault(_research_subject(g).lower(), g)
+    ranked = rank([(_research_subject(g), "goal_pool") for g in by_subject.values()],
+                  context, "research_goal", answers=False)
+    return by_subject[ranked[0].subject.lower()] if ranked and ranked[0].value > 0 else {}
+
+
+def _worth_researching(pool: List[Dict], context: Dict[str, Any]) -> List[Dict]:
+    """The pool with its research goals weighed by cognition/topic_worth.py: the ones
+    worth doing, best first, ahead of the rest. When none is, that is recorded with its
+    reasons and the pool simply holds no research this time."""
+    from brain.cognition.topic_worth import choose, note_decline, rank
+    _judged.clear()
+    by_subject: Dict[str, Dict] = {}
+    for g in pool:
+        if str(g.get("kind", "")) == "research" and _research_subject(g):
+            by_subject.setdefault(_research_subject(g).lower(), g)
+    rest = [g for g in pool if str(g.get("kind", "")) != "research"]
+    if not by_subject:
+        choose([], context, "research_goal")      # states that nothing named a topic
+        return rest
+    ranked = rank([(_research_subject(g), "goal_pool") for g in by_subject.values()],
+                  context, "research_goal")
+    worth = [j for j in ranked if j.value > 0]
+    if not worth:
+        note_decline(ranked[0], "research_goal", ranked)
+        return rest
+    kept = []
+    for j in worth:
+        g = by_subject[j.subject.lower()]
+        _judged[str(g.get("title", ""))] = (j, ranked)
+        kept.append(g)
+    return kept + rest
+
+
+def _note_research_birth(g: Dict, context: Dict[str, Any]) -> None:
+    verdict = _judged.pop(str(g.get("title", "")), None)
+    if verdict is not None:
+        from brain.cognition.topic_worth import note_choice
+        g["why_chosen"] = note_choice(verdict[0], context, "research_goal", verdict[1])
 
 
 # ── Intake → output laddering (P5 / G2) ────────────────────────────────────────
@@ -690,6 +818,15 @@ def _making_goals(context: Dict[str, Any], long_mem: list, limit: int = 2) -> Li
     return out
 
 
+def _untold(topic: str, long_mem: list) -> bool:
+    """There is a finding on `topic` that Ric has not had a note about."""
+    from brain.cognition.leave_note import already_told, seed_for_topic
+    found = [m.group(2) for e in list(long_mem or [])[-20:]
+             if (m := _RESEARCH_FINDING_RE.search(str(e.get("content", e) if isinstance(e, dict) else e)))
+             and topic.lower() in m.group(1).lower()]
+    return any(not already_told(f) for f in found) or seed_for_topic(topic) is not None
+
+
 def _contact_goals(context: Dict[str, Any], long_mem: list, limit: int = 1) -> List[Dict]:
     """P5: emit `genuine_contact` goals keyed to a present/recent person.
 
@@ -742,7 +879,7 @@ def _contact_goals(context: Dict[str, Any], long_mem: list, limit: int = 1) -> L
                 requires_artifact=True,
                 milestones=[f"A message about '{topic[:40]}' was shared with Ric."],
             ))
-        elif topic:
+        elif topic and _untold(topic, long_mem):
             out.append(_mk_goal(
                 f"Leave Ric a note about {topic}",
                 f"Ric isn't here right now, but I recently looked into {topic} and "
@@ -996,17 +1133,28 @@ def _build_symbolic_pool(context: Dict[str, Any], long_mem: list) -> List[Dict]:
     candidates += _tension_goals(context)
     candidates += _autobiographical_continuity_goals()
     candidates += _characterization_goals()
-    candidates += _neighbour_topic_goals()
+    candidates += _neighbour_topic_goals(limit=6)
+    candidates += _met_in_conversation_goals(limit=3)
     # P5 — polyculture: making + contact generators so the pool can finally serve
     # ALL FOUR aspirations, not just intake/introspection. These emit artifact-gated
     # output_producing / genuine_contact goals (fail-able via P2).
     candidates += _making_goals(context, long_mem)
     candidates += _contact_goals(context, long_mem)
 
+    # What he has already answered decides what to ask next (BUGS #8).
+    try:
+        plain = candidates
+        candidates = _answer_followup_goals() + _use_answers(plain)
+        if candidates != plain:
+            first = _top_research(_filter_pool(plain, _active_goal_titles(), time.time()), context)
+            context["_research_without_answers"] = {
+                "question": str(first.get("question") or first.get("title") or ""),
+                "source": str(first.get("question") or "")}
+    except Exception as exc:
+        record_failure("intrinsic_goals.use_answers", exc)
+
     pool = _filter_pool(candidates, _active_goal_titles(), time.time())
-    if not any(str(g.get("kind", "")) == "research" for g in pool):
-        pool += _filter_pool(_seed_topic_goals(), _active_goal_titles(), time.time())
-    return pool
+    return _worth_researching(pool, context)
 
 
 def _pick_primary_from_pool(context: Dict[str, Any], pool: List[Dict]) -> Optional[Dict]:
@@ -1014,6 +1162,9 @@ def _pick_primary_from_pool(context: Dict[str, Any], pool: List[Dict]) -> Option
     over the birth-mix-quota'd pool. Returns None when the quotas empty the pool."""
     if not pool:
         return None
+    # Which research topic was settled by its worth: only the best one competes here.
+    research = [g for g in pool if str(g.get("kind", "")) == "research"]
+    pool = [g for g in pool if g not in research[1:]]
     # B4.2 — cap any single aspiration's share of the candidate pool at ~50% so
     # generation itself isn't a monoculture (before the birth-rate quota narrows it).
     pool = _cap_candidate_aspiration_share(pool)
@@ -1115,8 +1266,10 @@ def _varied_symbolic_goals(context: Dict[str, Any], long_mem: list,
         seen.add(t)
         batch.append(g)
 
+    _record_research_choice(context, batch)
     for g in batch:
         _record_birth(g)   # AR5 — the quota watches actual births
+        _note_research_birth(g, context)
     return batch
 
 
@@ -1131,4 +1284,5 @@ def _varied_symbolic_goal(context: Dict[str, Any], long_mem: list) -> Optional[D
     if chosen is None:
         return None
     _record_birth(chosen)
+    _note_research_birth(chosen, context)
     return chosen

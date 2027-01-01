@@ -4,6 +4,7 @@ from __future__ import annotations
 import re
 from typing import Any, Dict, List
 
+from brain.cognition.planning.note_goals import note_topic
 from brain.utils.generate_response import generate_response, get_thinking_model, llm_ok
 from brain.utils.json_utils import extract_json
 from brain.utils.llm_gate import llm_callable_by
@@ -106,7 +107,28 @@ def _ensure_production_actions(model: Dict[str, Any]) -> None:
         }
 
 
+def _note_model(topic: str) -> Dict[str, Any]:
+    """The re-mint in commitment.py keeps only a goal's title, so a note goal's model
+    is rebuilt from the title: one act, and the delivered note as its only proof."""
+    done = f"A note about '{topic[:40]}' was left for Ric."
+    step = _plan_step(f"Leave Ric the note about {topic}")
+    step["action"] = {"function": "leave_note", "topic": topic[:160]}
+    return {
+        "definition_of_done": [_criterion(done, kind="artifact")],
+        "grounded_parts": [f"a real finding about {topic}"[:240], "a note left for Ric"],
+        "plan": [step],
+        "milestones": [{"text": done, "milestone": done, "criterion_kind": "artifact",
+                        "met": False}],
+        "requires_artifact": True,
+        "tracked_work": False,
+        "comprehension_source": "symbolic",
+    }
+
+
 def _fallback(goal: Dict[str, Any]) -> Dict[str, Any]:
+    topic = note_topic(goal)
+    if topic:
+        return _note_model(topic)
     text = _text(goal) or "Complete the stated goal"
     long_form = bool(_LONG_FORM.search(text))
     output = bool(_OUTPUT.search(text) or long_form)
@@ -183,7 +205,7 @@ def comprehend_goal(goal: Dict[str, Any], context: Dict[str, Any] | None = None)
         return goal
     out = dict(goal)
     model = _fallback(out)
-    if llm_callable_by("goals"):
+    if not note_topic(out) and llm_callable_by("goals"):
         try:
             proposed = _llm_comprehension(out)
             parts = [str(x).strip() for x in proposed.get("grounded_parts", []) if str(x).strip()]
